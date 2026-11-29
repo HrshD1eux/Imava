@@ -30,13 +30,13 @@ object WhatsNewRepository {
 
     val CURRENT_VERSION_NAME: String
         get() = try {
-            sanitizeVersion(com.hrshd1eux.imava.BuildConfig.VERSION_NAME).ifBlank { "1.1.133" }
+            sanitizeVersion(com.hrshd1eux.imava.BuildConfig.VERSION_NAME).ifBlank { "1.1.134" }
         } catch (_: Throwable) {
-            "1.1.133"
+            "1.1.134"
         }
 
     fun getReleases(currentVersion: String = CURRENT_VERSION_NAME): List<VersionRelease> {
-        val v0 = sanitizeVersion(currentVersion).ifBlank { "1.1.133" }
+        val v0 = sanitizeVersion(currentVersion).ifBlank { "1.1.134" }
         val v1 = getPreviousVersion(v0, 1)
         val v2 = getPreviousVersion(v0, 2)
 
@@ -77,7 +77,29 @@ object WhatsNewRepository {
         val clean = sanitizeVersion(version)
         val patch = clean.substringAfterLast(".").toIntOrNull() ?: 0
         return when {
-            patch >= 133 -> listOf(
+            patch >= 134 -> listOf(
+                WhatsNewItem(
+                    titleRes = R.string.wn_v134_on_demand_scan_title,
+                    descRes = R.string.wn_v134_on_demand_scan_desc,
+                    category = WhatsNewCategory.PERFORMANCE
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v134_smart_timestamp_gating_title,
+                    descRes = R.string.wn_v134_smart_timestamp_gating_desc,
+                    category = WhatsNewCategory.STORAGE
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v134_zero_io_boot_title,
+                    descRes = R.string.wn_v134_zero_io_boot_desc,
+                    category = WhatsNewCategory.PERFORMANCE
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v134_albums_quick_scan_title,
+                    descRes = R.string.wn_v134_albums_quick_scan_desc,
+                    category = WhatsNewCategory.FEATURES
+                )
+            )
+            patch == 133 -> listOf(
                 WhatsNewItem(
                     titleRes = R.string.wn_v133_room_db_persistence_title,
                     descRes = R.string.wn_v133_room_db_persistence_desc,

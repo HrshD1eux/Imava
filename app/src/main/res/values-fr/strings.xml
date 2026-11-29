@@ -154,9 +154,16 @@
     <string name="settings_deep_scan_title">Analyse approfondie et stockage</string>
     <string name="settings_deep_discovery">Détection approfondie des médias</string>
     <string name="settings_deep_discovery_desc">Rechercher les médias envoyés, les dossiers privés, les GIF et autres fichiers .nomedia masqués sur votre appareil.</string>
-    <string name="settings_auto_deep_scan">Analyse approfondie automatique</string>
-    <string name="settings_auto_deep_scan_on">Analyse automatique active au démarrage et lors de modifications de médias</string>
-    <string name="settings_auto_deep_scan_off">Analyse automatique désactivée</string>
+    <string name="settings_smart_gating_title">Ignorer les dossiers inchangés</string>
+    <string name="settings_smart_gating_on">Ignore les dossiers non modifiés via leur horodatage pour une analyse instantanée</string>
+    <string name="settings_smart_gating_off">Parcourt tous les dossiers accessibles à chaque analyse</string>
+    <string name="settings_last_scan_time_fmt">Dernière analyse : %1$s</string>
+    <string name="action_force_full_rescan">Forcer une analyse complète</string>
+    <string name="albums_deep_scan_banner_title">Scanner médias cachés et messageries</string>
+    <string name="albums_deep_scan_banner_desc">Découvrir les dossiers WhatsApp Sent, Telegram et .nomedia</string>
+    <string name="albums_deep_scan_banner_cached_fmt">%1$d éléments cachés indexés · Appuyer pour vérifier</string>
+    <string name="albums_deep_scan_permission_hint">Accordez l\'accès à tous les fichiers pour scanner .nomedia</string>
+    <string name="albums_quick_scan_cd">Scanner les médias cachés</string>
     <string name="action_scan_now">Analyser maintenant</string>
     <string name="scanning_device">Analyse de l\'appareil en cours…</string>
 
@@ -1641,4 +1648,14 @@
     <string name="wn_v133_database_migration_v11_desc">Table discovered_media indexée pour des requêtes instantanées et migration automatique de l\'ancien cache JSON.</string>
     <string name="wn_v133_lazy_deletion_sync_title">Synchronisation des suppressions en temps réel</string>
     <string name="wn_v133_lazy_deletion_sync_desc">Les fichiers mis à la corbeille ou détruits sont immédiatement évincés de la mémoire et de la base sans réanalyser l\'appareil.</string>
+
+    <!-- Nouveautés v1.1.134 -->
+    <string name="wn_v134_on_demand_scan_title">Analyse approfondie à la demande</string>
+    <string name="wn_v134_on_demand_scan_desc">Les analyses en arrière-plan au démarrage sont supprimées pour préserver la batterie. Lancez la recherche manuelle depuis Albums ou Paramètres.</string>
+    <string name="wn_v134_smart_timestamp_gating_title">Filtrage intelligent par horodatage</string>
+    <string name="wn_v134_smart_timestamp_gating_desc">Les analyses incrémentielles vérifient la date des dossiers dans SQLite pour ignorer les dossiers inchangés en 0,01 ms tout en explorant les sous-dossiers.</string>
+    <string name="wn_v134_zero_io_boot_title">Démarrage Zero-IO sur base de données</string>
+    <string name="wn_v134_zero_io_boot_desc">Le démarrage charge directement la table Room indexée sans lecture disque, avec nettoyage automatique si des fichiers sont supprimés.</string>
+    <string name="wn_v134_albums_quick_scan_title">Raccourci Albums et analyse complète</string>
+    <string name="wn_v134_albums_quick_scan_desc">Ajout d\'une bannière et d\'un bouton rapide dans Albums, plus l\'option Ignorer les dossiers inchangés et Analyse complète dans Paramètres.</string>
 </resources>

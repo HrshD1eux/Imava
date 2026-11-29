@@ -51,6 +51,7 @@ interface MediaRepository {
     suspend fun getMediaByIds(ids: Set<Long>): List<MediaItem>
     suspend fun searchMedia(query: String): List<MediaItem>
     suspend fun scanSecondaryMediaDirectories(): DeepScanResult
+    suspend fun scanSecondaryMediaDirectories(forceFullScan: Boolean): DeepScanResult = scanSecondaryMediaDirectories()
     suspend fun fetchThirdPartyAppMedia(): List<MediaItem>
     suspend fun renameMedia(context: android.content.Context, mediaItem: MediaItem, newDisplayName: String): Boolean
     suspend fun batchRenameMedia(context: android.content.Context, itemsWithNewNames: List<Pair<MediaItem, String>>): Int

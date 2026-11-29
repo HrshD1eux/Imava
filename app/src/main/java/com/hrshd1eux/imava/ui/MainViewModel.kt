@@ -227,13 +227,16 @@ class MainViewModel @Inject constructor(
 
     private val galleryPrefs = application.getSharedPreferences("gallery_prefs", Context.MODE_PRIVATE)
 
-    var isAutoDeepScanEnabled: Boolean
-        get() = galleryPrefs.getBoolean("auto_deep_scan", true)
+    private val _isSmartFolderGatingEnabled = MutableStateFlow(
+        galleryPrefs.getBoolean("smart_folder_gating", true)
+    )
+    val isSmartFolderGatingState: StateFlow<Boolean> = _isSmartFolderGatingEnabled.asStateFlow()
+
+    var isSmartFolderGatingEnabled: Boolean
+        get() = _isSmartFolderGatingEnabled.value
         set(value) {
-            galleryPrefs.edit().putBoolean("auto_deep_scan", value).apply()
-            if (value) {
-                triggerAutoDeepScan(force = true)
-            }
+            _isSmartFolderGatingEnabled.value = value
+            galleryPrefs.edit().putBoolean("smart_folder_gating", value).apply()
         }
 
     private val _isDeepScanning = MutableStateFlow(false)
@@ -241,6 +244,11 @@ class MainViewModel @Inject constructor(
 
     private val _isManualDeepScanning = MutableStateFlow(false)
     val isManualDeepScanning: StateFlow<Boolean> = _isManualDeepScanning.asStateFlow()
+
+    private val _lastDeepScanTimestamp = MutableStateFlow(
+        galleryPrefs.getLong("last_deep_scan_timestamp", 0L)
+    )
+    val lastDeepScanTimestamp: StateFlow<Long> = _lastDeepScanTimestamp.asStateFlow()
 
     private val _isInitialScanning = MutableStateFlow(false)
     val isInitialScanning: StateFlow<Boolean> = _isInitialScanning.asStateFlow()
@@ -344,59 +352,78 @@ class MainViewModel @Inject constructor(
         _batchOperationProgress.value = null
     }
 
-    private var lastAutoScanTimestamp = 0L
+    private val evictedMissingIds = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
 
-    fun triggerAutoDeepScan(force: Boolean = false, isManual: Boolean = false) {
-        val now = System.currentTimeMillis()
-        if (!force && (now - lastAutoScanTimestamp < 3_000L)) {
-            return
-        }
+    fun triggerDeepScan(forceFullScan: Boolean = false) {
         if (_isDeepScanning.value) return
-        if (!force && !isAutoDeepScanEnabled) return
 
-        lastAutoScanTimestamp = now
-        if (isManual) {
-            _isManualDeepScanning.value = true
-        }
+        val effectiveForce = forceFullScan || !isSmartFolderGatingEnabled
+        evictedMissingIds.clear()
+        _isManualDeepScanning.value = true
         viewModelScope.launch(Dispatchers.IO) {
             _isDeepScanning.value = true
             try {
-                val result = repository.scanSecondaryMediaDirectories()
+                val result = if (effectiveForce) {
+                    repository.scanSecondaryMediaDirectories(forceFullScan = true)
+                } else {
+                    repository.scanSecondaryMediaDirectories()
+                }
+                val completedAt = System.currentTimeMillis()
                 _lastDeepScanCount.value = result.totalCount
                 _lastDeepScanNewCount.value = result.newCount
+                _lastDeepScanTimestamp.value = completedAt
                 galleryPrefs.edit()
                     .putInt("last_deep_scan_count", result.totalCount)
                     .putInt("last_deep_scan_new_count", result.newCount)
-                    .putLong("last_deep_scan_timestamp", System.currentTimeMillis())
+                    .putLong("last_deep_scan_timestamp", completedAt)
                     .apply()
-                if (result.newCount > 0 || isManual) {
-                    refreshAll()
-                }
+                refreshAll()
                 triggerAutoScrub()
-                if (isManual) {
-                    _deepScanCompletionEvent.emit(result)
-                }
+                _deepScanCompletionEvent.emit(result)
             } catch (e: Exception) {
                 e.printStackTrace()
             } finally {
                 _isDeepScanning.value = false
-                if (isManual) {
-                    _isManualDeepScanning.value = false
-                }
+                _isManualDeepScanning.value = false
             }
         }
     }
 
-    suspend fun scanSecondaryMediaDirectories(): DeepScanResult {
-        val result = repository.scanSecondaryMediaDirectories()
+    suspend fun scanSecondaryMediaDirectories(forceFullScan: Boolean = false): DeepScanResult {
+        evictedMissingIds.clear()
+        val effectiveForce = forceFullScan || !isSmartFolderGatingEnabled
+        val result = if (effectiveForce) {
+            repository.scanSecondaryMediaDirectories(forceFullScan = true)
+        } else {
+            repository.scanSecondaryMediaDirectories()
+        }
+        val completedAt = System.currentTimeMillis()
         _lastDeepScanCount.value = result.totalCount
         _lastDeepScanNewCount.value = result.newCount
+        _lastDeepScanTimestamp.value = completedAt
         galleryPrefs.edit()
             .putInt("last_deep_scan_count", result.totalCount)
             .putInt("last_deep_scan_new_count", result.newCount)
-            .putLong("last_deep_scan_timestamp", System.currentTimeMillis())
+            .putLong("last_deep_scan_timestamp", completedAt)
             .apply()
         return result
+    }
+
+    fun evictMissingMediaIfAbsent(item: MediaItem) {
+        if (item.uri.scheme != "file" || item.path.isBlank()) return
+        if (!evictedMissingIds.add(item.id)) return
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                if (!java.io.File(item.path).exists()) {
+                    repository.evictSecondaryDiskItem(item.id, item.path)
+                    refreshAll()
+                } else {
+                    evictedMissingIds.remove(item.id)
+                }
+            } catch (_: Exception) {
+                evictedMissingIds.remove(item.id)
+            }
+        }
     }
 
     fun purgeGhostThumbnails(context: Context, onComplete: ((com.hrshd1eux.imava.core.util.ThumbnailPurgeUtil.PurgeResult) -> Unit)? = null) {
@@ -1699,24 +1726,12 @@ class MainViewModel @Inject constructor(
                 }
         }
 
-        // cleanup & throttled auto deep scan after boot
+        // Cold-boot lightweight maintenance (zero background filesystem deep scans on startup)
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 repository.purgeExpiredTrashMedia()
                 com.hrshd1eux.imava.core.util.AppUpdateManager.cleanUpOldUpdates(application)
                 com.hrshd1eux.imava.core.util.VaultCacheManager.clearCache(application)
-                val cacheEmpty = repository.getSecondaryDiskMedia().isEmpty()
-                val scanDelay = if (cacheEmpty) 1500L else 12000L // Fast scan on empty cache, defer to idle time when cached
-                kotlinx.coroutines.delay(scanDelay)
-                if (isAutoDeepScanEnabled) {
-                    val lastScan = galleryPrefs.getLong("last_deep_scan_timestamp", 0L)
-                    val now = System.currentTimeMillis()
-                    // Auto-scan on boot only if cache is completely empty or on weekly maintenance schedule (7 days)
-                    // Discovered media is now permanently persisted in Room DB, so daily cold boot rescans are unnecessary
-                    if (cacheEmpty || (now - lastScan > 7 * 86_400_000L)) {
-                        triggerAutoDeepScan()
-                    }
-                }
                 val activeIds = repository.getActiveMediaIds()
                 if (activeIds.isNotEmpty()) {
                     repository.deleteOrphanedMetadata(activeIds)

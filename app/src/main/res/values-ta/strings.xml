@@ -154,9 +154,16 @@
     <string name="settings_deep_scan_title">ஆழமான மீடியா ஸ்கேன் மற்றும் சேமிப்பகம்</string>
     <string name="settings_deep_discovery">ஆழமான மீடியா கண்டுபிடிப்பு</string>
     <string name="settings_deep_discovery_desc">அனுப்பப்பட்ட மீடியா, தனிப்பட்ட கோப்புறைகள், GIFகள் மற்றும் மறைக்கப்பட்ட .nomedia கோப்புகளை ஸ்கேன் செய்யவும்.</string>
-    <string name="settings_auto_deep_scan">தானியங்கு ஆழமான ஸ்கேன்</string>
-    <string name="settings_auto_deep_scan_on">தொடக்கத்திலும் மீடியா மாற்றங்களிலும் தானியங்கு ஸ்கேன் செயல்படும்</string>
-    <string name="settings_auto_deep_scan_off">தானியங்கு ஸ்கேன் முடக்கப்பட்டது</string>
+    <string name="settings_smart_gating_title">ஸ்மார்ட் கோப்புறை தவிர்ப்பு</string>
+    <string name="settings_smart_gating_on">உடனடி மறுஸ்கேனுக்கு நேரமுத்திரையால் மாறாத கோப்புறைகளைத் தவிர்க்கும்</string>
+    <string name="settings_smart_gating_off">ஒவ்வொரு ஸ்கேனிலும் அணுகக்கூடிய அனைத்து கோப்புறைகளையும் ஆராயும்</string>
+    <string name="settings_last_scan_time_fmt">கடைசி ஸ்கேன்: %1$s</string>
+    <string name="action_force_full_rescan">முழு மறுஸ்கேன் இயக்கவும்</string>
+    <string name="albums_deep_scan_banner_title">மறைந்த &amp; செய்தி மீடியாவை ஸ்கேன் செய்க</string>
+    <string name="albums_deep_scan_banner_desc">WhatsApp Sent, Telegram மற்றும் .nomedia கோப்புறைகளைக் கண்டறியவும்</string>
+    <string name="albums_deep_scan_banner_cached_fmt">%1$d மறைந்த கோப்புகள் உள்ளன · புதியதைத் தேட தட்டவும்</string>
+    <string name="albums_deep_scan_permission_hint">பாதுகாக்கப்பட்ட .nomedia கோப்புறைகளுக்கு அனைத்து கோப்பு அனுமதி வழங்கவும்</string>
+    <string name="albums_quick_scan_cd">மறைந்த மீடியாவை ஸ்கேன் செய்க</string>
     <string name="action_scan_now">இப்போதே ஸ்கேன் செய்</string>
     <string name="scanning_device">சாதனம் ஸ்கேன் செய்யப்படுகிறது…</string>
 
@@ -1641,4 +1648,14 @@
     <string name="wn_v133_database_migration_v11_desc">விரைவான வினவல்களுக்கு குறியீட்டுடன் கூடிய discovered_media அட்டவணை மற்றும் பழைய JSON தற்காலிக சேமிப்பிலிருந்து தானியங்கி இடம்பெயர்வு.</string>
     <string name="wn_v133_lazy_deletion_sync_title">நிகழ்நேர நீக்கம் &amp; குப்பை ஒத்திசைவு</string>
     <string name="wn_v133_lazy_deletion_sync_desc">குப்பைக்கு நகர்த்தப்பட்ட அல்லது அழிக்கப்பட்ட கோப்புகள் தொலைபேசியை மீண்டும் ஸ்கேன் செய்யாமல் நினைவகம் மற்றும் தரவுத்தளத்திலிருந்து உடனே நீக்கப்படும்.</string>
+
+    <!-- புதியவை v1.1.134 -->
+    <string name="wn_v134_on_demand_scan_title">தேவைக்கேற்ப ஆழ்ந்த மீடியா ஸ்கேன்</string>
+    <string name="wn_v134_on_demand_scan_desc">மின்கலத்தைச் சேமிக்க தொடக்கப் பின்னணி ஸ்கேன் நீக்கப்பட்டது. ஆல்பம் அல்லது அமைப்புகளிலிருந்து கைமுறையாக ஸ்கேன் செய்யவும்.</string>
+    <string name="wn_v134_smart_timestamp_gating_title">ஸ்மார்ட் கோப்புறை நேரமுத்திரை வடிகட்டி</string>
+    <string name="wn_v134_smart_timestamp_gating_desc">SQLite இல் கோப்புறை மாற்ற நேரத்தைச் சரிபார்த்து மாறாதவற்றை 0.01ms இல் தவிர்த்து துணைக்கோப்புறைகளின் புதிய கோப்புகளைக் கண்டறியும்.</string>
+    <string name="wn_v134_zero_io_boot_title">Zero-IO முதல்-பிரேம் தரவுத்தளத் தொடக்கம்</string>
+    <string name="wn_v134_zero_io_boot_desc">தொடக்கத்தில் வட்டுச் சோதனை இன்றி நேரடியாக Room தரவுத்தளத்திலிருந்து ஏற்றுகிறது; கோப்புகள் நீக்கப்பட்டால் தானே சுத்தமாகும்.</string>
+    <string name="wn_v134_albums_quick_scan_title">ஆல்பம் விரைவு ஸ்கேன் &amp; முழு மறுஸ்கேன்</string>
+    <string name="wn_v134_albums_quick_scan_desc">ஆல்பங்களில் விரைவு ஸ்கேன் பேனர் மற்றும் குறுக்குவழி சேர்க்கப்பட்டது; அமைப்புகளில் ஸ்மார்ட் தவிர்ப்பு மற்றும் முழு மறுஸ்கேன் உள்ளன.</string>
 </resources>

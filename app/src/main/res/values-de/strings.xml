@@ -154,9 +154,16 @@
     <string name="settings_deep_scan_title">Tiefenscan &amp; Medienspeicher</string>
     <string name="settings_deep_discovery">Tiefe Medienerkennung</string>
     <string name="settings_deep_discovery_desc">Gesendete Medien, private Ordner, GIFs und andere versteckte .nomedia-Dateien auf deinem Gerät scannen.</string>
-    <string name="settings_auto_deep_scan">Automatischer Tiefenscan</string>
-    <string name="settings_auto_deep_scan_on">Automatischer Scan beim Start und bei Medienänderungen aktiv</string>
-    <string name="settings_auto_deep_scan_off">Automatischer Scan deaktiviert</string>
+    <string name="settings_smart_gating_title">Intelligentes Ordner-Überspringen</string>
+    <string name="settings_smart_gating_on">Überspringt unveränderte Ordner per Zeitstempel für sofortige Scans</string>
+    <string name="settings_smart_gating_off">Durchsucht bei jedem Scan alle erreichbaren Ordner vollständig</string>
+    <string name="settings_last_scan_time_fmt">Zuletzt gescannt: %1$s</string>
+    <string name="action_force_full_rescan">Vollständigen Scan erzwingen</string>
+    <string name="albums_deep_scan_banner_title">Versteckte &amp; Messenger-Medien suchen</string>
+    <string name="albums_deep_scan_banner_desc">WhatsApp Sent, Telegram und .nomedia-Ordner entdecken</string>
+    <string name="albums_deep_scan_banner_cached_fmt">%1$d versteckte Elemente indiziert · Zum Aktualisieren tippen</string>
+    <string name="albums_deep_scan_permission_hint">Zugriff auf alle Dateien gewähren, um .nomedia-Ordner zu scannen</string>
+    <string name="albums_quick_scan_cd">Nach versteckten Medien suchen</string>
     <string name="action_scan_now">Jetzt scannen</string>
     <string name="scanning_device">Gerät wird gescannt…</string>
 
@@ -1641,4 +1648,14 @@
     <string name="wn_v133_database_migration_v11_desc">Indizierte Tabelle discovered_media für relationale Abfragen und automatische Migration des alten JSON-Caches.</string>
     <string name="wn_v133_lazy_deletion_sync_title">Echtzeit-Synchronisierung gelöschter Dateien</string>
     <string name="wn_v133_lazy_deletion_sync_desc">Gelöschte oder geschredderte Dateien werden sofort aus dem Arbeitsspeicher und der Datenbank entfernt, ohne das Gerät neu zu scannen.</string>
+
+    <!-- Neuigkeiten v1.1.134 -->
+    <string name="wn_v134_on_demand_scan_title">Tiefenscan nur auf Abruf</string>
+    <string name="wn_v134_on_demand_scan_desc">Hintergrund-Scans beim Kaltstart wurden entfernt, um Akku zu sparen. Starten Sie die Mediensuche direkt unter Alben oder Einstellungen.</string>
+    <string name="wn_v134_smart_timestamp_gating_title">Intelligentes Zeitstempel-Gating</string>
+    <string name="wn_v134_smart_timestamp_gating_desc">Inkrementelle Scans prüfen Ordner-Zeitstempel in SQLite, überspringen unveränderte Ordner in 0,01 ms und erkennen neue Dateien in Unterordnern.</string>
+    <string name="wn_v134_zero_io_boot_title">Zero-IO Frame-1 Datenbankstart</string>
+    <string name="wn_v134_zero_io_boot_desc">Kaltstarts laden direkt aus der indizierten Room-Tabelle ohne Start-Dateiprüfungen, mit automatischer Bereinigung fehlender Dateien bei Bedarf.</string>
+    <string name="wn_v134_albums_quick_scan_title">Alben-Schnellscan &amp; Vollscan</string>
+    <string name="wn_v134_albums_quick_scan_desc">Neues Scan-Banner und Kurzbefehl unter Alben sowie Optionen zum Ordner-Überspringen und Vollscan in den Einstellungen.</string>
 </resources>

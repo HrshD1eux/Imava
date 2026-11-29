@@ -145,9 +145,9 @@ Imava is built specifically for users who refuse cloud telemetry, mandatory acco
 - **Searchable Gallery Indexing**: Extracted text from receipts, documents, street signs, and serial numbers is indexed into your local SQLite Room database, making physical text searchable directly from the gallery search bar.
 - **Actionable Smart Chips**: 1-tap detection and interaction for phone numbers (call/copy), URLs (browser/copy), and email addresses.
 
-### 10. Instant Deep Media & Hidden Vault Carve (<100ms)
-- **Direct SQLite Filesystem Carving**: Direct multi-pattern `MediaStore.Files` database query with `QUERY_ARG_MATCH_NOMEDIA` unearths hidden photos in under 100ms without filesystem crawl lag.
-- **App & Cloned Space Registry**: Instantly discovers sent folders, dual/cloned app spaces, and hidden media lurking inside `.nomedia`, `.hidden`, `.secret`, `.vault`, `.calculator`, and `.thumbnails` directories.
+### 10. On-Demand Smart Deep Scan & Zero-IO Frame-1 Boot
+- **Zero-IO Database Cold Boot**: Cold startup reads exclusively from indexed `MediaStore` and the Room SQLite `discovered_media` table (~1–2ms) with zero startup filesystem crawls, zero boot `File.exists()` loops, and lazy self-healing cleanup if files vanish externally.
+- **Smart Directory Timestamp Gating (`dir.lastModified()`)**: Triggering a manual Deep Scan from **Albums** or **Settings** consults Room's `scanned_directories` ledger (schema v12) to skip unchanged folders in 0.01ms while still descending into nested child directories (`WhatsApp Images/Sent`, `Private`, `.Shared`, `.nomedia`, cloned app spaces, and privacy folders like `.hidden`, `.secret`, `.vault`) and strictly excluding system/cache `.thumbnails`.
 
 ### 11. Motion Photo Studio, Samsung Galaxy Support & HDR Video
 - **Universal Motion Photo Engine**: Decodes both Google Camera `MicroVideo` and Samsung Galaxy `MotionPhoto_Data` embedded video streams with interactive precision frame scrubbers.

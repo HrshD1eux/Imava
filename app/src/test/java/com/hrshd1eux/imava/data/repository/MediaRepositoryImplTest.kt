@@ -838,4 +838,65 @@ class MediaRepositoryImplTest {
         val purged = repository.purgeThumbnailCaches()
         assertEquals(42, purged)
     }
+
+    @Test
+    fun testLoadMediaPaged_timelineColdBootWithEmptyDb_doesNotTriggerBackgroundCrawl() = runBlocking {
+        val fakeDao = FakeMetadataDao()
+        val mockContext = mockk<Context>(relaxed = true)
+        val mockDataSource = mockk<MediaStoreDataSource>(relaxed = true)
+
+        coEvery { mockDataSource.fetchMedia(any(), any(), any(), any(), any(), any(), any()) } returns emptyList()
+        coEvery { mockDataSource.getSecondaryDiskMedia() } returns emptyList()
+
+        val repository = MediaRepositoryImpl(
+            context = mockContext,
+            mediaStoreDataSource = mockDataSource,
+            metadataDao = fakeDao
+        )
+
+        val results = repository.loadMediaPaged(limit = 50, offset = 0, bucketId = null)
+        Thread.sleep(350) // Ensure no delayed background coroutine fires
+
+        assertEquals(0, results.size)
+        io.mockk.coVerify(exactly = 1) { mockDataSource.ensureDiscoveredMediaLoaded() }
+        io.mockk.coVerify(exactly = 0) { mockDataSource.fetchThirdPartyAppMedia() }
+    }
+
+    @Test
+    fun testLoadMediaPaged_timelineColdBootWithPopulatedDb_returnsImmediateWithoutBackgroundCrawl() = runBlocking {
+        val fakeDao = FakeMetadataDao()
+        val mockContext = mockk<Context>(relaxed = true)
+        val mockDataSource = mockk<MediaStoreDataSource>(relaxed = true)
+        val mockUri = mockk<Uri>(relaxed = true)
+
+        val hiddenItem = MediaItem.Photo(
+            id = 501L,
+            uri = mockUri,
+            path = "/storage/emulated/0/WhatsApp/Media/WhatsApp Images/Sent/wa.jpg",
+            mimeType = "image/jpeg",
+            dateTaken = 5000L,
+            size = 4096L,
+            width = 100,
+            height = 100,
+            bucketId = 77L,
+            bucketName = "WhatsApp Images Sent"
+        )
+
+        coEvery { mockDataSource.fetchMedia(any(), any(), any(), any(), any(), any(), any()) } returns emptyList()
+        coEvery { mockDataSource.getSecondaryDiskMedia() } returns listOf(hiddenItem)
+
+        val repository = MediaRepositoryImpl(
+            context = mockContext,
+            mediaStoreDataSource = mockDataSource,
+            metadataDao = fakeDao
+        )
+
+        val results = repository.loadMediaPaged(limit = 50, offset = 0, bucketId = null)
+        Thread.sleep(350)
+
+        assertEquals(1, results.size)
+        assertEquals(501L, results[0].id)
+        io.mockk.coVerify(exactly = 1) { mockDataSource.ensureDiscoveredMediaLoaded() }
+        io.mockk.coVerify(exactly = 0) { mockDataSource.fetchThirdPartyAppMedia() }
+    }
 }

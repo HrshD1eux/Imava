@@ -1028,17 +1028,26 @@ fun SettingsScreen(
                     val isScanning by viewModel.isDeepScanning.collectAsState()
                     val lastScanCount by viewModel.lastDeepScanCount.collectAsState()
                     val lastScanNewCount by viewModel.lastDeepScanNewCount.collectAsState()
-                    var autoScanEnabled by remember { mutableStateOf(viewModel.isAutoDeepScanEnabled) }
+                    val lastScanTimestamp by viewModel.lastDeepScanTimestamp.collectAsState()
+                    val smartGatingEnabled by viewModel.isSmartFolderGatingState.collectAsState()
 
-                    LaunchedEffect(Unit) {
-                        viewModel.deepScanCompletionEvent.collect { result ->
-                            val msg = if (result.newCount > 0) {
-                                context.getString(R.string.settings_deep_scan_new_fmt, result.newCount, result.totalCount)
-                            } else {
-                                context.getString(R.string.settings_deep_scan_uptodate_fmt, result.totalCount)
+                    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+                    var hasAllFilesAccess by remember {
+                        mutableStateOf(
+                            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R ||
+                                android.os.Environment.isExternalStorageManager()
+                        )
+                    }
+                    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+                        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                                hasAllFilesAccess =
+                                    android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R ||
+                                        android.os.Environment.isExternalStorageManager()
                             }
-                            android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
                         }
+                        lifecycleOwner.lifecycle.addObserver(observer)
+                        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
                     }
 
                     Text(
@@ -1053,9 +1062,7 @@ fun SettingsScreen(
                     )
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R &&
-                        !android.os.Environment.isExternalStorageManager()
-                    ) {
+                    if (!hasAllFilesAccess) {
                         Card(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)),
                             modifier = Modifier.fillMaxWidth()
@@ -1075,6 +1082,7 @@ fun SettingsScreen(
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Button(
                                     onClick = {
+                                        com.hrshd1eux.imava.core.util.HapticUtil.performClick(context)
                                         try {
                                             val intent = Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
                                                 data = android.net.Uri.parse("package:${context.packageName}")
@@ -1103,29 +1111,33 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(
-                                text = stringResource(R.string.settings_auto_deep_scan),
+                                text = stringResource(R.string.settings_smart_gating_title),
                                 style = MaterialTheme.typography.bodyLarge
                             )
                             Text(
-                                text = if (autoScanEnabled) stringResource(R.string.settings_auto_deep_scan_on) else stringResource(R.string.settings_auto_deep_scan_off),
+                                text = if (smartGatingEnabled) {
+                                    stringResource(R.string.settings_smart_gating_on)
+                                } else {
+                                    stringResource(R.string.settings_smart_gating_off)
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Switch(
-                            checked = autoScanEnabled,
-                            onCheckedChange = {
-                                autoScanEnabled = it
-                                viewModel.isAutoDeepScanEnabled = it
+                            checked = smartGatingEnabled,
+                            onCheckedChange = { enabled ->
+                                com.hrshd1eux.imava.core.util.HapticUtil.performSelection(context)
+                                viewModel.isSmartFolderGatingEnabled = enabled
                             }
                         )
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    if (autoScanEnabled && lastScanCount > 0 && !isScanning) {
+                    if ((lastScanTimestamp > 0L || lastScanCount > 0) && !isScanning) {
                         val statusText = if (lastScanNewCount > 0) {
                             stringResource(R.string.settings_last_scan_new_fmt, lastScanNewCount, lastScanCount)
                         } else {
@@ -1136,12 +1148,27 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary
                         )
+                        if (lastScanTimestamp > 0L) {
+                            val relTime = remember(lastScanTimestamp) {
+                                android.text.format.DateUtils.getRelativeTimeSpanString(
+                                    lastScanTimestamp,
+                                    System.currentTimeMillis(),
+                                    android.text.format.DateUtils.MINUTE_IN_MILLIS
+                                ).toString()
+                            }
+                            Text(
+                                text = stringResource(R.string.settings_last_scan_time_fmt, relTime),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 
                     Button(
                         onClick = {
-                            viewModel.triggerAutoDeepScan(force = true, isManual = true)
+                            com.hrshd1eux.imava.core.util.HapticUtil.performClick(context)
+                            viewModel.triggerDeepScan(forceFullScan = false)
                             android.widget.Toast.makeText(context, context.getString(R.string.settings_deep_scan_started), android.widget.Toast.LENGTH_SHORT).show()
                         },
                         enabled = !isScanning,
@@ -1154,9 +1181,35 @@ fun SettingsScreen(
                                 strokeWidth = 2.dp
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.scanning_device))
+                            Text(
+                                text = stringResource(R.string.scanning_device),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         } else {
-                            Text(stringResource(R.string.action_scan_now))
+                            Text(
+                                text = stringResource(R.string.action_scan_now),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    if (!isScanning) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = {
+                                com.hrshd1eux.imava.core.util.HapticUtil.performClick(context)
+                                viewModel.triggerDeepScan(forceFullScan = true)
+                                android.widget.Toast.makeText(context, context.getString(R.string.settings_deep_scan_started), android.widget.Toast.LENGTH_SHORT).show()
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = stringResource(R.string.action_force_full_rescan),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }

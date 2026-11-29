@@ -122,6 +122,20 @@ object DatabaseModule {
         }
     }
 
+    val MIGRATION_11_12 = object : androidx.room.migration.Migration(11, 12) {
+        override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+            db.execSQL("""
+                CREATE TABLE IF NOT EXISTS `scanned_directories` (
+                    `dirPath` TEXT NOT NULL,
+                    `lastModified` INTEGER NOT NULL,
+                    `subDirs` TEXT NOT NULL,
+                    `lastScannedAt` INTEGER NOT NULL,
+                    PRIMARY KEY(`dirPath`)
+                )
+            """.trimIndent())
+        }
+    }
+
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): GalleryDatabase {
@@ -156,6 +170,12 @@ object DatabaseModule {
     @Singleton
     fun provideDiscoveredMediaDao(db: GalleryDatabase): com.hrshd1eux.imava.data.database.DiscoveredMediaDao {
         return db.discoveredMediaDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideScannedDirectoryDao(db: GalleryDatabase): com.hrshd1eux.imava.data.database.ScannedDirectoryDao {
+        return db.scannedDirectoryDao()
     }
 }
 

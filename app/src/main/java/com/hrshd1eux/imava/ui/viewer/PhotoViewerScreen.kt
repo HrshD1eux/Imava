@@ -546,6 +546,7 @@ fun PhotoViewerScreen(
                                 model = imageRequest,
                                 contentDescription = null,
                                 contentScale = ContentScale.Fit,
+                                onError = { viewModel.evictMissingMediaIfAbsent(item) },
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .zoomable(

@@ -616,6 +616,18 @@ fun MainScreenLayout(viewModel: MainViewModel) {
         }
     }
 
+    LaunchedEffect(Unit) {
+        viewModel.deepScanCompletionEvent.collect { result ->
+            com.hrshd1eux.imava.core.util.HapticUtil.performSuccess(context)
+            val msg = if (result.newCount > 0) {
+                context.getString(R.string.settings_deep_scan_new_fmt, result.newCount, result.totalCount)
+            } else {
+                context.getString(R.string.settings_deep_scan_uptodate_fmt, result.totalCount)
+            }
+            android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
     val screens = remember { listOf(Screen.Photos, Screen.Albums, Screen.Settings) }
     val configuration = LocalConfiguration.current
     val isWideScreen = configuration.screenWidthDp >= 600

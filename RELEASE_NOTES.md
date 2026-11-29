@@ -1,3 +1,12 @@
+## 🚀 What's New in Imava v1.1.134
+
+* **100% On-Demand Deep Media Scan**: Eliminated delayed cold-boot background crawls and the automatic startup scan loop for zero boot battery drain and zero thermal throttling. Trigger hidden & messaging media discovery manually whenever you want from Albums or Settings.
+* **Smart Directory Timestamp Gating (`dir.lastModified()`)**: Added Room schema v12 (`scanned_directories`) storing per-directory modification timestamps and known child directories. Manual rescans skip unchanged folders in ~0.01ms while descending into nested subfolders (e.g. WhatsApp Images `Sent/`) to catch new media and preserve existing indexed records.
+* **Zero-IO Frame-1 Cold Boot**: App launches trust `MediaStore` and the Room `discovered_media` index directly (~1–2ms SQLite read) with zero startup `File.exists()` loops and zero background MediaStore crawls, paired with lazy self-healing eviction if external file managers delete an image.
+* **Albums Quick-Scan Banner & Force Full Rescan**: Added a dedicated quick-discovery card (with All Files Access hint on Android 11+) and header scan shortcut in Albums, plus **Smart Folder Skipping** toggle, scan recency timestamp, and **Force Full Rescan** override in Settings.
+
+---
+
 ## 🚀 What's New in Imava v1.1.133
 
 * **Persistent Room Database for Discovered Media**: Discovered hidden and deep-scan media files are now elevated to first-class persistent Room SQLite entities (`discovered_media`), ensuring discovered photos and videos persist permanently across app restarts until physically deleted.

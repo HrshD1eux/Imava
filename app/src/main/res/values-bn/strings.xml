@@ -154,9 +154,16 @@
     <string name="settings_deep_scan_title">ডিপ মিডিয়া স্ক্যান ও স্টোরেজ</string>
     <string name="settings_deep_discovery">গভীর মিডিয়া অনুসন্ধান</string>
     <string name="settings_deep_discovery_desc">ডিভাইসের পাঠানো মিডিয়া, গোপন ফোল্ডার, GIF এবং লুকানো .nomedia ফাইল স্ক্যান করুন।</string>
-    <string name="settings_auto_deep_scan">স্বয়ংক্রিয় ডিপ স্ক্যান</string>
-    <string name="settings_auto_deep_scan_on">স্টার্টআপ ও মিডিয়া পরিবর্তনে অটো-স্ক্যান সক্রিয়</string>
-    <string name="settings_auto_deep_scan_off">অটো-স্ক্যান নিষ্ক্রিয়</string>
+    <string name="settings_smart_gating_title">স্মার্ট ফোল্ডার স্কিপিং</string>
+    <string name="settings_smart_gating_on">দ্রুত রিস্ক্যানের জন্য টাইমস্ট্যাম্প দেখে অপরিবর্তিত ফোল্ডার এড়িয়ে যায়</string>
+    <string name="settings_smart_gating_off">প্রতিটি স্ক্যানে সমস্ত অ্যাক্সেসযোগ্য ফোল্ডার পরীক্ষা করে</string>
+    <string name="settings_last_scan_time_fmt">সর্বশেষ স্ক্যান: %1$s</string>
+    <string name="action_force_full_rescan">সম্পূর্ণ রিস্ক্যান চালান</string>
+    <string name="albums_deep_scan_banner_title">লুকানো ও মেসেজিং মিডিয়া স্ক্যান</string>
+    <string name="albums_deep_scan_banner_desc">WhatsApp Sent, Telegram ও .nomedia ফোল্ডার খুঁজুন</string>
+    <string name="albums_deep_scan_banner_cached_fmt">%1$dটি লুকানো আইটেম ইন্ডেক্সড · নতুন খুঁজতে ট্যাপ করুন</string>
+    <string name="albums_deep_scan_permission_hint">সুরক্ষিত .nomedia ফোল্ডার স্ক্যান করতে সব ফাইলের অনুমতি দিন</string>
+    <string name="albums_quick_scan_cd">লুকানো মিডিয়া স্ক্যান করুন</string>
     <string name="action_scan_now">এখনই স্ক্যান করুন</string>
     <string name="scanning_device">ডিভাইস স্ক্যান করা হচ্ছে…</string>
 
@@ -1641,4 +1648,14 @@
     <string name="wn_v133_database_migration_v11_desc">দ্রুত অনুসন্ধানের জন্য ইনডেক্সযুক্ত discovered_media টেবিল এবং পুরানো JSON ক্যাশ থেকে স্বয়ংক্রিয় স্থানান্তর যুক্ত করা হয়েছে।</string>
     <string name="wn_v133_lazy_deletion_sync_title">রিয়েল-টাইম ট্র্যাশ ও অপসারণ সমন্বয়</string>
     <string name="wn_v133_lazy_deletion_sync_desc">ট্র্যাশে পাঠানো বা বিনষ্ট করা ফাইলগুলি ফোন পুনরায় স্ক্যান না করেই তাৎক্ষণিকভাবে মেমরি ও ডাটাবেস থেকে সরানো হয়।</string>
+
+    <!-- নতুন কী আছে v1.1.134 -->
+    <string name="wn_v134_on_demand_scan_title">অন-ডিমান্ড ডিপ মিডিয়া স্ক্যান</string>
+    <string name="wn_v134_on_demand_scan_desc">শূন্য ব্যাটারি খরচের জন্য স্টার্টআপে স্বয়ংক্রিয় স্ক্যান বাদ দেওয়া হয়েছে। অ্যালবাম বা সেটিংস থেকে ম্যানুয়ালি স্ক্যান চালান।</string>
+    <string name="wn_v134_smart_timestamp_gating_title">স্মার্ট ডিরেক্টরি টাইমস্ট্যাম্প গেটিং</string>
+    <string name="wn_v134_smart_timestamp_gating_desc">স্ক্যান করার সময় SQLite-এ ফোল্ডার টাইমস্ট্যাম্প দেখে অপরিবর্তিত ফোল্ডার ০.০১ms-এ বাদ দিয়ে সাব-ফোল্ডারের নতুন ফাইল খোঁজে।</string>
+    <string name="wn_v134_zero_io_boot_title">Zero-IO ফ্রেম-১ ডাটাবেস বুট</string>
+    <string name="wn_v134_zero_io_boot_desc">অ্যাপ খোলার সময় ডিস্ক চেক ছাড়াই সরাসরি Room ডাটাবেস থেকে লোড হয় এবং মুছে ফেলা ফাইল প্রয়োজনে আপনাআপনি সরে যায়।</string>
+    <string name="wn_v134_albums_quick_scan_title">অ্যালবামে কুইক-স্ক্যান ও পূর্ণ রিস্ক্যান</string>
+    <string name="wn_v134_albums_quick_scan_desc">অ্যালবামে দ্রুত স্ক্যান ব্যানার ও হেডার শর্টকাট যুক্ত হয়েছে, এবং সেটিংসে স্মার্ট ফোল্ডার স্কিপিং ও পূর্ণ রিস্ক্যান চালু হয়েছে।</string>
 </resources>

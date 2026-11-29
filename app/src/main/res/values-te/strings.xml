@@ -154,9 +154,16 @@
     <string name="settings_deep_scan_title">డీప్ మీడియా స్కాన్ మరియు నిల్వ</string>
     <string name="settings_deep_discovery">డీప్ మీడియా అన్వేషణ</string>
     <string name="settings_deep_discovery_desc">పంపిన మీడియా, ప్రైవేట్ ఫోల్డర్లు, GIFలు మరియు దాచిన .nomedia ఫైళ్లను స్కాన్ చేయండి.</string>
-    <string name="settings_auto_deep_scan">ఆటోమేటిక్ డీప్ స్కాన్</string>
-    <string name="settings_auto_deep_scan_on">ప్రారంభంలో మరియు మీడియా మార్పులపై ఆటో-స్కాన్ క్రియాశీలం</string>
-    <string name="settings_auto_deep_scan_off">ఆటో-స్కాన్ నిలిపివేయబడింది</string>
+    <string name="settings_smart_gating_title">స్మార్ట్ ఫోల్డర్ స్కిప్పింగ్</string>
+    <string name="settings_smart_gating_on">వేగవంతమైన రీ-స్కాన్ కోసం టైమ్‌స్టాంప్‌తో మారని ఫోల్డర్‌లను దాటవేస్తుంది</string>
+    <string name="settings_smart_gating_off">ప్రతి స్కాన్‌లో అందుబాటులో ఉన్న అన్ని ఫోల్డర్‌లను తనిఖీ చేస్తుంది</string>
+    <string name="settings_last_scan_time_fmt">చివరి స్కాన్: %1$s</string>
+    <string name="action_force_full_rescan">పూర్తి రీ-స్కాన్ చేయండి</string>
+    <string name="albums_deep_scan_banner_title">దాచిన &amp; మెసేజింగ్ మీడియా స్కాన్</string>
+    <string name="albums_deep_scan_banner_desc">WhatsApp Sent, Telegram మరియు .nomedia ఫోల్డర్‌లను కనుగొనండి</string>
+    <string name="albums_deep_scan_banner_cached_fmt">%1$d దాచిన అంశాలు ఇండెక్స్ అయ్యాయి · కొత్తవి వెతకడానికి నొక్కండి</string>
+    <string name="albums_deep_scan_permission_hint">సురక్షిత .nomedia ఫోల్డర్‌ల కోసం అన్ని ఫైల్‌ల అనుమతి ఇవ్వండి</string>
+    <string name="albums_quick_scan_cd">దాచిన మీడియా స్కాన్ చేయండి</string>
     <string name="action_scan_now">ఇప్పుడే స్కాన్ చేయండి</string>
     <string name="scanning_device">పరికరంలో స్కాన్ జరుగుతోంది…</string>
 
@@ -1641,4 +1648,14 @@
     <string name="wn_v133_database_migration_v11_desc">వేగవంతమైన క్వెరీల కోసం ఇండెక్స్ చేసిన discovered_media పట్టిక మరియు పాత JSON కాష్ నుండి ఆటోమేటిక్ మైగ్రేషన్ జోడించబడింది.</string>
     <string name="wn_v133_lazy_deletion_sync_title">రియల్-టైమ్ తొలగింపు &amp; ట్రాష్ సమకాలీకరణ</string>
     <string name="wn_v133_lazy_deletion_sync_desc">ట్రాష్ లేదా ష్రెడ్ చేసిన దాచిన ఫైళ్లు ఫోన్‌ను మళ్లీ స్కాన్ చేయకుండానే మెమరీ మరియు డేటాబేస్ నుండి వెంటనే తొలగించబడతాయి.</string>
+
+    <!-- కొత్తవి v1.1.134 -->
+    <string name="wn_v134_on_demand_scan_title">ఆన్-డిమాండ్ డీప్ మీడియా స్కాన్</string>
+    <string name="wn_v134_on_demand_scan_desc">బ్యాటరీ ఆదా కోసం యాప్ ప్రారంభంలో బ్యాక్‌గ్రౌండ్ స్కాన్ తొలగించబడింది. ఆల్బమ్‌లు లేదా సెట్టింగ్‌ల నుండి మాన్యువల్‌గా స్కాన్ చేయండి.</string>
+    <string name="wn_v134_smart_timestamp_gating_title">స్మార్ట్ డైరెక్టరీ టైమ్‌స్టాంప్ గేటింగ్</string>
+    <string name="wn_v134_smart_timestamp_gating_desc">SQLite లో ఫోల్డర్ సమయాలను పరిశీలించి మారని ఫోల్డర్‌లను 0.01ms లో దాటవేస్తూ సబ్‌ఫోల్డర్‌లలోని కొత్త ఫైళ్లను గుర్తిస్తుంది.</string>
+    <string name="wn_v134_zero_io_boot_title">Zero-IO ఫ్రేమ్-1 డేటాబేస్ బూట్</string>
+    <string name="wn_v134_zero_io_boot_desc">ప్రారంభంలో డిస్క్ తనిఖీలు లేకుండా నేరుగా Room డేటాబేస్ నుండి లోడ్ అవుతుంది, బయట తొలగించిన ఫైళ్లు అవసరమైనప్పుడు శుభ్రమవుతాయి.</string>
+    <string name="wn_v134_albums_quick_scan_title">ఆల్బమ్స్ క్విక్-స్కాన్ &amp; పూర్తి రీ-స్కాన్</string>
+    <string name="wn_v134_albums_quick_scan_desc">ఆల్బమ్‌లలో త్వరిత స్కాన్ బ్యానర్ మరియు బటన్ చేర్చబడ్డాయి, సెట్టింగ్‌లలో స్మార్ట్ స్కిప్పింగ్ మరియు పూర్తి రీ-స్కాన్ నియంత్రణలు ఉన్నాయి.</string>
 </resources>

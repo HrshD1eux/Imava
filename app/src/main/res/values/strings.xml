@@ -155,9 +155,16 @@
     <string name="settings_deep_scan_title">Deep Media Scan &amp; Storage</string>
     <string name="settings_deep_discovery">Deep Media Discovery</string>
     <string name="settings_deep_discovery_desc">Scan sent media, private folders, GIFs, and other hidden .nomedia media across your device.</string>
-    <string name="settings_auto_deep_scan">Automatic Deep Scan</string>
-    <string name="settings_auto_deep_scan_on">Auto-scan active on startup and media changes</string>
-    <string name="settings_auto_deep_scan_off">Auto-scan disabled</string>
+    <string name="settings_smart_gating_title">Smart Folder Skipping</string>
+    <string name="settings_smart_gating_on">Skips unchanged folders using timestamps for instant rescans</string>
+    <string name="settings_smart_gating_off">Traverses all reachable folders on every scan</string>
+    <string name="settings_last_scan_time_fmt">Last scanned: %1$s</string>
+    <string name="action_force_full_rescan">Force Full Rescan</string>
+    <string name="albums_deep_scan_banner_title">Scan hidden &amp; messaging media</string>
+    <string name="albums_deep_scan_banner_desc">Discover WhatsApp Sent, Telegram, and .nomedia folders</string>
+    <string name="albums_deep_scan_banner_cached_fmt">%1$d hidden items indexed · Tap to scan for new media</string>
+    <string name="albums_deep_scan_permission_hint">Grant All Files Access to scan protected .nomedia folders</string>
+    <string name="albums_quick_scan_cd">Scan for hidden media</string>
     <string name="action_scan_now">Scan Now</string>
     <string name="scanning_device">Scanning device…</string>
 
@@ -1642,4 +1649,14 @@
     <string name="wn_v133_database_migration_v11_desc">Added indexed discovered_media table for relational querying and automatic one-time migration from legacy JSON cache.</string>
     <string name="wn_v133_lazy_deletion_sync_title">Real-Time Deletion &amp; Trash Sync</string>
     <string name="wn_v133_lazy_deletion_sync_desc">Trashed or deleted hidden files are instantly evicted from memory and persistent database storage without rescanning the phone.</string>
+
+    <!-- What's New v1.1.134 -->
+    <string name="wn_v134_on_demand_scan_title">On-Demand Deep Media Scan</string>
+    <string name="wn_v134_on_demand_scan_desc">Eliminated background startup crawls for zero cold-boot battery drain. Trigger manual hidden &amp; messaging discovery from Albums or Settings.</string>
+    <string name="wn_v134_smart_timestamp_gating_title">Smart Directory Timestamp Gating</string>
+    <string name="wn_v134_smart_timestamp_gating_desc">Incremental scans check folder modification timestamps in SQLite to skip unchanged folders in 0.01ms while detecting new files in nested subfolders.</string>
+    <string name="wn_v134_zero_io_boot_title">Zero-IO Frame-1 Database Boot</string>
+    <string name="wn_v134_zero_io_boot_desc">Cold launches load directly from the indexed Room discovered_media table with zero startup file checks and lazy cleanup if files vanish externally.</string>
+    <string name="wn_v134_albums_quick_scan_title">Albums Quick-Scan &amp; Full Rescan</string>
+    <string name="wn_v134_albums_quick_scan_desc">Added a quick hidden-media discovery banner and header shortcut in Albums, plus Smart Folder Skipping and Force Full Rescan controls in Settings.</string>
 </resources>

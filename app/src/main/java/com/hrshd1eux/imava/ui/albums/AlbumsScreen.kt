@@ -203,6 +203,27 @@ fun AlbumsScreen(
     }
 
     val storageStats by viewModel.storageBreakdown.collectAsState()
+    val isDeepScanning by viewModel.isDeepScanning.collectAsState()
+    val lastDeepScanCount by viewModel.lastDeepScanCount.collectAsState()
+    val lastDeepScanTimestamp by viewModel.lastDeepScanTimestamp.collectAsState()
+    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    var hasAllFilesAccess by remember {
+        mutableStateOf(
+            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R ||
+                android.os.Environment.isExternalStorageManager()
+        )
+    }
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                hasAllFilesAccess =
+                    android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R ||
+                        android.os.Environment.isExternalStorageManager()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     var showEmptyTrashConfirm by remember { mutableStateOf(false) }
     var bucketToWiFiDrop by remember { mutableStateOf<BucketInfo?>(null) }
 
@@ -353,6 +374,112 @@ fun AlbumsScreen(
                                     text = storageStats.formattedTrash,
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (!hasAllFilesAccess) {
+                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                        }
+                    ),
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 16.dp)
+                        .clickable(enabled = !isDeepScanning) {
+                            com.hrshd1eux.imava.core.util.HapticUtil.performClick(context)
+                            viewModel.triggerDeepScan(forceFullScan = false)
+                            android.widget.Toast.makeText(
+                                context,
+                                context.getString(R.string.settings_deep_scan_started),
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (isDeepScanning) {
+                            androidx.compose.material3.CircularProgressIndicator(
+                                modifier = Modifier.size(22.dp),
+                                strokeWidth = 2.5.dp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Sync,
+                                contentDescription = stringResource(R.string.albums_quick_scan_cd),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.albums_deep_scan_banner_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = when {
+                                    isDeepScanning -> stringResource(R.string.scanning_device)
+                                    !hasAllFilesAccess -> stringResource(R.string.albums_deep_scan_permission_hint)
+                                    lastDeepScanTimestamp > 0L || lastDeepScanCount > 0 ->
+                                        stringResource(R.string.albums_deep_scan_banner_cached_fmt, lastDeepScanCount)
+                                    else -> stringResource(R.string.albums_deep_scan_banner_desc)
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        if (!hasAllFilesAccess && !isDeepScanning) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            TextButton(
+                                onClick = {
+                                    com.hrshd1eux.imava.core.util.HapticUtil.performClick(context)
+                                    try {
+                                        val intent = android.content.Intent(
+                                            android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION
+                                        ).apply {
+                                            data = Uri.parse("package:${context.packageName}")
+                                        }
+                                        context.startActivity(intent)
+                                    } catch (_: Exception) {
+                                        try {
+                                            context.startActivity(
+                                                android.content.Intent(
+                                                    android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION
+                                                )
+                                            )
+                                        } catch (e: Exception) {
+                                            android.widget.Toast.makeText(
+                                                context,
+                                                context.getString(R.string.settings_storage_open_error_fmt, e.message ?: ""),
+                                                android.widget.Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    }
+                                },
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.settings_grant_access),
+                                    maxLines = 1
                                 )
                             }
                         }
@@ -636,6 +763,33 @@ fun AlbumsScreen(
                     )
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
+
+                        IconButton(
+                            onClick = {
+                                com.hrshd1eux.imava.core.util.HapticUtil.performClick(context)
+                                viewModel.triggerDeepScan(forceFullScan = false)
+                                android.widget.Toast.makeText(
+                                    context,
+                                    context.getString(R.string.settings_deep_scan_started),
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                            },
+                            enabled = !isDeepScanning
+                        ) {
+                            if (isDeepScanning) {
+                                androidx.compose.material3.CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.Sync,
+                                    contentDescription = stringResource(R.string.albums_quick_scan_cd),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
 
                         Box {
                             IconButton(onClick = { showLayoutMenu = true }) {

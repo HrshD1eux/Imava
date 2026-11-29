@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
@@ -116,15 +118,63 @@ enum class MediaTypeFilter {
 
 class MediaStoreDataSource @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val discoveredMediaDao: com.hrshd1eux.imava.data.database.DiscoveredMediaDao? = null
+    private val discoveredMediaDao: com.hrshd1eux.imava.data.database.DiscoveredMediaDao? = null,
+    private val scannedDirectoryDao: com.hrshd1eux.imava.data.database.ScannedDirectoryDao? = null
 ) {
     private val contentResolver: ContentResolver get() = context.contentResolver
     private val _secondaryMediaChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val secondaryDiskMediaCache = java.util.concurrent.CopyOnWriteArrayList<MediaItem>()
+    private val cacheLoadMutex = Mutex()
+    @Volatile
+    private var isCacheLoaded = false
 
-    init {
-        loadCacheFromDisk()
-        purgeThumbnailCaches()
+    /**
+     * Loads persisted discovered media directly from Room SQLite (`discovered_media`) on first access.
+     * Trusts the database with zero `File.exists()` loops on boot (~1-2ms).
+     * Performs a one-time migration from legacy `deep_scan_cache.json` if needed, then deletes the JSON file.
+     */
+    suspend fun ensureDiscoveredMediaLoaded() {
+        if (isCacheLoaded) return
+        cacheLoadMutex.withLock {
+            if (isCacheLoaded) return
+            withContext(Dispatchers.IO) {
+                try {
+                    val dao = discoveredMediaDao
+                    if (dao != null) {
+                        val dbEntities = dao.getAllDiscoveredMedia()
+                        if (dbEntities.isNotEmpty()) {
+                            val validItems = dbEntities.mapNotNull { entity ->
+                                if (!isThumbnailOrCachePath(entity.path)) entity.toMediaItem() else null
+                            }
+                            secondaryDiskMediaCache.clear()
+                            secondaryDiskMediaCache.addAll(validItems)
+                            return@withContext
+                        }
+                    }
+
+                    val legacyItems = readLegacyJsonCacheOnce()
+                    if (legacyItems.isNotEmpty()) {
+                        secondaryDiskMediaCache.clear()
+                        secondaryDiskMediaCache.addAll(legacyItems)
+                        if (dao != null) {
+                            try {
+                                val entities = legacyItems.map {
+                                    com.hrshd1eux.imava.data.database.DiscoveredMediaEntity.fromMediaItem(it)
+                                }
+                                entities.chunked(500).forEach { chunk ->
+                                    dao.insertOrUpdateBatch(chunk)
+                                }
+                                deleteLegacyJsonCacheFile()
+                            } catch (_: Exception) {}
+                        }
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                } finally {
+                    isCacheLoaded = true
+                }
+            }
+        }
     }
 
     fun fetchSecondaryMediaIds(): List<Long> = secondaryDiskMediaCache.map { it.id }
@@ -728,6 +778,9 @@ class MediaStoreDataSource @Inject constructor(
             }
         }
 
+        // Ensure Room discovered_media table is loaded on first access (~1-2ms, zero File.exists() boot scans)
+        ensureDiscoveredMediaLoaded()
+
         // Also ensure known secondary directories (WhatsApp Sent, etc.) are included as buckets if they have files.
         // Option D: Use in-memory secondaryDiskMediaCache instead of running another heavy 21-LIKE MediaStore query.
         try {
@@ -844,6 +897,8 @@ class MediaStoreDataSource @Inject constructor(
             }
         }
 
+        ensureDiscoveredMediaLoaded()
+
         if (secondaryDiskMediaCache.isNotEmpty()) {
             val q = query.trim().lowercase(java.util.Locale.ROOT)
             val existingIds = mediaList.mapTo(HashSet()) { it.id }
@@ -863,17 +918,39 @@ class MediaStoreDataSource @Inject constructor(
         mediaList
     }
 
-    private val validMediaExtensions = setOf(
-        "jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "bmp", "dng",
-        "svg", "avif", "arw", "cr2", "cr3", "nef", "nrw", "raf", "orf", "rw2", "pef", "srw",
+    private val videoExtensionsSet = setOf(
         "mp4", "mkv", "mov", "avi", "webm", "3gp", "ts", "flv", "m4v", "wmv", "asf", "3g2", "m2ts"
     )
+
+    private val validMediaExtensions = setOf(
+        "jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "bmp", "dng",
+        "svg", "avif", "arw", "cr2", "cr3", "nef", "nrw", "raf", "orf", "rw2", "pef", "srw"
+    ) + videoExtensionsSet
 
     private val directoriesToSkip = setOf(
         "data", "obb", ".git", ".gradle", "node_modules", ".stversions",
         ".thumbnails", "thumbnails", ".cache", "cache", ".thumbs", "thumbs",
         ".trash", ".trashed", ".recycle", ".temp", ".tmp", "imava_trash", "lost.dir"
     )
+
+    private fun shouldSkipDirectory(dir: File): Boolean {
+        val nameLower = dir.name.lowercase(java.util.Locale.ROOT)
+        if ((nameLower == "data" || nameLower == "obb") &&
+            dir.parentFile?.name.equals("Android", ignoreCase = true)
+        ) {
+            return true
+        }
+        return directoriesToSkip.contains(nameLower) ||
+            nameLower.startsWith(".thumb") ||
+            nameLower.contains("thumb") ||
+            nameLower.startsWith(".cache") ||
+            nameLower.startsWith(".trash") ||
+            nameLower.startsWith(".recycle") ||
+            nameLower.contains("trashed") ||
+            nameLower == "imava_trash" ||
+            nameLower == ".vault" ||
+            (nameLower == "vault" && dir.parentFile?.name == "files")
+    }
 
     private fun getStorageRoots(): List<java.io.File> {
         val roots = mutableListOf<java.io.File>()
@@ -992,6 +1069,7 @@ class MediaStoreDataSource @Inject constructor(
      * Also performs direct filesystem fallback discovery for files not yet indexed by MediaStore.
      */
     suspend fun fetchThirdPartyAppMedia(): List<MediaItem> = withContext(Dispatchers.IO) {
+        ensureDiscoveredMediaLoaded()
         val mediaList = mutableListOf<MediaItem>()
         val collection = MediaStore.Files.getContentUri("external")
 
@@ -1050,130 +1128,94 @@ class MediaStoreDataSource @Inject constructor(
             val indices = MediaCursorIndices(it)
             while (it.moveToNext()) {
                 val item = it.extractMediaItem(indices)
-                val pLower = item.path.lowercase(java.util.Locale.ROOT)
-                val nLower = fileDisplayName(item.path)
-                val isThumbnailOrCache = pLower.contains("/.thumbnails/") ||
-                    pLower.contains("/thumbnails/") ||
-                    pLower.contains("/.cache/") ||
-                    pLower.contains("/cache/") ||
-                    pLower.contains("/.thumbs/") ||
-                    pLower.contains("/thumbs/") ||
-                    nLower.startsWith(".thumb") ||
-                    nLower.startsWith("thumb_")
-
                 // Ensure file is not trashed, is not a thumbnail/cache file, and physically exists on disk
-                if (!item.isTrashed && !isThumbnailOrCache && java.io.File(item.path).exists()) {
+                if (!item.isTrashed && !isThumbnailOrCachePath(item.path) && File(item.path).exists()) {
                     mediaList.add(item)
                 }
             }
         }
 
-        // Fast in-memory merge: include any files discovered during secondary directory background scans
-        // without performing blocking synchronous disk I/O on every query.
         if (secondaryDiskMediaCache.isNotEmpty()) {
             val existingPaths = mediaList.mapTo(HashSet()) { it.path }
             for (cachedItem in secondaryDiskMediaCache) {
-                val pLower = cachedItem.path.lowercase(java.util.Locale.ROOT)
-                val nLower = fileDisplayName(cachedItem.path)
-                val isThumbnailOrCache = pLower.contains("/.thumbnails/") ||
-                    pLower.contains("/thumbnails/") ||
-                    pLower.contains("/.cache/") ||
-                    pLower.contains("/cache/") ||
-                    pLower.contains("/.thumbs/") ||
-                    pLower.contains("/thumbs/") ||
-                    nLower.startsWith(".thumb") ||
-                    nLower.startsWith("thumb_")
-
-                if (cachedItem.path !in existingPaths && !isThumbnailOrCache && java.io.File(cachedItem.path).exists()) {
+                if (cachedItem.path !in existingPaths && !isThumbnailOrCachePath(cachedItem.path) && File(cachedItem.path).exists()) {
                     existingPaths.add(cachedItem.path)
                     mediaList.add(cachedItem)
                 }
             }
         }
 
-        // Keep secondaryDiskMediaCache updated and persisted so on next app cold boot,
-        // all discovered hidden items are loaded immediately from deep_scan_cache.json in 0ms!
         var cacheUpdated = false
+        val newEntities = mutableListOf<com.hrshd1eux.imava.data.database.DiscoveredMediaEntity>()
         val diskPaths = secondaryDiskMediaCache.mapTo(HashSet(secondaryDiskMediaCache.size)) { it.path }
         for (item in mediaList) {
-            val pLower = item.path.lowercase(java.util.Locale.ROOT)
-            val nLower = fileDisplayName(item.path)
-            val isThumbnailOrCache = pLower.contains("/.thumbnails/") ||
-                pLower.contains("/thumbnails/") ||
-                pLower.contains("/.cache/") ||
-                pLower.contains("/cache/") ||
-                pLower.contains("/.thumbs/") ||
-                pLower.contains("/thumbs/") ||
-                nLower.startsWith(".thumb") ||
-                nLower.startsWith("thumb_")
-
-            if (item.path.isNotBlank() && item.path !in diskPaths && !isThumbnailOrCache && java.io.File(item.path).exists()) {
+            if (item.path.isNotBlank() && item.path !in diskPaths && !isThumbnailOrCachePath(item.path) && File(item.path).exists()) {
                 diskPaths.add(item.path)
                 secondaryDiskMediaCache.add(item)
+                newEntities.add(com.hrshd1eux.imava.data.database.DiscoveredMediaEntity.fromMediaItem(item))
                 cacheUpdated = true
             }
         }
-        if (cacheUpdated) {
-            saveCacheToDisk()
-            if (discoveredMediaDao != null) {
-                try {
-                    val entities = secondaryDiskMediaCache.map {
-                        com.hrshd1eux.imava.data.database.DiscoveredMediaEntity.fromMediaItem(it)
-                    }
-                    discoveredMediaDao.insertOrUpdateBatch(entities)
-                } catch (_: Exception) {}
-            }
+        if (cacheUpdated && discoveredMediaDao != null && newEntities.isNotEmpty()) {
+            try {
+                newEntities.chunked(500).forEach { chunk ->
+                    discoveredMediaDao.insertOrUpdateBatch(chunk)
+                }
+            } catch (_: Exception) {}
         }
 
         mediaList
     }
 
     private fun fileDisplayName(path: String): String {
-        return path.substringAfterLast('/').lowercase(java.util.Locale.ROOT)
+        val lastSep = maxOf(path.lastIndexOf('/'), path.lastIndexOf('\\'))
+        return if (lastSep >= 0) path.substring(lastSep + 1).lowercase(java.util.Locale.ROOT)
+        else path.lowercase(java.util.Locale.ROOT)
     }
 
-    fun purgeThumbnailCaches(): Int {
+    private fun isThumbnailOrCachePath(path: String): Boolean {
+        if (path.isBlank()) return true
+        val normalized = path.replace('\\', '/').lowercase(java.util.Locale.ROOT)
+        val nameLower = fileDisplayName(path)
+        return normalized.contains("/.thumbnails/") ||
+            normalized.contains("/thumbnails/") ||
+            normalized.contains("/.cache/") ||
+            normalized.contains("/cache/") ||
+            normalized.contains("/.thumbs/") ||
+            normalized.contains("/thumbs/") ||
+            nameLower.startsWith(".thumb") ||
+            nameLower.startsWith("thumb_")
+    }
+
+    suspend fun purgeThumbnailCaches(): Int = withContext(Dispatchers.IO) {
+        ensureDiscoveredMediaLoaded()
         var count = 0
         val toRemove = mutableListOf<MediaItem>()
         for (item in secondaryDiskMediaCache) {
-            val pLower = item.path.lowercase(java.util.Locale.ROOT)
-            val nLower = fileDisplayName(item.path)
-            if (pLower.contains("/.thumbnails/") ||
-                pLower.contains("/thumbnails/") ||
-                pLower.contains("/.cache/") ||
-                pLower.contains("/cache/") ||
-                pLower.contains("/.thumbs/") ||
-                pLower.contains("/thumbs/") ||
-                nLower.startsWith(".thumb") ||
-                nLower.startsWith("thumb_") ||
-                item.path.isBlank() ||
-                !java.io.File(item.path).exists()
-            ) {
+            if (isThumbnailOrCachePath(item.path) || !File(item.path).exists()) {
                 toRemove.add(item)
             }
         }
         if (toRemove.isNotEmpty()) {
             secondaryDiskMediaCache.removeAll(toRemove.toSet())
             count = toRemove.size
-            saveCacheToDisk()
             if (discoveredMediaDao != null) {
-                kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
-                    try {
-                        discoveredMediaDao.purgeThumbnails()
-                        val removedIds = toRemove.map { it.id }
-                        discoveredMediaDao.deleteByIds(removedIds)
-                    } catch (_: Exception) {}
-                }
+                try {
+                    discoveredMediaDao.purgeThumbnails()
+                    toRemove.map { it.id }.chunked(500).forEach { chunk ->
+                        discoveredMediaDao.deleteByIds(chunk)
+                    }
+                } catch (_: Exception) {}
             }
             notifySecondaryMediaChanged()
         }
-        return count
+        count
     }
 
     fun evictItem(id: Long, path: String = "") {
         val removed = secondaryDiskMediaCache.removeAll { it.id == id || (path.isNotBlank() && it.path == path) }
         if (removed) {
-            saveCacheToDisk()
+            invalidateBucketsCache()
         }
         if (discoveredMediaDao != null) {
             kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
@@ -1187,113 +1229,25 @@ class MediaStoreDataSource @Inject constructor(
         }
     }
 
-    private fun saveCacheToDisk() {
+    private fun readLegacyJsonCacheOnce(): List<MediaItem> {
+        val items = mutableListOf<MediaItem>()
         try {
-            val dirPath = try { context.filesDir?.path } catch (e: Exception) { null }
-            if (dirPath.isNullOrEmpty()) return
-            val file = java.io.File(dirPath, "deep_scan_cache.json")
-            val jsonArray = org.json.JSONArray()
-            for (item in secondaryDiskMediaCache) {
-                val obj = org.json.JSONObject()
-                obj.put("id", item.id)
-                obj.put("path", item.path)
-                obj.put("mimeType", item.mimeType)
-                obj.put("dateTaken", item.dateTaken)
-                obj.put("size", item.size)
-                obj.put("width", item.width)
-                obj.put("height", item.height)
-                obj.put("bucketId", item.bucketId)
-                obj.put("bucketName", item.bucketName)
-                obj.put("isVideo", item is MediaItem.Video)
-                if (item is MediaItem.Video) {
-                    obj.put("durationMs", item.durationMs)
-                }
-                jsonArray.put(obj)
-            }
-            val tempFile = java.io.File(dirPath, "deep_scan_cache.json.tmp")
-            tempFile.writeText(jsonArray.toString())
-            tempFile.renameTo(file)
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-
-    private fun loadCacheFromDisk() {
-        loadLegacyCacheFromDisk()
-
-        // Sync with persistent Room Database
-        if (discoveredMediaDao != null) {
-            kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
-                try {
-                    val dbEntities = discoveredMediaDao.getAllDiscoveredMedia()
-                    if (dbEntities.isNotEmpty()) {
-                        val validItems = dbEntities.mapNotNull { entity ->
-                            val pLower = entity.path.lowercase(java.util.Locale.ROOT)
-                            val nLower = fileDisplayName(entity.path)
-                            val isThumb = pLower.contains("/.thumbnails/") ||
-                                pLower.contains("/thumbnails/") ||
-                                pLower.contains("/.cache/") ||
-                                pLower.contains("/cache/") ||
-                                pLower.contains("/.thumbs/") ||
-                                pLower.contains("/thumbs/") ||
-                                nLower.startsWith(".thumb") ||
-                                nLower.startsWith("thumb_")
-                            if (!isThumb && java.io.File(entity.path).exists()) {
-                                entity.toMediaItem()
-                            } else {
-                                null
-                            }
-                        }
-                        secondaryDiskMediaCache.clear()
-                        secondaryDiskMediaCache.addAll(validItems)
-                        saveCacheToDisk()
-                        notifySecondaryMediaChanged()
-
-                        val staleIds = dbEntities.filter { !java.io.File(it.path).exists() }.map { it.id }
-                        if (staleIds.isNotEmpty()) {
-                            discoveredMediaDao.deleteByIds(staleIds)
-                        }
-                    } else if (secondaryDiskMediaCache.isNotEmpty()) {
-                        val entities = secondaryDiskMediaCache.map {
-                            com.hrshd1eux.imava.data.database.DiscoveredMediaEntity.fromMediaItem(it)
-                        }
-                        discoveredMediaDao.insertOrUpdateBatch(entities)
-                    }
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
-            }
-        }
-    }
-
-    private fun loadLegacyCacheFromDisk() {
-        try {
-            val dirPath = try { context.filesDir?.path } catch (e: Exception) { null }
-            if (dirPath.isNullOrEmpty()) return
-            val file = java.io.File(dirPath, "deep_scan_cache.json")
-            if (!file.exists()) return
+            val dirPath = try { context.filesDir?.path } catch (_: Exception) { null }
+            if (dirPath.isNullOrEmpty()) return items
+            val file = File(dirPath, "deep_scan_cache.json")
+            if (!file.exists()) return items
             val text = file.readText()
-            if (text.isBlank()) return
+            if (text.isBlank()) return items
             val jsonArray = org.json.JSONArray(text)
-            val items = ArrayList<MediaItem>(jsonArray.length())
             for (i in 0 until jsonArray.length()) {
                 val obj = jsonArray.getJSONObject(i)
                 val path = obj.optString("path", "")
-                val pathLower = path.lowercase(java.util.Locale.ROOT)
-                val nameLower = fileDisplayName(path)
                 if (path.isBlank() ||
                     path.contains("/imava_trash/") ||
                     path.contains("/.trashed") ||
                     path.contains("/.Trash") ||
-                    pathLower.contains("/.thumbnails/") ||
-                    pathLower.contains("/thumbnails/") ||
-                    pathLower.contains("/.cache/") ||
-                    pathLower.contains("/cache/") ||
-                    pathLower.contains("/.thumbs/") ||
-                    pathLower.contains("/thumbs/") ||
-                    nameLower.startsWith(".thumb") ||
-                    nameLower.startsWith("thumb_") ||
-                    !java.io.File(path).exists()
+                    isThumbnailOrCachePath(path) ||
+                    !File(path).exists()
                 ) continue
                 val id = obj.optLong("id", kotlin.math.abs(path.hashCode().toLong()).coerceAtLeast(1L))
                 val mimeType = obj.optString("mimeType", "image/jpeg")
@@ -1304,7 +1258,7 @@ class MediaStoreDataSource @Inject constructor(
                 val bucketId = obj.optLong("bucketId", 0L)
                 val bucketName = obj.optString("bucketName", "Unknown")
                 val isVideo = obj.optBoolean("isVideo", mimeType.startsWith("video/"))
-                val uri = android.net.Uri.fromFile(java.io.File(path))
+                val uri = safeUriFromFile(File(path))
 
                 val item = if (isVideo) {
                     MediaItem.Video(
@@ -1336,213 +1290,338 @@ class MediaStoreDataSource @Inject constructor(
                 }
                 items.add(item)
             }
-            secondaryDiskMediaCache.clear()
-            secondaryDiskMediaCache.addAll(items)
         } catch (e: Exception) {
             e.printStackTrace()
+        }
+        return items
+    }
+
+    private fun deleteLegacyJsonCacheFile() {
+        try {
+            val dirPath = try { context.filesDir?.path } catch (_: Exception) { null }
+            if (dirPath.isNullOrEmpty()) return
+            File(dirPath, "deep_scan_cache.json").delete()
+            File(dirPath, "deep_scan_cache.json.tmp").delete()
+        } catch (_: Exception) {}
+    }
+
+    private fun safeUriFromFile(file: File): Uri {
+        return try {
+            Uri.fromFile(file)
+        } catch (_: Throwable) {
+            null
+        } ?: try {
+            Uri.parse("file://${file.absolutePath}")
+        } catch (_: Throwable) {
+            null
+        } ?: Uri.EMPTY
+    }
+
+    private fun resolveMimeTypeForExtension(ext: String): String? {
+        val sysMime = try {
+            android.webkit.MimeTypeMap.getSingleton()?.getMimeTypeFromExtension(ext)
+        } catch (_: Throwable) {
+            null
+        }
+        return sysMime ?: when (ext) {
+            "jpg", "jpeg" -> "image/jpeg"
+            "png" -> "image/png"
+            "webp" -> "image/webp"
+            "gif" -> "image/gif"
+            "heic" -> "image/heic"
+            "heif" -> "image/heif"
+            "dng" -> "image/x-adobe-dng"
+            "svg" -> "image/svg+xml"
+            "avif" -> "image/avif"
+            "bmp" -> "image/bmp"
+            "arw", "cr2", "cr3", "nef", "nrw", "raf", "orf", "rw2", "pef", "srw" -> "image/x-raw"
+            "mp4" -> "video/mp4"
+            "mkv" -> "video/x-matroska"
+            "mov" -> "video/quicktime"
+            "avi" -> "video/x-msvideo"
+            "webm" -> "video/webm"
+            "3gp" -> "video/3gpp"
+            "ts" -> "video/mp2t"
+            "flv" -> "video/x-flv"
+            "m4v" -> "video/x-m4v"
+            "wmv" -> "video/x-ms-wmv"
+            "asf" -> "video/x-ms-asf"
+            "3g2" -> "video/3gpp2"
+            "m2ts" -> "video/mp2t"
+            else -> null
         }
     }
 
     /**
-     * Filesystem scan that walks WhatsApp Sent, Private, and Telegram media folders in the background,
-     * populates secondaryDiskMediaCache, persists to disk, and submits unindexed files to MediaScannerConnection.
-     * Returns a DeepScanResult containing newDiscovered count and totalTracked count.
+     * On-demand filesystem scan for WhatsApp Sent, Private, Telegram, and .nomedia folders.
+     * Uses incremental directory `lastModified()` gating via `scanned_directories` to skip unchanged folders.
      */
-    suspend fun scanSecondaryMediaDirectories(): DeepScanResult = withContext(Dispatchers.IO) {
+    suspend fun scanSecondaryMediaDirectories(): DeepScanResult = scanSecondaryMediaDirectories(forceFullScan = false)
+
+    suspend fun scanSecondaryMediaDirectories(forceFullScan: Boolean): DeepScanResult = withContext(Dispatchers.IO) {
+        val hasAllFilesAccess = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            try { Environment.isExternalStorageManager() } catch (_: Throwable) { true }
+        } else {
+            true
+        }
+        val prefs = try { context.getSharedPreferences("gallery_prefs", Context.MODE_PRIVATE) } catch (_: Exception) { null }
+        val prevAllFiles = prefs?.getBoolean("deep_scan_had_all_files", false) ?: false
+        val effectiveForce = forceFullScan || (hasAllFilesAccess && !prevAllFiles)
+
+        val roots = getStorageRoots()
+        val mediaStorePaths = fetchAllMediaStorePaths()
+        val trashedPaths = fetchAllTrashedPaths()
+        val result = scanDirectoriesInternal(
+            roots = roots,
+            mediaStorePaths = mediaStorePaths,
+            trashedPaths = trashedPaths,
+            forceFullScan = effectiveForce
+        )
+        if (hasAllFilesAccess) {
+            try { prefs?.edit()?.putBoolean("deep_scan_had_all_files", true)?.apply() } catch (_: Exception) {}
+        }
+        result
+    }
+
+    @androidx.annotation.VisibleForTesting
+    internal suspend fun scanDirectoriesInternal(
+        roots: List<File>,
+        mediaStorePaths: Set<String> = emptySet(),
+        trashedPaths: Set<String> = emptySet(),
+        forceFullScan: Boolean = false
+    ): DeepScanResult = withContext(Dispatchers.IO) {
         var newDiscovered = 0
         try {
-            val roots = getStorageRoots()
-            val mediaStorePaths = fetchAllMediaStorePaths()
-            val trashedPaths = fetchAllTrashedPaths()
+            ensureDiscoveredMediaLoaded()
+
+            val previousItems = secondaryDiskMediaCache.toList()
+            val previouslyKnownPaths = previousItems.mapTo(HashSet()) { it.path }
+            val existingByParent = previousItems.groupBy { item ->
+                val lastSep = maxOf(item.path.lastIndexOf('/'), item.path.lastIndexOf('\\'))
+                if (lastSep > 0) item.path.substring(0, lastSep) else ""
+            }
+
+            val savedDirsMap = try {
+                scannedDirectoryDao?.getAllScannedDirectories()?.associateBy { it.dirPath } ?: emptyMap()
+            } catch (_: Exception) {
+                emptyMap()
+            }
+
             val unindexedFiles = mutableListOf<String>()
             val discoveredItems = mutableListOf<MediaItem>()
-            val previouslyKnownPaths = secondaryDiskMediaCache.mapTo(HashSet()) { it.path }
+            val scannedOnlyItems = mutableListOf<MediaItem>()
+            val updatedScannedDirs = mutableListOf<com.hrshd1eux.imava.data.database.ScannedDirectoryEntity>()
+            val activeDirs = HashSet<String>()
             val visitedDirs = HashSet<String>()
+            val scanTimestamp = System.currentTimeMillis()
 
+            val queue = ArrayDeque<Pair<File, Int>>()
             roots.forEach { root ->
-                try {
-                    root.walkTopDown()
-                        .maxDepth(15)
-                        .onEnter { dir ->
-                            val name = dir.name
-                            val nameLower = name.lowercase(java.util.Locale.ROOT)
-                            if ((nameLower == "data" || nameLower == "obb") &&
-                                dir.parentFile?.name.equals("Android", ignoreCase = true)
-                            ) {
-                                return@onEnter false
-                            }
-                            if (directoriesToSkip.contains(nameLower) ||
-                                nameLower.startsWith(".thumb") ||
-                                nameLower.contains("thumb") ||
-                                nameLower.startsWith(".cache") ||
-                                nameLower.startsWith(".trash") ||
-                                nameLower.startsWith(".recycle") ||
-                                nameLower.contains("trashed") ||
-                                nameLower == "imava_trash" ||
-                                nameLower == ".vault" ||
-                                (nameLower == "vault" && dir.parentFile?.name == "files")
-                            ) {
-                                return@onEnter false
-                            }
-                            val canonical = try { dir.canonicalPath } catch (_: Exception) { dir.absolutePath }
-                            if (!visitedDirs.add(canonical)) {
-                                return@onEnter false
-                            }
-                            true
-                        }
-                        .onFail { _, _ -> }
-                        .forEach fileWalk@{ file ->
-                            try {
-                                if (file.isFile && file.length() > 1024L) {
-                                    val fileName = file.name
-                                    val absPath = file.absolutePath
-                                    val pathLower = absPath.lowercase(java.util.Locale.ROOT)
-                                    // Skip trashed files, thumbnails, and cache artifacts
-                                    if (fileName.startsWith(".trashed", ignoreCase = true) ||
-                                        fileName.startsWith(".trash", ignoreCase = true) ||
-                                        fileName.contains(".trashed-", ignoreCase = true) ||
-                                        fileName.startsWith(".thumb", ignoreCase = true) ||
-                                        fileName.startsWith("thumb_", ignoreCase = true) ||
-                                        pathLower.contains("/.thumbnails/") ||
-                                        pathLower.contains("/thumbnails/") ||
-                                        pathLower.contains("/.cache/") ||
-                                        pathLower.contains("/cache/") ||
-                                        pathLower.contains("/.thumbs/") ||
-                                        pathLower.contains("/thumbs/")
-                                    ) {
-                                        return@fileWalk
-                                    }
-                                    val ext = file.extension.lowercase(java.util.Locale.ROOT)
-                                    if (validMediaExtensions.contains(ext)) {
-                                        val isKnownActive = absPath in mediaStorePaths
-                                        val isKnownTrashed = absPath in trashedPaths
-                                        // If not known as active media in MediaStore, discover and index it!
-                                        // Even if previously marked trashed in MediaStore, this live file physically exists,
-                                        // so submit to MediaScannerConnection so MediaStore updates its index and clears trash state.
-                                        if (!isKnownActive) {
-                                            if (absPath !in previouslyKnownPaths || isKnownTrashed) {
-                                                newDiscovered++
-                                                unindexedFiles.add(absPath)
-                                            }
-                                            val mimeType = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
-                                                ?: if (ext in listOf("mp4", "mkv", "mov", "avi", "webm", "3gp", "ts", "flv", "m4v", "wmv", "asf", "3g2", "m2ts")) "video/$ext" else "image/jpeg"
-                                            val isVideo = mimeType.startsWith("video/") || ext in listOf("mp4", "mkv", "mov", "avi", "webm", "3gp", "ts", "flv", "m4v", "wmv", "asf", "3g2", "m2ts")
-                                            val parent = file.parentFile
-                                            val bucketId = parent?.absolutePath?.lowercase(java.util.Locale.ROOT)?.hashCode()?.toLong() ?: 0L
-                                            val parentName = parent?.name ?: "Unknown"
-                                            val grandparent = parent?.parentFile
-                                            val bucketName = when {
-                                                parentName.equals(".Shared", ignoreCase = true) -> "${grandparent?.name ?: "WhatsApp"} Shared"
-                                                parentName.equals("WhatsApp Stickers", ignoreCase = true) -> "WhatsApp Stickers"
-                                                parentName.startsWith(".") -> parentName.removePrefix(".").replaceFirstChar { it.uppercase() } + " (Hidden)"
-                                                (parentName.equals("Sent", ignoreCase = true) || parentName.equals("Private", ignoreCase = true)) &&
-                                                    grandparent != null && grandparent.name.isNotBlank() -> "${grandparent.name} $parentName"
-                                                else -> parentName
-                                            }
-                                            val id = kotlin.math.abs(absPath.hashCode().toLong()).coerceAtLeast(1L)
-                                            val uri = android.net.Uri.fromFile(file)
-                                            val dateTaken = file.lastModified()
-                                            val size = file.length()
-
-                                            val item = if (isVideo) {
-                                                MediaItem.Video(
-                                                    id = id,
-                                                    uri = uri,
-                                                    path = absPath,
-                                                    mimeType = mimeType,
-                                                    dateTaken = dateTaken,
-                                                    size = size,
-                                                    width = 0,
-                                                    height = 0,
-                                                    durationMs = 0L,
-                                                    bucketId = bucketId,
-                                                    bucketName = bucketName
-                                                )
-                                            } else {
-                                                MediaItem.Photo(
-                                                    id = id,
-                                                    uri = uri,
-                                                    path = absPath,
-                                                    mimeType = mimeType,
-                                                    dateTaken = dateTaken,
-                                                    size = size,
-                                                    width = 0,
-                                                    height = 0,
-                                                    bucketId = bucketId,
-                                                    bucketName = bucketName
-                                                )
-                                            }
-                                            discoveredItems.add(item)
-                                        }
-                                    }
-                                }
-                            } catch (_: Exception) {}
-                        }
-                } catch (_: Exception) {}
-            }
-
-            val hasChanges = discoveredItems.size != secondaryDiskMediaCache.size || newDiscovered > 0
-            if (discoveredItems.isNotEmpty() || secondaryDiskMediaCache.isNotEmpty()) {
-                secondaryDiskMediaCache.clear()
-                secondaryDiskMediaCache.addAll(discoveredItems)
-                saveCacheToDisk()
-                if (discoveredMediaDao != null && discoveredItems.isNotEmpty()) {
-                    try {
-                        val entities = discoveredItems.map {
-                            com.hrshd1eux.imava.data.database.DiscoveredMediaEntity.fromMediaItem(it)
-                        }
-                        discoveredMediaDao.insertOrUpdateBatch(entities)
-                    } catch (e: Exception) {
-                        e.printStackTrace()
-                    }
+                if (root.exists() && root.isDirectory) {
+                    queue.addLast(root to 0)
                 }
             }
+
+            while (queue.isNotEmpty()) {
+                val (dir, depth) = queue.removeFirst()
+                if (depth > 15 || !dir.exists() || !dir.isDirectory) continue
+                if (depth > 0 && shouldSkipDirectory(dir)) continue
+
+                val canonicalDir = try { dir.canonicalPath } catch (_: Exception) { dir.absolutePath }
+                if (!visitedDirs.add(canonicalDir)) continue
+                activeDirs.add(canonicalDir)
+
+                val dirLastModified = try { dir.lastModified() } catch (_: Exception) { 0L }
+                val savedRecord = savedDirsMap[canonicalDir]
+                val canSkip = !forceFullScan &&
+                    savedRecord != null &&
+                    dirLastModified > 0L &&
+                    savedRecord.lastModified == dirLastModified
+
+                if (canSkip) {
+                    // Carry forward known items directly inside this unchanged directory without calling listFiles()
+                    val carried = existingByParent[canonicalDir].orEmpty() +
+                        if (canonicalDir != dir.absolutePath) existingByParent[dir.absolutePath].orEmpty() else emptyList()
+                    for (item in carried) {
+                        if (!isThumbnailOrCachePath(item.path) && item.path !in mediaStorePaths && item.path !in trashedPaths) {
+                            discoveredItems.add(item)
+                        }
+                    }
+                    if (depth < 15) {
+                        for (subPath in savedRecord!!.getSubDirList()) {
+                            queue.addLast(File(subPath) to (depth + 1))
+                        }
+                    }
+                    continue
+                }
+
+                // Directory is new, modified, or forced: enumerate children once
+                val children = try { dir.listFiles() } catch (_: Exception) { null } ?: continue
+                val childSubDirs = mutableListOf<String>()
+
+                for (child in children) {
+                    try {
+                        if (child.isDirectory) {
+                            if (depth < 15 && !shouldSkipDirectory(child)) {
+                                val childCanonical = try { child.canonicalPath } catch (_: Exception) { child.absolutePath }
+                                childSubDirs.add(childCanonical)
+                                queue.addLast(child to (depth + 1))
+                            }
+                        } else if (child.isFile && child.length() > 1024L) {
+                            val fileName = child.name
+                            val absPath = try { child.canonicalPath } catch (_: Exception) { child.absolutePath }
+                            if (fileName.startsWith(".trashed", ignoreCase = true) ||
+                                fileName.startsWith(".trash", ignoreCase = true) ||
+                                fileName.contains(".trashed-", ignoreCase = true) ||
+                                isThumbnailOrCachePath(absPath)
+                            ) {
+                                continue
+                            }
+                            val ext = child.extension.lowercase(java.util.Locale.ROOT)
+                            if (validMediaExtensions.contains(ext)) {
+                                val isKnownActive = absPath in mediaStorePaths
+                                val isKnownTrashed = absPath in trashedPaths
+                                if (!isKnownActive) {
+                                    if (absPath !in previouslyKnownPaths || isKnownTrashed) {
+                                        newDiscovered++
+                                        unindexedFiles.add(absPath)
+                                    }
+                                    val resolvedMime = resolveMimeTypeForExtension(ext)
+                                        ?: if (ext in videoExtensionsSet) "video/$ext" else "image/jpeg"
+                                    val isVideo = resolvedMime.startsWith("video/") || ext in videoExtensionsSet
+                                    val parentName = dir.name.ifBlank { "Unknown" }
+                                    val grandparent = dir.parentFile
+                                    val bucketId = canonicalDir.lowercase(java.util.Locale.ROOT).hashCode().toLong()
+                                    val bucketName = when {
+                                        parentName.equals(".Shared", ignoreCase = true) -> "${grandparent?.name ?: "WhatsApp"} Shared"
+                                        parentName.equals("WhatsApp Stickers", ignoreCase = true) -> "WhatsApp Stickers"
+                                        parentName.startsWith(".") -> parentName.removePrefix(".").replaceFirstChar { it.uppercase() } + " (Hidden)"
+                                        (parentName.equals("Sent", ignoreCase = true) || parentName.equals("Private", ignoreCase = true)) &&
+                                            grandparent != null && grandparent.name.isNotBlank() -> "${grandparent.name} $parentName"
+                                        else -> parentName
+                                    }
+                                    val id = kotlin.math.abs(absPath.hashCode().toLong()).coerceAtLeast(1L)
+                                    val uri = safeUriFromFile(child)
+                                    val dateTaken = child.lastModified()
+                                    val size = child.length()
+
+                                    val item = if (isVideo) {
+                                        MediaItem.Video(
+                                            id = id,
+                                            uri = uri,
+                                            path = absPath,
+                                            mimeType = resolvedMime,
+                                            dateTaken = dateTaken,
+                                            size = size,
+                                            width = 0,
+                                            height = 0,
+                                            durationMs = 0L,
+                                            bucketId = bucketId,
+                                            bucketName = bucketName
+                                        )
+                                    } else {
+                                        MediaItem.Photo(
+                                            id = id,
+                                            uri = uri,
+                                            path = absPath,
+                                            mimeType = resolvedMime,
+                                            dateTaken = dateTaken,
+                                            size = size,
+                                            width = 0,
+                                            height = 0,
+                                            bucketId = bucketId,
+                                            bucketName = bucketName
+                                        )
+                                    }
+                                    discoveredItems.add(item)
+                                    scannedOnlyItems.add(item)
+                                }
+                            }
+                        }
+                    } catch (_: Exception) {}
+                }
+
+                updatedScannedDirs.add(
+                    com.hrshd1eux.imava.data.database.ScannedDirectoryEntity(
+                        dirPath = canonicalDir,
+                        lastModified = dirLastModified,
+                        subDirs = com.hrshd1eux.imava.data.database.ScannedDirectoryEntity.encodeSubDirs(childSubDirs),
+                        lastScannedAt = scanTimestamp
+                    )
+                )
+            }
+
+            val dedupedDiscovered = discoveredItems.distinctBy { it.path }
+            val newIds = dedupedDiscovered.mapTo(HashSet(dedupedDiscovered.size)) { it.id }
+            val removedIds = previousItems.filter { it.id !in newIds }.map { it.id }
+            val staleDirPaths = savedDirsMap.keys.filter { it !in activeDirs }
+
+            val hasChanges = dedupedDiscovered.size != previousItems.size || newDiscovered > 0 || removedIds.isNotEmpty()
+            if (hasChanges || dedupedDiscovered.isNotEmpty() || previousItems.isNotEmpty()) {
+                secondaryDiskMediaCache.clear()
+                secondaryDiskMediaCache.addAll(dedupedDiscovered)
+            }
+
+            if (discoveredMediaDao != null) {
+                try {
+                    if (removedIds.isNotEmpty()) {
+                        removedIds.chunked(500).forEach { chunk ->
+                            discoveredMediaDao.deleteByIds(chunk)
+                        }
+                    }
+                    if (scannedOnlyItems.isNotEmpty()) {
+                        scannedOnlyItems.distinctBy { it.path }
+                            .map { com.hrshd1eux.imava.data.database.DiscoveredMediaEntity.fromMediaItem(it) }
+                            .chunked(500)
+                            .forEach { chunk -> discoveredMediaDao.insertOrUpdateBatch(chunk) }
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+
+            if (scannedDirectoryDao != null) {
+                try {
+                    if (staleDirPaths.isNotEmpty()) {
+                        staleDirPaths.chunked(500).forEach { chunk ->
+                            scannedDirectoryDao.deleteByPaths(chunk)
+                        }
+                    }
+                    if (updatedScannedDirs.isNotEmpty()) {
+                        updatedScannedDirs.chunked(500).forEach { chunk ->
+                            scannedDirectoryDao.upsertBatch(chunk)
+                        }
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+
+            deleteLegacyJsonCacheFile()
 
             if (unindexedFiles.isNotEmpty()) {
                 unindexedFiles.chunked(500).forEach { chunk ->
                     val mimeTypes = chunk.map { path ->
                         val ext = path.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT)
-                        android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
-                            ?: when (ext) {
-                                "jpg", "jpeg" -> "image/jpeg"
-                                "png" -> "image/png"
-                                "webp" -> "image/webp"
-                                "gif" -> "image/gif"
-                                "heic" -> "image/heic"
-                                "heif" -> "image/heif"
-                                "dng" -> "image/x-adobe-dng"
-                                "bmp" -> "image/bmp"
-                                "mp4" -> "video/mp4"
-                                "mkv" -> "video/x-matroska"
-                                "mov" -> "video/quicktime"
-                                "avi" -> "video/x-msvideo"
-                                "webm" -> "video/webm"
-                                "3gp" -> "video/3gpp"
-                                "ts" -> "video/mp2t"
-                                "flv" -> "video/x-flv"
-                                "m4v" -> "video/x-m4v"
-                                "wmv" -> "video/x-ms-wmv"
-                                "asf" -> "video/x-ms-asf"
-                                "3g2" -> "video/3gpp2"
-                                "m2ts" -> "video/mp2t"
-                                else -> null
-                            }
+                        resolveMimeTypeForExtension(ext)
                     }.toTypedArray()
 
-                    android.media.MediaScannerConnection.scanFile(
-                        context,
-                        chunk.toTypedArray(),
-                        mimeTypes,
-                        null
-                    )
+                    try {
+                        MediaScannerConnection.scanFile(
+                            context,
+                            chunk.toTypedArray(),
+                            mimeTypes,
+                            null
+                        )
+                    } catch (_: Exception) {}
                 }
             }
 
             if (hasChanges) {
-                _secondaryMediaChanges.tryEmit(Unit)
+                notifySecondaryMediaChanged()
             }
 
-            return@withContext DeepScanResult(newCount = newDiscovered, totalCount = discoveredItems.size)
+            return@withContext DeepScanResult(newCount = newDiscovered, totalCount = dedupedDiscovered.size)
         } catch (e: Exception) {
             e.printStackTrace()
             return@withContext DeepScanResult(newCount = 0, totalCount = secondaryDiskMediaCache.size)

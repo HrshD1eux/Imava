@@ -117,13 +117,11 @@ class MediaRepositoryImpl @Inject constructor(
     }
 
     // ── Option C: Third-party media cache ──────────────────────────────────────
-    // Cache result for 60s to avoid running 15 LIKE-pattern MediaStore queries
+    // Cache result for 60s to avoid running repeated MediaStore queries
     // on every pager page load and every getTotalMediaCount() call.
     @Volatile private var thirdPartyCache: List<MediaItem> = emptyList()
     @Volatile private var thirdPartyCacheTime: Long = 0L
     private val THIRD_PARTY_CACHE_TTL = 60_000L // 60 seconds
-    private val thirdPartyScanScope = kotlinx.coroutines.CoroutineScope(Dispatchers.IO + kotlinx.coroutines.SupervisorJob())
-    @Volatile private var isThirdPartyFetching = false
 
     private suspend fun getCachedThirdPartyMedia(allowSyncFetch: Boolean = true): List<MediaItem> {
         val now = System.currentTimeMillis()
@@ -131,52 +129,18 @@ class MediaRepositoryImpl @Inject constructor(
             return thirdPartyCache
         }
 
-        // Fast path: Immediately check if secondaryDiskMediaCache already has cached items from deep scan!
-        // This is 100% in-memory (0ms) and provides the deep scan items on frame 1 of cold boot.
+        // Fast path: Load discovered_media directly from Room SQLite (~1-2ms first access, 0ms thereafter)
+        // with zero File.exists() checks and zero post-boot background crawls.
+        mediaStoreDataSource.ensureDiscoveredMediaLoaded()
         val diskItems = mediaStoreDataSource.getSecondaryDiskMedia()
         if (diskItems.isNotEmpty()) {
             thirdPartyCache = diskItems
             thirdPartyCacheTime = now
-            if (!isThirdPartyFetching) {
-                isThirdPartyFetching = true
-                thirdPartyScanScope.launch {
-                    try {
-                        kotlinx.coroutines.delay(300)
-                        val fresh = fetchThirdPartyAppMedia()
-                        if (fresh.isNotEmpty() && fresh != thirdPartyCache) {
-                            thirdPartyCache = fresh
-                            thirdPartyCacheTime = System.currentTimeMillis()
-                            mediaStoreDataSource.notifySecondaryMediaChanged()
-                        }
-                    } catch (_: Exception) {
-                    } finally {
-                        isThirdPartyFetching = false
-                    }
-                }
-            }
             return diskItems
         }
 
         if (!allowSyncFetch) {
-            // Fast-path when cache is truly empty: return empty list immediately so the UI renders in <15ms,
-            // while launching an asynchronous background scan to fetch and merge third-party media seamlessly.
-            if (!isThirdPartyFetching) {
-                isThirdPartyFetching = true
-                thirdPartyScanScope.launch {
-                    try {
-                        kotlinx.coroutines.delay(200) // Yield CPU to cold boot first frame render
-                        val fresh = fetchThirdPartyAppMedia()
-                        if (fresh.isNotEmpty() && fresh != thirdPartyCache) {
-                            thirdPartyCache = fresh
-                            thirdPartyCacheTime = System.currentTimeMillis()
-                            mediaStoreDataSource.notifySecondaryMediaChanged()
-                        }
-                    } catch (_: Exception) {
-                    } finally {
-                        isThirdPartyFetching = false
-                    }
-                }
-            }
+            // Cold-boot timeline path when DB is empty: return immediately with zero background crawl
             return thirdPartyCache
         }
         val fresh = try { fetchThirdPartyAppMedia() } catch (_: Exception) { emptyList() }
@@ -1326,6 +1290,10 @@ class MediaRepositoryImpl @Inject constructor(
 
     override suspend fun scanSecondaryMediaDirectories(): com.hrshd1eux.imava.data.media.DeepScanResult = mediaStoreDataSource.scanSecondaryMediaDirectories()
 
+    override suspend fun scanSecondaryMediaDirectories(forceFullScan: Boolean): com.hrshd1eux.imava.data.media.DeepScanResult =
+        if (forceFullScan) mediaStoreDataSource.scanSecondaryMediaDirectories(true)
+        else mediaStoreDataSource.scanSecondaryMediaDirectories()
+
     override suspend fun fetchThirdPartyAppMedia(): List<MediaItem> = withContext(Dispatchers.IO) {
         val rawMedia = mediaStoreDataSource.fetchThirdPartyAppMedia()
         if (rawMedia.isEmpty()) return@withContext emptyList()
@@ -2033,6 +2001,9 @@ class MediaRepositoryImpl @Inject constructor(
 
     override fun evictSecondaryDiskItem(mediaId: Long, path: String) {
         mediaStoreDataSource.evictItem(mediaId, path)
+        thirdPartyCache = thirdPartyCache.filterNot { it.id == mediaId || (path.isNotBlank() && it.path == path) }
+        thirdPartyCacheTime = 0L
+        mediaStoreDataSource.invalidateBucketsCache()
     }
 
     override suspend fun purgeThumbnailCaches(): Int = withContext(Dispatchers.IO) {

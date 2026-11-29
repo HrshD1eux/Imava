@@ -237,7 +237,7 @@ class MainViewModelTest {
     }
 
     @Test
-    fun testAutoDeepScan_preferenceToggled_persistsValue() {
+    fun testSmartFolderGating_preferenceToggled_persistsWithoutAutoScan() {
         val mockEditor = mockk<android.content.SharedPreferences.Editor>(relaxed = true)
         val mockPrefs = mockk<android.content.SharedPreferences>(relaxed = true)
         val mockApp = mockk<android.app.Application>(relaxed = true)
@@ -246,9 +246,16 @@ class MainViewModelTest {
         every { mockEditor.putBoolean(any(), any()) } returns mockEditor
 
         val vm = MainViewModel(mockApp, mockRepository, SavedStateHandle())
-        vm.isAutoDeepScanEnabled = false
+        testDispatcher.scheduler.advanceUntilIdle()
 
-        io.mockk.verify { mockEditor.putBoolean("auto_deep_scan", false) }
+        // Cold boot must never auto-trigger filesystem deep scan
+        coVerify(exactly = 0) { mockRepository.scanSecondaryMediaDirectories() }
+        coVerify(exactly = 0) { mockRepository.scanSecondaryMediaDirectories(any()) }
+
+        vm.isSmartFolderGatingEnabled = false
+
+        io.mockk.verify { mockEditor.putBoolean("smart_folder_gating", false) }
+        coVerify(exactly = 0) { mockRepository.scanSecondaryMediaDirectories() }
     }
 
     @Test
@@ -258,6 +265,7 @@ class MainViewModelTest {
         val mockApp = mockk<android.app.Application>(relaxed = true)
         every { mockApp.getSharedPreferences(any(), any()) } returns mockPrefs
         every { mockPrefs.edit() } returns mockEditor
+        every { mockPrefs.getBoolean("smart_folder_gating", true) } returns true
         every { mockEditor.putInt(any(), any()) } returns mockEditor
         every { mockEditor.putLong(any(), any()) } returns mockEditor
 
@@ -270,8 +278,63 @@ class MainViewModelTest {
         org.junit.Assert.assertEquals(69, result.totalCount)
         org.junit.Assert.assertEquals(69, vm.lastDeepScanCount.value)
         org.junit.Assert.assertEquals(5, vm.lastDeepScanNewCount.value)
+        org.junit.Assert.assertTrue(vm.lastDeepScanTimestamp.value > 0L)
         io.mockk.verify { mockEditor.putInt("last_deep_scan_count", 69) }
         io.mockk.verify { mockEditor.putInt("last_deep_scan_new_count", 5) }
+    }
+
+    @Test
+    fun testTriggerDeepScan_forceFullScan_delegatesWithForceFlag() = kotlinx.coroutines.runBlocking {
+        val mockEditor = mockk<android.content.SharedPreferences.Editor>(relaxed = true)
+        val mockPrefs = mockk<android.content.SharedPreferences>(relaxed = true)
+        val mockApp = mockk<android.app.Application>(relaxed = true)
+        every { mockApp.getSharedPreferences(any(), any()) } returns mockPrefs
+        every { mockPrefs.edit() } returns mockEditor
+        every { mockPrefs.getBoolean("smart_folder_gating", true) } returns true
+        every { mockEditor.putInt(any(), any()) } returns mockEditor
+        every { mockEditor.putLong(any(), any()) } returns mockEditor
+
+        io.mockk.coEvery { mockRepository.scanSecondaryMediaDirectories(true) } returns com.hrshd1eux.imava.data.media.DeepScanResult(newCount = 3, totalCount = 42)
+
+        val vm = MainViewModel(mockApp, mockRepository, SavedStateHandle())
+        vm.triggerDeepScan(forceFullScan = true)
+        coVerify(timeout = 2000, exactly = 1) { mockRepository.scanSecondaryMediaDirectories(true) }
+        Thread.sleep(50)
+        org.junit.Assert.assertEquals(42, vm.lastDeepScanCount.value)
+        org.junit.Assert.assertEquals(3, vm.lastDeepScanNewCount.value)
+    }
+
+    @Test
+    fun testEvictMissingMediaIfAbsent_removesDeletedLocalFileOnly() {
+        val missingPath = java.io.File(
+            System.getProperty("java.io.tmpdir"),
+            "imava_missing_${System.nanoTime()}.jpg"
+        ).absolutePath
+        val fileUri = mockk<android.net.Uri>(relaxed = true)
+        every { fileUri.scheme } returns "file"
+
+        val missingItem = MediaItem.Photo(
+            id = 9101L,
+            uri = fileUri,
+            path = missingPath,
+            mimeType = "image/jpeg",
+            dateTaken = 1000L,
+            size = 2048L,
+            width = 100,
+            height = 100,
+            bucketId = 10L,
+            bucketName = "WhatsApp"
+        )
+
+        val contentUri = mockk<android.net.Uri>(relaxed = true)
+        every { contentUri.scheme } returns "content"
+        val contentItem = missingItem.copy(id = 9102L, uri = contentUri)
+
+        viewModel.evictMissingMediaIfAbsent(contentItem)
+        io.mockk.verify(exactly = 0) { mockRepository.evictSecondaryDiskItem(9102L, any()) }
+
+        viewModel.evictMissingMediaIfAbsent(missingItem)
+        io.mockk.verify(timeout = 2000, exactly = 1) { mockRepository.evictSecondaryDiskItem(9101L, missingPath) }
     }
 
     @Test

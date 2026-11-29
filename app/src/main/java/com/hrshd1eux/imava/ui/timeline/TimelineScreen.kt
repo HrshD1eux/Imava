@@ -596,6 +596,9 @@ fun TimelineScreen(
                                             onLongClick = {
                                                 selectionState.toggle(mediaItem.id)
                                                 com.hrshd1eux.imava.core.util.HapticUtil.performLongPress(context)
+                                            },
+                                            onImageError = {
+                                                viewModel.evictMissingMediaIfAbsent(mediaItem)
                                             }
                                         )
                                     }
@@ -696,6 +699,9 @@ fun TimelineScreen(
                                             onLongClick = {
                                                 selectionState.toggle(mediaItem.id)
                                                 com.hrshd1eux.imava.core.util.HapticUtil.performLongPress(context)
+                                            },
+                                            onImageError = {
+                                                viewModel.evictMissingMediaIfAbsent(mediaItem)
                                             }
                                         )
                                     }
@@ -1620,7 +1626,8 @@ fun MediaGridCell(
     gridColumnCount: Int = 3,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onImageError: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val targetDimension = when {
@@ -1662,7 +1669,8 @@ fun MediaGridCell(
             model = imageRequest,
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
+            contentScale = ContentScale.Crop,
+            onError = { onImageError?.invoke() }
         )
 
         // Select mode overlays
