@@ -39,3 +39,6 @@ release_body.md
 # Python caches
 __pycache__/
 *.pyc
+
+# Local developer & AI workspace guide
+GEMINI.md
