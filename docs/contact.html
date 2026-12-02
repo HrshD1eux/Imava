@@ -289,9 +289,41 @@
       .btn-submit, .btn-github, .btn-copy { width: 100%; }
       .dev-card { flex-direction: column; align-items: flex-start; }
     }
+
+    .kao-banner { position: relative; z-index: 110; background: #0F172A; color: #F8FAFC; font-size: 0.84rem; line-height: 1.4; border-bottom: 1px solid rgba(148, 163, 184, 0.2); }
+    .kao-banner-inner { max-width: 1200px; margin: 0 auto; padding: 8px 42px 8px 16px; display: flex; align-items: center; justify-content: center; position: relative; }
+    .kao-banner-link { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 8px; color: #F8FAFC; text-decoration: none; text-align: center; }
+    .kao-banner-dot { width: 7px; height: 7px; border-radius: 50%; background: #F59E0B; flex-shrink: 0; }
+    .kao-banner-cta { color: #93C5FD; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+    .kao-banner-link:hover .kao-banner-cta { color: #DBEAFE; }
+    .kao-banner-close { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #94A3B8; font-size: 1.15rem; line-height: 1; padding: 4px 8px; cursor: pointer; border-radius: 6px; }
+    .kao-banner-close:hover { color: #FFFFFF; background: rgba(255, 255, 255, 0.1); }
   </style>
 </head>
 <body>
+
+  <div class="kao-banner" id="kaoBanner" role="region" aria-label="Android open platform notice">
+    <div class="kao-banner-inner">
+      <a class="kao-banner-link" href="https://keepandroidopen.org/" target="_blank" rel="noopener noreferrer">
+        <span class="kao-banner-dot" aria-hidden="true"></span>
+        <span>Android will become a locked-down platform by 2027.</span>
+        <span class="kao-banner-cta">Click to learn more &rarr;</span>
+      </a>
+      <button type="button" class="kao-banner-close" id="kaoClose" aria-label="Dismiss announcement">&times;</button>
+    </div>
+    <script>
+      (function () {
+        var b = document.getElementById('kaoBanner');
+        if (!b) return;
+        try { if (localStorage.getItem('kao_banner_dismissed') === '1') { b.style.display = 'none'; return; } } catch (e) {}
+        var c = document.getElementById('kaoClose');
+        if (c) c.addEventListener('click', function () {
+          b.style.display = 'none';
+          try { localStorage.setItem('kao_banner_dismissed', '1'); } catch (e) {}
+        });
+      })();
+    </script>
+  </div>
 
   <!-- Header -->
   <header>
