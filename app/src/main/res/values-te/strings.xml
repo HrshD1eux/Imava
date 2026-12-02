@@ -1658,4 +1658,14 @@
     <string name="wn_v134_zero_io_boot_desc">ప్రారంభంలో డిస్క్ తనిఖీలు లేకుండా నేరుగా Room డేటాబేస్ నుండి లోడ్ అవుతుంది, బయట తొలగించిన ఫైళ్లు అవసరమైనప్పుడు శుభ్రమవుతాయి.</string>
     <string name="wn_v134_albums_quick_scan_title">ఆల్బమ్స్ క్విక్-స్కాన్ &amp; పూర్తి రీ-స్కాన్</string>
     <string name="wn_v134_albums_quick_scan_desc">ఆల్బమ్‌లలో త్వరిత స్కాన్ బ్యానర్ మరియు బటన్ చేర్చబడ్డాయి, సెట్టింగ్‌లలో స్మార్ట్ స్కిప్పింగ్ మరియు పూర్తి రీ-స్కాన్ నియంత్రణలు ఉన్నాయి.</string>
+
+    <!-- కొత్తవి v1.1.135 -->
+    <string name="wn_v135_docs_banner_title">Keep Android Open అవగాహన బ్యానర్</string>
+    <string name="wn_v135_docs_banner_desc">ప్రాజెక్ట్ వెబ్ డాక్యుమెంటేషన్ పేజీలలో (హోమ్, గోప్యత, నిబంధనలు, సంప్రదింపు మరియు తొలగింపు) మూసివేయగల Keep Android Open ప్రకటన చేర్చబడింది.</string>
+    <string name="wn_v135_repo_hygiene_title">రిపోజిటరీ శుభ్రత &amp; స్థానిక నియమాలు</string>
+    <string name="wn_v135_repo_hygiene_desc">పూర్తి కమిట్ చరిత్రను కాపాడుతూనే, డెవలపర్ గమనికలు పూర్తిగా స్థానికంగా ఉండేలా .gitignore ద్వారా అంతర్గత ఫైళ్లు వేరు చేయబడ్డాయి.</string>
+    <string name="wn_v135_release_sync_title">రిలీజ్ పైప్‌లైన్ &amp; యూనిట్ టెస్ట్ పరిష్కారం</string>
+    <string name="wn_v135_release_sync_desc">CI యూనిట్ పరీక్షలు సజావుగా పాస్ అవ్వడానికి v1.1.135 బిల్డ్ మెటాడేటా, విడుదల గమనికలు మరియు బహుభాషా వివరాలను సమన్వయం చేశాము.</string>
+    <string name="wn_v135_boot_scan_stability_title">Zero-IO బూట్ &amp; స్మార్ట్ స్కాన్ స్థిరత్వం</string>
+    <string name="wn_v135_boot_scan_stability_desc">వేగవంతమైన Room ఫ్రేమ్-1 టైమ్‌లైన్ లోడింగ్, లేని ఫైళ్ల శుభ్రత మరియు ఆన్-డిమాండ్ టైమ్‌స్టాంప్ ఆధారిత డీప్ స్కానింగ్‌ను కొనసాగిస్తుంది.</string>
 </resources>

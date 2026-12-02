@@ -1658,4 +1658,14 @@
     <string name="wn_v134_zero_io_boot_desc">অ্যাপ খোলার সময় ডিস্ক চেক ছাড়াই সরাসরি Room ডাটাবেস থেকে লোড হয় এবং মুছে ফেলা ফাইল প্রয়োজনে আপনাআপনি সরে যায়।</string>
     <string name="wn_v134_albums_quick_scan_title">অ্যালবামে কুইক-স্ক্যান ও পূর্ণ রিস্ক্যান</string>
     <string name="wn_v134_albums_quick_scan_desc">অ্যালবামে দ্রুত স্ক্যান ব্যানার ও হেডার শর্টকাট যুক্ত হয়েছে, এবং সেটিংসে স্মার্ট ফোল্ডার স্কিপিং ও পূর্ণ রিস্ক্যান চালু হয়েছে।</string>
+
+    <!-- নতুন কী আছে v1.1.135 -->
+    <string name="wn_v135_docs_banner_title">Keep Android Open সচেতনতা ব্যানার</string>
+    <string name="wn_v135_docs_banner_desc">প্রজেক্ট ওয়েবসাইটের ডকুমেন্টেশন পাতাগুলোতে (হোম, প্রাইভেসি, শর্তাবলি, যোগাযোগ ও ডেটা মুছে ফেলা) বন্ধযোগ্য Keep Android Open নোটিশ যুক্ত হয়েছে।</string>
+    <string name="wn_v135_repo_hygiene_title">রিপোজিটরি হাইজিন ও লোকাল নিয়ম</string>
+    <string name="wn_v135_repo_hygiene_desc">সম্পূর্ণ কমিট হিস্ট্রি অক্ষুণ্ণ রেখে .gitignore-এর মাধ্যমে অভ্যন্তরীণ ওয়ার্কস্পেস ফাইল আনট্র্যাক করা হয়েছে যাতে ডেভেলপার নোট সম্পূর্ণ লোকাল থাকে।</string>
+    <string name="wn_v135_release_sync_title">রিলিজ পাইপলাইন ও ইউনিট টেস্ট ফিক্স</string>
+    <string name="wn_v135_release_sync_desc">v1.1.135 বিল্ড সংস্করণ মেটাডেটা, রিলিজ নোট ও সব ভাষার নতুন কী আছে তালিকা সমন্বয় করা হয়েছে যাতে CI ইউনিট টেস্ট সফল হয়।</string>
+    <string name="wn_v135_boot_scan_stability_title">Zero-IO বুট ও স্মার্ট স্ক্যান ধারাবাহিকতা</string>
+    <string name="wn_v135_boot_scan_stability_desc">দ্রুত Room-ভিত্তিক ফ্রেম-১ টাইমলাইন লোডিং, অনুপস্থিত ফাইল পরিষ্কার এবং অন-ডিমান্ড টাইমস্ট্যাম্প-গেটেড ডিপ স্ক্যান স্থিতিশীল রাখা হয়েছে।</string>
 </resources>

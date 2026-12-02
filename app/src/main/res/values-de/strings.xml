@@ -1658,4 +1658,14 @@
     <string name="wn_v134_zero_io_boot_desc">Kaltstarts laden direkt aus der indizierten Room-Tabelle ohne Start-Dateiprüfungen, mit automatischer Bereinigung fehlender Dateien bei Bedarf.</string>
     <string name="wn_v134_albums_quick_scan_title">Alben-Schnellscan &amp; Vollscan</string>
     <string name="wn_v134_albums_quick_scan_desc">Neues Scan-Banner und Kurzbefehl unter Alben sowie Optionen zum Ordner-Überspringen und Vollscan in den Einstellungen.</string>
+
+    <!-- Neuigkeiten v1.1.135 -->
+    <string name="wn_v135_docs_banner_title">Keep Android Open Hinweisbanner</string>
+    <string name="wn_v135_docs_banner_desc">Auf den Dokumentationsseiten der Projektwebsite (Startseite, Datenschutz, Bedingungen, Kontakt und Löschung) wurde ein ausblendbarer Hinweis ergänzt.</string>
+    <string name="wn_v135_repo_hygiene_title">Repository-Hygiene &amp; lokale Regeln</string>
+    <string name="wn_v135_repo_hygiene_desc">Interne Arbeitsbereichsdateien werden per .gitignore lokal gehalten, während die vollständige Commit-Historie erhalten bleibt.</string>
+    <string name="wn_v135_release_sync_title">Release-Pipeline &amp; Unit-Test-Fix</string>
+    <string name="wn_v135_release_sync_desc">Versionsmetadaten, Release Notes und lokalisierte Neuigkeiten für v1.1.135 wurden synchronisiert, sodass CI-Unit-Tests sauber bestehen.</string>
+    <string name="wn_v135_boot_scan_stability_title">Zero-IO-Start &amp; Smart-Scan-Stabilität</string>
+    <string name="wn_v135_boot_scan_stability_desc">Gewährleistet schnelles Frame-1-Laden über Room, saubere Bereinigung gelöschter Dateien und zeitstempelbasierte Tiefenscans auf Abruf.</string>
 </resources>

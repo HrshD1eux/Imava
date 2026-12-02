@@ -1,3 +1,12 @@
+## 🚀 What's New in Imava v1.1.135
+
+* **Keep Android Open Web Awareness Banner**: Added a dismissible Keep Android Open awareness banner across the project web documentation pages (`docs/index.html`, `docs/privacy.html`, `docs/terms.html`, `docs/contact.html`, and `docs/deletion.html`).
+* **Repository Hygiene & Local Workspace Rules**: Untracked internal developer/agent workspace notes via `.gitignore` while preserving complete Git history and releases.
+* **Release Pipeline & Unit Test Synchronization**: Updated `v1.1.135` build version metadata, `WhatsNewRepository` (`patch >= 135`), `RELEASE_NOTES.md`, and all 13 language `strings.xml` files so `WhatsNewRepositoryTest` and CI release checks pass cleanly.
+* **Core Engine Continuity**: Carries forward Zero-IO frame-1 Room timeline boot, lazy missing-file eviction, and on-demand timestamp-gated deep media discovery from v1.1.134.
+
+---
+
 ## 🚀 What's New in Imava v1.1.134
 
 * **100% On-Demand Deep Media Scan**: Eliminated delayed cold-boot background crawls and the automatic startup scan loop for zero boot battery drain and zero thermal throttling. Trigger hidden & messaging media discovery manually whenever you want from Albums or Settings.

@@ -1658,4 +1658,14 @@
     <string name="wn_v134_zero_io_boot_desc">A abertura carrega direto da tabela Room indexada sem checagens de disco na inicialização, com limpeza sob demanda caso arquivos sejam removidos.</string>
     <string name="wn_v134_albums_quick_scan_title">Atalho em Álbuns e varredura completa</string>
     <string name="wn_v134_albums_quick_scan_desc">Novo banner e atalho rápido nos Álbuns, além de controles de pular pastas inalteradas e forçar varredura completa nas Configurações.</string>
+
+    <!-- Novidades v1.1.135 -->
+    <string name="wn_v135_docs_banner_title">Banner de conscientização Keep Android Open</string>
+    <string name="wn_v135_docs_banner_desc">Adicionado um aviso dispensável Keep Android Open nas páginas de documentação do site (início, privacidade, termos, contato e exclusão).</string>
+    <string name="wn_v135_repo_hygiene_title">Higiene do repositório e regras locais</string>
+    <string name="wn_v135_repo_hygiene_desc">Arquivos internos de trabalho foram removidos do rastreamento via .gitignore, mantendo todo o histórico de commits e notas totalmente locais.</string>
+    <string name="wn_v135_release_sync_title">Pipeline de versão e correção de testes</string>
+    <string name="wn_v135_release_sync_desc">Sincronizados os metadados da versão v1.1.135, notas de lançamento e novidades traduzidas para aprovação dos testes unitários de CI.</string>
+    <string name="wn_v135_boot_scan_stability_title">Estabilidade de inicialização Zero-IO e varredura</string>
+    <string name="wn_v135_boot_scan_stability_desc">Mantém o carregamento rápido no primeiro quadro via Room, limpeza de arquivos ausentes e varredura profunda sob demanda por data.</string>
 </resources>

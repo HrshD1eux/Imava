@@ -1658,4 +1658,14 @@
     <string name="wn_v134_zero_io_boot_desc">தொடக்கத்தில் வட்டுச் சோதனை இன்றி நேரடியாக Room தரவுத்தளத்திலிருந்து ஏற்றுகிறது; கோப்புகள் நீக்கப்பட்டால் தானே சுத்தமாகும்.</string>
     <string name="wn_v134_albums_quick_scan_title">ஆல்பம் விரைவு ஸ்கேன் &amp; முழு மறுஸ்கேன்</string>
     <string name="wn_v134_albums_quick_scan_desc">ஆல்பங்களில் விரைவு ஸ்கேன் பேனர் மற்றும் குறுக்குவழி சேர்க்கப்பட்டது; அமைப்புகளில் ஸ்மார்ட் தவிர்ப்பு மற்றும் முழு மறுஸ்கேன் உள்ளன.</string>
+
+    <!-- புதியவை v1.1.135 -->
+    <string name="wn_v135_docs_banner_title">Keep Android Open விழிப்புணர்வு பேனர்</string>
+    <string name="wn_v135_docs_banner_desc">திட்ட இணைய ஆவணப் பக்கங்களில் (முகப்பு, தனியுரிமை, விதிமுறைகள், தொடர்பு மற்றும் தரவு நீக்கம்) மூடக்கூடிய Keep Android Open அறிவிப்பு சேர்க்கப்பட்டது.</string>
+    <string name="wn_v135_repo_hygiene_title">களஞ்சியத் தூய்மை &amp; உள்ளூர் விதிகள்</string>
+    <string name="wn_v135_repo_hygiene_desc">முழு கமிட் வரலாற்றையும் பாதுகாத்தபடி, உள் பணியிடக் கோப்புகள் .gitignore வழியாக உள்ளூரில் மட்டுமே வைக்கப்பட்டுள்ளன.</string>
+    <string name="wn_v135_release_sync_title">வெளியீட்டு குழாய் &amp; சோதனை திருத்தம்</string>
+    <string name="wn_v135_release_sync_desc">CI அலகு சோதனைகள் வெற்றியடைய v1.1.135 பதிப்புத் தரவு, வெளியீட்டுக் குறிப்புகள் மற்றும் பன்மொழி புதிய அம்சங்கள் ஒத்திசைக்கப்பட்டன.</string>
+    <string name="wn_v135_boot_scan_stability_title">Zero-IO தொடக்கம் &amp; ஸ்மார்ட் ஸ்கேன் உறுதி</string>
+    <string name="wn_v135_boot_scan_stability_desc">Room வழி விரைவான முதல்-பிரேம் ஏற்றுதல், நீக்கப்பட்ட கோப்பு சுத்தம் மற்றும் தேவைக்கேற்ற நேரமுத்திரை ஆழ்ந்த ஸ்கேனைத் தொடர்ந்து உறுதிசெய்கிறது.</string>
 </resources>

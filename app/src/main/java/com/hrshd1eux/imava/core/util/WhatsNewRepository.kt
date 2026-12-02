@@ -30,13 +30,13 @@ object WhatsNewRepository {
 
     val CURRENT_VERSION_NAME: String
         get() = try {
-            sanitizeVersion(com.hrshd1eux.imava.BuildConfig.VERSION_NAME).ifBlank { "1.1.134" }
+            sanitizeVersion(com.hrshd1eux.imava.BuildConfig.VERSION_NAME).ifBlank { "1.1.135" }
         } catch (_: Throwable) {
-            "1.1.134"
+            "1.1.135"
         }
 
     fun getReleases(currentVersion: String = CURRENT_VERSION_NAME): List<VersionRelease> {
-        val v0 = sanitizeVersion(currentVersion).ifBlank { "1.1.134" }
+        val v0 = sanitizeVersion(currentVersion).ifBlank { "1.1.135" }
         val v1 = getPreviousVersion(v0, 1)
         val v2 = getPreviousVersion(v0, 2)
 
@@ -77,7 +77,29 @@ object WhatsNewRepository {
         val clean = sanitizeVersion(version)
         val patch = clean.substringAfterLast(".").toIntOrNull() ?: 0
         return when {
-            patch >= 134 -> listOf(
+            patch >= 135 -> listOf(
+                WhatsNewItem(
+                    titleRes = R.string.wn_v135_docs_banner_title,
+                    descRes = R.string.wn_v135_docs_banner_desc,
+                    category = WhatsNewCategory.FEATURES
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v135_repo_hygiene_title,
+                    descRes = R.string.wn_v135_repo_hygiene_desc,
+                    category = WhatsNewCategory.SECURITY
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v135_release_sync_title,
+                    descRes = R.string.wn_v135_release_sync_desc,
+                    category = WhatsNewCategory.FIXES
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v135_boot_scan_stability_title,
+                    descRes = R.string.wn_v135_boot_scan_stability_desc,
+                    category = WhatsNewCategory.PERFORMANCE
+                )
+            )
+            patch == 134 -> listOf(
                 WhatsNewItem(
                     titleRes = R.string.wn_v134_on_demand_scan_title,
                     descRes = R.string.wn_v134_on_demand_scan_desc,

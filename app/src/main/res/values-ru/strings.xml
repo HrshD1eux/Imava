@@ -1658,4 +1658,14 @@
     <string name="wn_v134_zero_io_boot_desc">Холодный старт читает индекс Room напрямую без проверок файлов на диске, с ленивой очисткой при внешнем удалении.</string>
     <string name="wn_v134_albums_quick_scan_title">Быстрый скан в Альбомах и полный режим</string>
     <string name="wn_v134_albums_quick_scan_desc">Добавлена панель быстрого поиска в Альбомах и кнопки умного пропуска папок и полного пересканирования в Настройках.</string>
+
+    <!-- Что нового v1.1.135 -->
+    <string name="wn_v135_docs_banner_title">Баннер Keep Android Open на сайте</string>
+    <string name="wn_v135_docs_banner_desc">На веб-страницы документации (главная, конфиденциальность, условия, контакты и удаление данных) добавлено скрываемое уведомление Keep Android Open.</string>
+    <string name="wn_v135_repo_hygiene_title">Чистота репозитория и локальные правила</string>
+    <string name="wn_v135_repo_hygiene_desc">Внутренние файлы рабочей области исключены через .gitignore с полным сохранением истории коммитов и локальных заметок разработчика.</string>
+    <string name="wn_v135_release_sync_title">Конвейер релизов и исправление тестов</string>
+    <string name="wn_v135_release_sync_desc">Синхронизированы метаданные сборки v1.1.135, примечания к выпуску и локализованный список изменений для успешного прохождения CI-тестов.</string>
+    <string name="wn_v135_boot_scan_stability_title">Надёжность запуска без I/O и умного поиска</string>
+    <string name="wn_v135_boot_scan_stability_desc">Сохраняет мгновенную загрузку первого кадра из Room, очистку отсутствующих файлов и глубокий поиск по меткам времени.</string>
 </resources>

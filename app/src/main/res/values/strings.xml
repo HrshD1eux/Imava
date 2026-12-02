@@ -1659,4 +1659,14 @@
     <string name="wn_v134_zero_io_boot_desc">Cold launches load directly from the indexed Room discovered_media table with zero startup file checks and lazy cleanup if files vanish externally.</string>
     <string name="wn_v134_albums_quick_scan_title">Albums Quick-Scan &amp; Full Rescan</string>
     <string name="wn_v134_albums_quick_scan_desc">Added a quick hidden-media discovery banner and header shortcut in Albums, plus Smart Folder Skipping and Force Full Rescan controls in Settings.</string>
+
+    <!-- What's New v1.1.135 -->
+    <string name="wn_v135_docs_banner_title">Keep Android Open Awareness Banner</string>
+    <string name="wn_v135_docs_banner_desc">Added a dismissible Keep Android Open notice across project website documentation pages (home, privacy, terms, contact, and deletion).</string>
+    <string name="wn_v135_repo_hygiene_title">Repository Hygiene &amp; Local Rules</string>
+    <string name="wn_v135_repo_hygiene_desc">Stopped tracking internal workspace files via .gitignore while preserving complete commit history and keeping developer notes fully local.</string>
+    <string name="wn_v135_release_sync_title">Release Pipeline &amp; Unit Test Fix</string>
+    <string name="wn_v135_release_sync_desc">Synchronized v1.1.135 build version metadata, release notes, and localized What\'s New entries so automated CI verification passes cleanly.</string>
+    <string name="wn_v135_boot_scan_stability_title">Zero-IO Boot &amp; Smart Scan Continuity</string>
+    <string name="wn_v135_boot_scan_stability_desc">Maintains fast Room-backed frame-1 timeline loading, clean missing-file eviction, and on-demand timestamp-gated deep scanning.</string>
 </resources>

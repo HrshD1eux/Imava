@@ -1658,4 +1658,14 @@
     <string name="wn_v134_zero_io_boot_desc">O arranque lê diretamente da tabela Room indexada sem verificações de disco no arranque, com limpeza automática se ficheiros forem apagados.</string>
     <string name="wn_v134_albums_quick_scan_title">Atalho em Álbuns e análise completa</string>
     <string name="wn_v134_albums_quick_scan_desc">Adicionámos um banner e atalho rápido nos Álbuns, além de ignorar pastas inalteradas e forçar análise completa nas Definições.</string>
+
+    <!-- Novidades v1.1.135 -->
+    <string name="wn_v135_docs_banner_title">Faixa de sensibilização Keep Android Open</string>
+    <string name="wn_v135_docs_banner_desc">Adicionado um aviso dispensável Keep Android Open nas páginas web de documentação do projeto (início, privacidade, termos, contacto e eliminação).</string>
+    <string name="wn_v135_repo_hygiene_title">Higiene do repositório e regras locais</string>
+    <string name="wn_v135_repo_hygiene_desc">Ficheiros internos removidos do controlo via .gitignore, preservando todo o histórico de commits e mantendo as notas totalmente locais.</string>
+    <string name="wn_v135_release_sync_title">Pipeline de lançamento e correção de testes</string>
+    <string name="wn_v135_release_sync_desc">Sincronizados os metadados da versão v1.1.135, notas de lançamento e novidades traduzidas para aprovação nos testes unitários de CI.</string>
+    <string name="wn_v135_boot_scan_stability_title">Estabilidade de arranque Zero-IO e verificação</string>
+    <string name="wn_v135_boot_scan_stability_desc">Mantém o carregamento rápido no primeiro fotograma via Room, limpeza de ficheiros ausentes e verificação profunda sob procura por data.</string>
 </resources>

@@ -1658,4 +1658,14 @@
     <string name="wn_v134_zero_io_boot_desc">अ‍ॅप सुरू होताना डिस्क तपासणीशिवाय थेट Room डेटाबेसमधून लोड होते आणि बाहेरून डिलीट झालेल्या फाइल्स आपोआप साफ होतात.</string>
     <string name="wn_v134_albums_quick_scan_title">अल्बम क्विक-स्कॅन व पूर्ण री-स्कॅन</string>
     <string name="wn_v134_albums_quick_scan_desc">अल्बममध्ये नवीन क्विक-स्कॅन बॅनर व शॉर्टकट जोडला, तसेच सेटिंग्जमध्ये स्मार्ट स्किपिंग आणि पूर्ण री-स्कॅन नियंत्रण दिले.</string>
+
+    <!-- नवीन काय आहे v1.1.135 -->
+    <string name="wn_v135_docs_banner_title">Keep Android Open जनजागृती बॅनर</string>
+    <string name="wn_v135_docs_banner_desc">प्रकल्प वेबसाइटच्या दस्तऐवज पृष्ठांवर (होम, गोपनीयता, अटी, संपर्क आणि डेटा हटवणे) बंद करता येणारी Keep Android Open सूचना जोडली.</string>
+    <string name="wn_v135_repo_hygiene_title">रिपॉझिटरी स्वच्छता व स्थानिक नियम</string>
+    <string name="wn_v135_repo_hygiene_desc">संपूर्ण कमिट इतिहास कायम ठेवून .gitignore द्वारे अंतर्गत वर्कस्पेस फाइल्स अनट्रॅक केल्यामुळे डेव्हलपर नोंदी पूर्णपणे स्थानिक राहतात.</string>
+    <string name="wn_v135_release_sync_title">रिलीझ पाइपलाइन व युनिट चाचणी दुरुस्ती</string>
+    <string name="wn_v135_release_sync_desc">CI चाचण्या यशस्वी होण्यासाठी v1.1.135 बिल्ड मेटाडेटा, प्रकाशन नोंदी आणि सर्व भाषांतील नवीन काय आहे मजकूर समक्रमित केला आहे.</string>
+    <string name="wn_v135_boot_scan_stability_title">Zero-IO बूट व स्मार्ट स्कॅन सातत्य</string>
+    <string name="wn_v135_boot_scan_stability_desc">Room वर आधारित वेगवान फ्रेम-1 टाइमलाइन लोडिंग, हरवलेल्या फाइल्सची स्वच्छता आणि ऑन-डिमांड टाइमस्टॅम्प-गेटेड डीप स्कॅनिंग टिकवून ठेवते.</string>
 </resources>

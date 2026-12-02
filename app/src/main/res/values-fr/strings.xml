@@ -1658,4 +1658,14 @@
     <string name="wn_v134_zero_io_boot_desc">Le démarrage charge directement la table Room indexée sans lecture disque, avec nettoyage automatique si des fichiers sont supprimés.</string>
     <string name="wn_v134_albums_quick_scan_title">Raccourci Albums et analyse complète</string>
     <string name="wn_v134_albums_quick_scan_desc">Ajout d\'une bannière et d\'un bouton rapide dans Albums, plus l\'option Ignorer les dossiers inchangés et Analyse complète dans Paramètres.</string>
+
+    <!-- Nouveautés v1.1.135 -->
+    <string name="wn_v135_docs_banner_title">Bannière de sensibilisation Keep Android Open</string>
+    <string name="wn_v135_docs_banner_desc">Ajout d\'une bannière fermable Keep Android Open sur les pages de documentation web du projet (accueil, confidentialité, conditions, contact et suppression).</string>
+    <string name="wn_v135_repo_hygiene_title">Hygiène du dépôt et règles locales</string>
+    <string name="wn_v135_repo_hygiene_desc">Suivi retiré pour les fichiers internes via .gitignore afin de garder les notes de développement entièrement locales tout en préservant l\'historique Git.</string>
+    <string name="wn_v135_release_sync_title">Pipeline de version et correctif de test</string>
+    <string name="wn_v135_release_sync_desc">Synchronisation des métadonnées v1.1.135, des notes de version et des nouveautés multilingues pour valider les tests unitaires CI.</string>
+    <string name="wn_v135_boot_scan_stability_title">Stabilité Zero-IO et analyse intelligente</string>
+    <string name="wn_v135_boot_scan_stability_desc">Maintient le chargement rapide dès la première image via Room, l\'éviction des fichiers absents et l\'analyse à la demande par horodatage.</string>
 </resources>
