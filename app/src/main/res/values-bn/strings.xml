@@ -1678,4 +1678,14 @@
     <string name="wn_v136_build_hygiene_desc">SHA-256 যাচাইসহ অফিসিয়াল services.gradle.org ডিস্ট্রিবিউশন URL পুনরুদ্ধার ও jitpack.io কেবল tesseract4android-এর জন্য সীমাবদ্ধ করা হয়েছে।</string>
     <string name="wn_v136_fastlane_docs_title">Fastlane মেটাডেটা ও ডক্স সমন্বয়</string>
     <string name="wn_v136_fastlane_docs_desc">বর্তমান v1.1.136 আচরণের সাথে মিলিয়ে Fastlane বিবরণ, পরিচ্ছন্ন স্ক্রিনশট, চেঞ্জলগ, README এবং FEATURES নথি হালনাগাদ করা হয়েছে।</string>
+
+    <!-- নতুন কী আছে v1.1.137 -->
+    <string name="wn_v137_title_branding_title">Imava Gallery স্টোর শিরোনাম সমন্বয়</string>
+    <string name="wn_v137_title_branding_desc">অ্যাপ লঞ্চার নামের সাথে সামঞ্জস্য রাখতে Fastlane স্টোর তালিকাভুক্ত শিরোনাম ও বিবরণ Imava Gallery করা হয়েছে।</string>
+    <string name="wn_v137_fdroid_manifest_sync_title">F-Droid v1.1.137 ট্যাগ ও রেসিপি সিঙ্ক</string>
+    <string name="wn_v137_fdroid_manifest_sync_desc">স্ব-আপডেট ও DependencyInfoBlock ছাড়া fdroid ফ্লেভারের সাথে পরিচ্ছন্ন v1.1.137 রিলিজ মেটাডেটা প্রস্তুত করা হয়েছে।</string>
+    <string name="wn_v137_ci_flavors_title">ফ্লেভার-নির্দিষ্ট CI ও বিল্ড কমান্ড</string>
+    <string name="wn_v137_ci_flavors_desc">github এবং fdroid ফ্লেভারের স্পষ্ট বিল্ড ও ইউনিট টেস্ট চালানোর জন্য GitHub Actions ও ডকুমেন্টেশন হালনাগাদ করা হয়েছে।</string>
+    <string name="wn_v137_changelog_parity_title">১৩টি ভাষায় চেঞ্জলগ সমন্বয়</string>
+    <string name="wn_v137_changelog_parity_desc">Fastlane v1.1.137 চেঞ্জলগ নোট যোগ করে সমর্থিত ১৩টি ভাষাতেই অনুবাদকৃত নতুন কী আছে তথ্য সমন্বয় করা হয়েছে।</string>
 </resources>

@@ -1678,4 +1678,14 @@
     <string name="wn_v136_build_hygiene_desc">Restaurada a URL oficial services.gradle.org com verificação SHA-256 e restringido o jitpack.io apenas a tesseract4android.</string>
     <string name="wn_v136_fastlane_docs_title">Metadados Fastlane e documentação</string>
     <string name="wn_v136_fastlane_docs_desc">Atualizadas descrições Fastlane, capturas limpas, notas de versão, README e FEATURES conforme o comportamento da v1.1.136.</string>
+
+    <!-- Novidades v1.1.137 -->
+    <string name="wn_v137_title_branding_title">Alinhamento do título para Imava Gallery</string>
+    <string name="wn_v137_title_branding_desc">Atualizados o título e a descrição inicial do Fastlane para Imava Gallery para corresponder exatamente ao nome do app no sistema.</string>
+    <string name="wn_v137_fdroid_manifest_sync_title">Sincronização F-Droid v1.1.137</string>
+    <string name="wn_v137_fdroid_manifest_sync_desc">Metadados limpos da versão v1.1.137 preparados para a variante fdroid sem atualizador embutido nem DependencyInfoBlock.</string>
+    <string name="wn_v137_ci_flavors_title">Comandos CI explícitos por variante</string>
+    <string name="wn_v137_ci_flavors_desc">Atualizados os fluxos do GitHub Actions e a documentação para compilar e testar explicitamente as variantes github e fdroid.</string>
+    <string name="wn_v137_changelog_parity_title">Paridade de notas nos 13 idiomas</string>
+    <string name="wn_v137_changelog_parity_desc">Adicionado o changelog Fastlane v1.1.137 e sincronizadas as novidades traduzidas em todos os 13 idiomas suportados.</string>
 </resources>

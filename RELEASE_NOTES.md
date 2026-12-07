@@ -1,3 +1,12 @@
+## 🚀 What's New in Imava v1.1.137
+
+* **Store Branding Alignment (`Imava Gallery`)**: Updated `fastlane/metadata/android/en-US/title.txt` and store description to `Imava Gallery` so the F-Droid listing title matches the Android launcher name identically.
+* **F-Droid Recipe & Flavor Readiness**: Prepared clean `v1.1.137` release tag metadata with the `fdroid` product flavor (`BuildConfig.ENABLE_IN_APP_UPDATER = false`, `REQUEST_INSTALL_PACKAGES` omitted, `dependenciesInfo` disabled).
+* **Flavor-Explicit CI & Contributor Workflows**: Updated GitHub Actions build/lint workflows and `README.md` commands to run explicit `github` and `fdroid` flavor test/build targets (`testGithubDebugUnitTest`, `testFdroidDebugUnitTest`, `assembleFdroidRelease`).
+* **Localized Release Parity**: Added `changelogs/137.txt` and translated `v1.1.137` What's New release notes across all 13 locale resource folders.
+
+---
+
 ## 🚀 What's New in Imava v1.1.136
 
 * **F-Droid Compliance Build Flavor (`fdroid`)**: Added dedicated `distribution` product flavors (`github` default + `fdroid`). The `fdroid` variant strips `REQUEST_INSTALL_PACKAGES` and disables background/launch GitHub APK update checks cleanly.

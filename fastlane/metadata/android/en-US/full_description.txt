@@ -1,4 +1,4 @@
-Imava is a modern, privacy-focused Android media gallery engineered with Jetpack Compose, Room, Coil, and hardware-backed cryptography. It operates offline-first with zero ads, zero analytics, and zero third-party cloud telemetry.
+Imava Gallery is a modern, privacy-focused Android media gallery engineered with Jetpack Compose, Room, Coil, and hardware-backed cryptography. It operates offline-first with zero ads, zero analytics, and zero third-party cloud telemetry.
 
 <b>Privacy & Security:</b>
 * <b>Hardware-Backed Hidden Vault:</b> Encrypts private photos and videos with AndroidKeyStore AES-256-GCM and PBKDF2WithHmacSHA256, supporting Pattern, PIN, or alphanumeric Password, Class 3 biometrics, Plausible Deniability Decoy Vault, Stealth Mode search trigger, Emergency Shake-to-Lock, and passphrase-encrypted .imava backups.

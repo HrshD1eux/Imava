@@ -1678,4 +1678,14 @@
     <string name="wn_v136_build_hygiene_desc">Offizielle services.gradle.org-Wrapper-URL mit SHA-256-Prüfung wiederhergestellt und jitpack.io strikt auf tesseract4android beschränkt.</string>
     <string name="wn_v136_fastlane_docs_title">Fastlane-Metadaten &amp; Doku-Sync</string>
     <string name="wn_v136_fastlane_docs_desc">Fastlane-Store-Texte, bereinigte Screenshots, Changelogs, README und FEATURES-Doku auf den Stand von v1.1.136 aktualisiert.</string>
+
+    <!-- Neuigkeiten v1.1.137 -->
+    <string name="wn_v137_title_branding_title">Abgleich des Store-Titels auf Imava Gallery</string>
+    <string name="wn_v137_title_branding_desc">Fastlane-Titel und Beschreibung auf Imava Gallery umgestellt, damit Store-Einträge exakt dem Launcher-App-Namen entsprechen.</string>
+    <string name="wn_v137_fdroid_manifest_sync_title">F-Droid v1.1.137 Tag &amp; Rezept-Sync</string>
+    <string name="wn_v137_fdroid_manifest_sync_desc">Saubere v1.1.137 Release-Metadaten für den fdroid-Flavor ohne Selbst-Updater und ohne DependencyInfoBlock bereitgestellt.</string>
+    <string name="wn_v137_ci_flavors_title">Flavor-spezifische CI- &amp; Build-Aufrufe</string>
+    <string name="wn_v137_ci_flavors_desc">GitHub Actions und Dokumentation für explizite github- und fdroid-Build- sowie Unit-Test-Targets aktualisiert.</string>
+    <string name="wn_v137_changelog_parity_title">13-Sprachen-Changelog-Abgleich</string>
+    <string name="wn_v137_changelog_parity_desc">Fastlane-Changelog für v1.1.137 ergänzt und übersetzte Neuigkeiten über alle 13 unterstützten Sprachen hinweg abgeglichen.</string>
 </resources>

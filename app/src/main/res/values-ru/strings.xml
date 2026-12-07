@@ -1678,4 +1678,14 @@
     <string name="wn_v136_build_hygiene_desc">Восстановлен официальный URL wrapper-а services.gradle.org с проверкой SHA-256, а jitpack.io ограничен только пакетом tesseract4android.</string>
     <string name="wn_v136_fastlane_docs_title">Метаданные Fastlane и документация</string>
     <string name="wn_v136_fastlane_docs_desc">Обновлены описания Fastlane, чистые скриншоты, списки изменений, README и FEATURES в соответствии с поведением v1.1.136.</string>
+
+    <!-- Что нового v1.1.137 -->
+    <string name="wn_v137_title_branding_title">Единое название Imava Gallery</string>
+    <string name="wn_v137_title_branding_desc">Заголовок и вводный текст Fastlane обновлены до Imava Gallery, чтобы название в каталоге совпадало с ярлыком приложения.</string>
+    <string name="wn_v137_fdroid_manifest_sync_title">Синхронизация рецепта F-Droid v1.1.137</string>
+    <string name="wn_v137_fdroid_manifest_sync_desc">Подготовлены метаданные выпуска v1.1.137 для варианта fdroid без встроенного обновления и блока DependencyInfoBlock.</string>
+    <string name="wn_v137_ci_flavors_title">Явные команды CI для вариантов сборки</string>
+    <string name="wn_v137_ci_flavors_desc">Обновлены сценарии GitHub Actions и документация для явной сборки и тестирования вариантов github и fdroid.</string>
+    <string name="wn_v137_changelog_parity_title">Согласованность на 13 языках</string>
+    <string name="wn_v137_changelog_parity_desc">Добавлен список изменений Fastlane v1.1.137 и синхронизирован перевод раздела «Что нового» для всех 13 языков.</string>
 </resources>

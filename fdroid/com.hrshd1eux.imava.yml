@@ -16,14 +16,14 @@ RepoType: git
 Repo: https://github.com/HrshD1eux/Imava.git
 
 Builds:
-  - versionName: 1.1.136
-    versionCode: 136
-    commit: v1.1.136
+  - versionName: 1.1.137
+    versionCode: 137
+    commit: v1.1.137
     subdir: app
     gradle:
       - fdroid
 
 AutoUpdateMode: Version v%v
 UpdateCheckMode: Tags
-CurrentVersion: 1.1.136
-CurrentVersionCode: 136
+CurrentVersion: 1.1.137
+CurrentVersionCode: 137

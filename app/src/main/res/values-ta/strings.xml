@@ -1678,4 +1678,14 @@
     <string name="wn_v136_build_hygiene_desc">SHA-256 சரிபார்ப்புடன் அதிகாரப்பூர்வ services.gradle.org URL மீட்டமைக்கப்பட்டு jitpack.io தளம் tesseract4android தொகுப்பிற்கு மட்டும் வரம்பிடப்பட்டது.</string>
     <string name="wn_v136_fastlane_docs_title">Fastlane விவரம் &amp; ஆவண ஒத்திசைவு</string>
     <string name="wn_v136_fastlane_docs_desc">தற்போதைய v1.1.136 செயல்பாட்டிற்கு ஏற்ப Fastlane விவரங்கள், தூய திரைப்பிடிப்புகள், மாற்றக் குறிப்புகள், README மற்றும் FEATURES புதுப்பிக்கப்பட்டன.</string>
+
+    <!-- புதியவை v1.1.137 -->
+    <string name="wn_v137_title_branding_title">Imava Gallery கடைத் தலைப்பு சீரமைப்பு</string>
+    <string name="wn_v137_title_branding_desc">ஆப் லாஞ்சர் பெயருக்குப் பொருந்தும் வகையில் Fastlane தலைப்பு மற்றும் விளக்கம் Imava Gallery எனப் புதுப்பிக்கப்பட்டது.</string>
+    <string name="wn_v137_fdroid_manifest_sync_title">F-Droid v1.1.137 வெளியீட்டு ஒத்திசைவு</string>
+    <string name="wn_v137_fdroid_manifest_sync_desc">தானியங்கு புதுப்பிப்பு மற்றும் DependencyInfoBlock இல்லாத fdroid வகையுடன் தூய v1.1.137 மெட்டாடேட்டா தயாரிக்கப்பட்டது.</string>
+    <string name="wn_v137_ci_flavors_title">வகை-குறிப்பிட்ட CI &amp; சோதனை கட்டளைகள்</string>
+    <string name="wn_v137_ci_flavors_desc">github மற்றும் fdroid வகைகளுக்கான தெளிவான உருவாக்க மற்றும் அலகு சோதனைகளுக்கு GitHub Actions மற்றும் ஆவணங்கள் புதுப்பிக்கப்பட்டன.</string>
+    <string name="wn_v137_changelog_parity_title">13 மொழி மாற்றக் குறிப்பு ஒத்திசைவு</string>
+    <string name="wn_v137_changelog_parity_desc">Fastlane v1.1.137 மாற்றக் குறிப்புகள் சேர்க்கப்பட்டு அனைத்து 13 மொழிகளிலும் புதிய அம்சங்கள் ஒத்திசைக்கப்பட்டன.</string>
 </resources>

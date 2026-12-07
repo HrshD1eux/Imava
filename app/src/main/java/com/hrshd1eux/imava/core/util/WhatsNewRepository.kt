@@ -30,13 +30,13 @@ object WhatsNewRepository {
 
     val CURRENT_VERSION_NAME: String
         get() = try {
-            sanitizeVersion(com.hrshd1eux.imava.BuildConfig.VERSION_NAME).ifBlank { "1.1.136" }
+            sanitizeVersion(com.hrshd1eux.imava.BuildConfig.VERSION_NAME).ifBlank { "1.1.137" }
         } catch (_: Throwable) {
-            "1.1.136"
+            "1.1.137"
         }
 
     fun getReleases(currentVersion: String = CURRENT_VERSION_NAME): List<VersionRelease> {
-        val v0 = sanitizeVersion(currentVersion).ifBlank { "1.1.136" }
+        val v0 = sanitizeVersion(currentVersion).ifBlank { "1.1.137" }
         val v1 = getPreviousVersion(v0, 1)
         val v2 = getPreviousVersion(v0, 2)
 
@@ -77,7 +77,29 @@ object WhatsNewRepository {
         val clean = sanitizeVersion(version)
         val patch = clean.substringAfterLast(".").toIntOrNull() ?: 0
         return when {
-            patch >= 136 -> listOf(
+            patch >= 137 -> listOf(
+                WhatsNewItem(
+                    titleRes = R.string.wn_v137_title_branding_title,
+                    descRes = R.string.wn_v137_title_branding_desc,
+                    category = WhatsNewCategory.FEATURES
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v137_fdroid_manifest_sync_title,
+                    descRes = R.string.wn_v137_fdroid_manifest_sync_desc,
+                    category = WhatsNewCategory.SECURITY
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v137_ci_flavors_title,
+                    descRes = R.string.wn_v137_ci_flavors_desc,
+                    category = WhatsNewCategory.FIXES
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v137_changelog_parity_title,
+                    descRes = R.string.wn_v137_changelog_parity_desc,
+                    category = WhatsNewCategory.STORAGE
+                )
+            )
+            patch == 136 -> listOf(
                 WhatsNewItem(
                     titleRes = R.string.wn_v136_fdroid_flavor_title,
                     descRes = R.string.wn_v136_fdroid_flavor_desc,

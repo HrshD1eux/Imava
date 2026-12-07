@@ -1678,4 +1678,14 @@
     <string name="wn_v136_build_hygiene_desc">SHA-256 सत्यापन के साथ आधिकारिक services.gradle.org रैपर URL पुनर्स्थापित किया और jitpack.io को केवल tesseract4android तक सीमित किया।</string>
     <string name="wn_v136_fastlane_docs_title">Fastlane मेटाडेटा और डॉक्स सिंक</string>
     <string name="wn_v136_fastlane_docs_desc">वर्तमान v1.1.136 व्यवहार के अनुसार Fastlane विवरण, स्वच्छ स्क्रीनशॉट, चेंजलॉग, README और FEATURES दस्तावेज़ अपडेट किए गए।</string>
+
+    <!-- नया क्या है v1.1.137 -->
+    <string name="wn_v137_title_branding_title">Imava Gallery स्टोर शीर्षक संरेखण</string>
+    <string name="wn_v137_title_branding_desc">ऐप स्टोर सूची को लॉन्चर नाम के बराबर रखने के लिए Fastlane शीर्षक और परिचय पाठ को Imava Gallery अपडेट किया गया।</string>
+    <string name="wn_v137_fdroid_manifest_sync_title">F-Droid v1.1.137 टैग और रेसिपी सिंक</string>
+    <string name="wn_v137_fdroid_manifest_sync_desc">स्व-अपडेटर और DependencyInfoBlock के बिना fdroid फ़्लेवर के साथ स्वच्छ v1.1.137 रिलीज़ मेटाडेटा तैयार किया गया।</string>
+    <string name="wn_v137_ci_flavors_title">फ़्लेवर-स्पष्ट CI और बिल्ड कमांड</string>
+    <string name="wn_v137_ci_flavors_desc">github और fdroid फ़्लेवर के स्पष्ट बिल्ड व यूनिट टेस्ट चलाने के लिए GitHub Actions और दस्तावेज़ अपडेट किए गए।</string>
+    <string name="wn_v137_changelog_parity_title">13 भाषाओं में चेंजलॉग समानता</string>
+    <string name="wn_v137_changelog_parity_desc">Fastlane v1.1.137 चेंजलॉग जोड़ा गया और सभी 13 समर्थित भाषाओं में अनुवादित नया क्या है प्रविष्टियां सिंक की गईं।</string>
 </resources>
