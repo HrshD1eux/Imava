@@ -44,12 +44,12 @@ jobs:
           exit 1
 
       - name: Run Unit Tests & Scale Benchmarks
-        run: ./gradlew testDebugUnitTest --continue
+        run: ./gradlew testGithubDebugUnitTest testFdroidDebugUnitTest --continue
 
       - name: Upload Test Reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: unit-test-reports
-          path: app/build/reports/tests/testDebugUnitTest/
+          path: app/build/reports/tests/
           if-no-files-found: ignore

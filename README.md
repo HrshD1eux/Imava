@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="#license"><img src="https://img.shields.io/badge/License-GPL--3.0-blue.svg" alt="License: GPL-3.0" /></a>
-  <img src="https://img.shields.io/badge/Platform-Android%207.0%2B%20(API%2024%2B)-brightgreen.svg" alt="Platform" />
+  <img src="https://img.shields.io/badge/Platform-Android%2010%2B%20(API%2029%2B)-brightgreen.svg" alt="Platform" />
   <img src="https://img.shields.io/badge/Privacy-100%25%20Offline%20%7C%20Zero%20Tracking-success.svg" alt="Privacy" />
   <img src="https://img.shields.io/badge/FOSS-Audit%20Verified-blue.svg" alt="FOSS" />
 </p>
@@ -95,8 +95,8 @@ Imava is built specifically for users who refuse cloud telemetry, mandatory acco
 - **System Share Sheet Integration**: Send photos or videos directly to **Imava Drop** from WhatsApp, Telegram, Chrome, or any Android app's Share menu without unlocking or opening the full gallery.
 - **In-Memory LAN Brute-Force Rate Limiting**: Embedded sliding-window firewall locks out unauthorized connection attempts ($\ge 5$ failed PIN tries enforces a 60-second IP quarantine with HTTP 429 and response throttling), hardened alongside DNS-rebinding verification and strict CORS isolation.
 
-### 2. Cryptographic DoD File Shredder, Native MediaStore Trash & Biometric Lock
-- **Anti-Recovery Physical Sector Overwrite**: Standard OS file deletion (`unlink`) only removes catalog pointers, leaving raw JPEG/MP4 blocks readable by data recovery tools (DiskDigger, Recuva, PhotoRec). Imava's shredder overwrites clusters with cryptographically secure random bytes in 64KB buffers (`"rws"` mode), zeroes magic headers, forces hardware write cache flush via `FileDescriptor.sync()`, scrambles directory entries, and truncates to 0 bytes before unlinking with zero deceptive fallbacks.
+### 2. Cryptographic File Shredder, Native MediaStore Trash & Biometric Lock
+- **Best-Effort Physical Sector Overwrite (`FileShredderUtil.kt`)**: Standard OS file deletion (`unlink`) only removes catalog pointers, leaving raw JPEG/MP4 blocks readable by recovery tools. On permanently deleting files or emptying Trash, Imava performs a full CSPRNG random-byte overwrite in 64KB buffers (`"rws"` mode), zeroes the initial 8KB header, flushes storage descriptors via `FileDescriptor.sync()`, truncates to 0 bytes, and scrambles the directory filename before unlinking.
 - **Native MediaStore Scoped Storage Trash (API 30+)**: Full integration with Android's system-level `IS_TRASHED` lifecycle and `createTrashRequest`. Replaces wasteful internal file copying with in-place OS-level trash recycling that honors scoped storage permissions.
 - **Biometric Trash Lock**: Specifically guard your Trash folder behind fingerprint, face unlock, or device PIN. Deleted item counts are completely masked until unlocked, preventing nosy friends or family from snooping through deleted photos. Auto-relocks on backgrounding.
 
@@ -159,9 +159,9 @@ Imava is built specifically for users who refuse cloud telemetry, mandatory acco
 - **Zero-RAM EXIF Thumbnail Extraction**: Instantaneous preview decoding for professional camera RAW containers without loading multi-megabyte uncompressed sensor arrays into RAM.
 - **Broad Format Coverage**: Full support for Sony (`.arw`, `.srf`, `.sr2`), Canon (`.cr2`, `.cr3`), Nikon (`.nef`, `.nrw`), Fujifilm (`.raf`), Olympus (`.orf`), Panasonic (`.rw2`), Pentax (`.pef`), Samsung (`.srw`), and Adobe DNG (`.dng`).
 
-### 13. Interactive Geo Map & Spatial Descriptions
-- **Zero-Binary Map Explorer**: Lightweight Leaflet + OpenStreetMap engine (<150 KB, 0 native `.so` binaries) with dynamic cluster markers for all geotagged photos.
-- **Free-Form Spatial Search**: Add descriptive place tags (e.g., *"delhi rohtak madina village printing press"*) without needing numeric coordinates, with instant gallery search indexing.
+### 13. Spatial Descriptions, EXIF GPS Editor & External Maps Hand-Off
+- **Offline Location Tagging & Search**: View EXIF GPS metadata, strip or edit coordinates, and assign free-form spatial place tags (e.g., *"delhi rohtak madina village"*) indexed into instant gallery search.
+- **Opt-In Geocoding & External Maps**: Resolve addresses on demand using Android `Geocoder` / OpenStreetMap Nominatim (`ExifLocationUtil.kt`) or open geotagged photos in your preferred external maps app via `geo:` intents.
 
 ### 14. Multi-Language Engine & Android 13+ Per-App Locale
 - **Complete Native Translations**: 100% offline translations across **13 Android resource folders** covering **12 languages** (plus `System Default`): English, Spanish, Portuguese (`pt` & `pt-BR`), German, Russian, French, Hindi, Bengali, Marathi, Telugu, Tamil, and Gujarati.
@@ -194,9 +194,9 @@ Imava is crafted with a pure, audited open-source foundation:
 | **Background Work** | AndroidX WorkManager 2.9.0 | Apache 2.0 |
 | **Authentication** | AndroidX Biometric 1.1.0 | Apache 2.0 |
 | **Cryptography** | AndroidKeyStore AES-256-GCM + PBKDF2 | Hardware-Backed |
-| **Networking & NAS** | OkHttp 4.12.0 + Okio | Apache 2.0 |
+| **Networking & NAS** | OkHttp & Okio (via Coil) | Apache 2.0 |
 | **On-Device OCR** | Tesseract 5 & Leptonica (Tesseract4Android) | Apache 2.0 |
-| **Map Rendering** | Leaflet + OpenStreetMap (<150 KB, 0 native binaries) | BSD-2-Clause |
+| **EXIF & Geolocation** | AndroidX ExifInterface + Geocoder / Nominatim | Apache 2.0 |
 
 ---
 
@@ -213,7 +213,7 @@ Imava operates on a strict **zero-telemetry, offline-first** security model. Eve
 | `ACCESS_MEDIA_LOCATION` | API 29+ (Android 10) | Accesses embedded GPS coordinates in EXIF headers to populate the photo map and detail sheets. |
 | `USE_BIOMETRIC` / `USE_FINGERPRINT` | API 23+ (Android 6) | Hardware-backed biometric prompts for Hidden Vault, locked albums, and Trash lock. |
 | `INTERNET` / `ACCESS_NETWORK_STATE` / `ACCESS_WIFI_STATE` / `CHANGE_WIFI_MULTICAST_STATE` | API 1+ | Restricted strictly to local Wi-Fi P2P Drop (`http://192.168.x.x`), local WebDAV NAS sync, and in-app GitHub update checks. Media never leaves your local network. |
-| `REQUEST_INSTALL_PACKAGES` | API 26+ (Android 8) | Enables 1-tap in-app APK installation for direct GitHub release updates (omitted for Play Store builds). |
+| `REQUEST_INSTALL_PACKAGES` | API 26+ (Android 8) | Enables in-app APK installation for direct GitHub updates (`github` flavor only; omitted from `fdroid` builds). |
 | `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_DATA_SYNC` | API 28+ (Android 9) | Maintains active Wi-Fi Drop and WebDAV sync transfers when the screen is locked or app minimized. |
 | `POST_NOTIFICATIONS` | API 33+ (Android 13) | Displays progress notifications during background WebDAV backups and active Wi-Fi Drop file transfers. |
 | `VIBRATE` | API 1+ | Tactile haptic feedback on grid interactions, fast-scroller jumps, drag selections, and lock errors. |
@@ -265,9 +265,9 @@ Contributions from the open-source community are welcome! To maintain Imava's st
    - **New Features**: Add UI exposure with tactile haptic feedback, and ensure all user-facing strings are localized across all 13 `strings.xml` locale folders (`app/src/main/res/values*/strings.xml`).
 3. **Verify Tests & Build**:
    ```bash
-   ./gradlew compileDebugKotlin
-   ./gradlew testDebugUnitTest
-   ./gradlew assembleDebug
+   ./gradlew compileGithubDebugKotlin compileFdroidDebugKotlin
+   ./gradlew testGithubDebugUnitTest testFdroidDebugUnitTest
+   ./gradlew assembleGithubDebug assembleFdroidDebug
    ```
    All tests must pass with zero compilation errors and zero broken benchmarks.
 4. **Submit a Pull Request**: Provide a clear description of the feature or fix, referencing any relevant issues.
@@ -281,14 +281,15 @@ Contributions from the open-source community are welcome! To maintain Imava's st
 git clone https://github.com/HrshD1eux/Imava.git
 cd Imava
 
-# Run debug unit test suite
-./gradlew testDebugUnitTest
+# Run debug unit test suite (both distribution flavors)
+./gradlew testGithubDebugUnitTest testFdroidDebugUnitTest
 
-# Build debug APK
-./gradlew assembleDebug
+# Build debug APKs (github flavor or fdroid flavor)
+./gradlew assembleGithubDebug
+./gradlew assembleFdroidDebug
 
-# Build optimized release APK (requires keystore.properties)
-./gradlew assembleRelease
+# Build optimized release APKs (requires keystore.properties; use assembleFdroidRelease for F-Droid variant)
+./gradlew assembleFdroidRelease
 ```
 
 ---

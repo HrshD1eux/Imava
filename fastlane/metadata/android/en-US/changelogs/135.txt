@@ -1,0 +1,5 @@
+- On-demand Smart Deep Scan with Room timestamp gating and Zero-IO frame-1 boot.
+- Imava Drop local Wi-Fi P2P QR portal and opt-in WebDAV/NAS atomic backup.
+- Offline Tesseract 5 OCR search, Storage Doctor, Blur and Duplicate finders.
+- Photo Editor (crop/tune/markup), Collage Maker, Split Compare, Motion Photos & RAW previews.
+- Hardened AES-256-GCM Vault with Pattern/PIN/Password, Decoy Vault, Stealth Mode & .imava backup.

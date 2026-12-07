@@ -27,7 +27,13 @@ class ImavaApplication : Application(), ImageLoaderFactory {
         try {
             androidx.work.WorkManager.getInstance(this).cancelUniqueWork("TrashAutoPurgeWork")
         } catch (_: Exception) {}
-        scheduleAppUpdateChecker()
+        if (BuildConfig.ENABLE_IN_APP_UPDATER) {
+            scheduleAppUpdateChecker()
+        } else {
+            try {
+                androidx.work.WorkManager.getInstance(this).cancelUniqueWork("ImavaAppUpdateCheckWork")
+            } catch (_: Exception) {}
+        }
     }
 
     private fun scheduleAppUpdateChecker() {

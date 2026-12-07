@@ -1668,4 +1668,14 @@
     <string name="wn_v135_release_sync_desc">v1.1.135 বিল্ড সংস্করণ মেটাডেটা, রিলিজ নোট ও সব ভাষার নতুন কী আছে তালিকা সমন্বয় করা হয়েছে যাতে CI ইউনিট টেস্ট সফল হয়।</string>
     <string name="wn_v135_boot_scan_stability_title">Zero-IO বুট ও স্মার্ট স্ক্যান ধারাবাহিকতা</string>
     <string name="wn_v135_boot_scan_stability_desc">দ্রুত Room-ভিত্তিক ফ্রেম-১ টাইমলাইন লোডিং, অনুপস্থিত ফাইল পরিষ্কার এবং অন-ডিমান্ড টাইমস্ট্যাম্প-গেটেড ডিপ স্ক্যান স্থিতিশীল রাখা হয়েছে।</string>
+
+    <!-- নতুন কী আছে v1.1.136 -->
+    <string name="wn_v136_fdroid_flavor_title">স্বতন্ত্র F-Droid ডিস্ট্রিবিউশন ফ্লেভার</string>
+    <string name="wn_v136_fdroid_flavor_desc">REQUEST_INSTALL_PACKAGES অনুমতি ও GitHub APK স্বয়ংক্রিয় আপডেট বাদ দিয়ে fdroid ফ্লেভার যুক্ত হয়েছে; github ফ্লেভারে অ্যাপ-ভিত্তিক আপডেট বজায় রয়েছে।</string>
+    <string name="wn_v136_dep_info_privacy_title">ডিপেনডেন্সি মেটাডেটা ব্লক বন্ধ</string>
+    <string name="wn_v136_dep_info_privacy_desc">F-Droid-এ স্বচ্ছ ও পুনরুৎপাদনযোগ্য বিল্ড যাচাইয়ের জন্য APK ও বান্ডেলে Android Gradle Plugin-এর এনক্রিপ্টেড DependencyInfoBlock বন্ধ করা হয়েছে।</string>
+    <string name="wn_v136_build_hygiene_title">অফিসিয়াল Gradle র‍্যাপার ও পরিচ্ছন্ন রিপো</string>
+    <string name="wn_v136_build_hygiene_desc">SHA-256 যাচাইসহ অফিসিয়াল services.gradle.org ডিস্ট্রিবিউশন URL পুনরুদ্ধার ও jitpack.io কেবল tesseract4android-এর জন্য সীমাবদ্ধ করা হয়েছে।</string>
+    <string name="wn_v136_fastlane_docs_title">Fastlane মেটাডেটা ও ডক্স সমন্বয়</string>
+    <string name="wn_v136_fastlane_docs_desc">বর্তমান v1.1.136 আচরণের সাথে মিলিয়ে Fastlane বিবরণ, পরিচ্ছন্ন স্ক্রিনশট, চেঞ্জলগ, README এবং FEATURES নথি হালনাগাদ করা হয়েছে।</string>
 </resources>

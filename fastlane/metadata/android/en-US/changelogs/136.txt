@@ -1,0 +1,4 @@
+- Added dedicated fdroid build flavor omitting REQUEST_INSTALL_PACKAGES and GitHub APK self-updates.
+- Disabled AGP DependencyInfoBlock metadata in APKs and bundles for F-Droid build transparency.
+- Restored official services.gradle.org wrapper URL and scoped jitpack.io strictly to tesseract4android.
+- Updated Fastlane descriptions, screenshots, README, and FEATURES docs to match current v1.1.136 behavior.

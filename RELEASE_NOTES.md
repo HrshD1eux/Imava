@@ -1,3 +1,12 @@
+## 🚀 What's New in Imava v1.1.136
+
+* **F-Droid Compliance Build Flavor (`fdroid`)**: Added dedicated `distribution` product flavors (`github` default + `fdroid`). The `fdroid` variant strips `REQUEST_INSTALL_PACKAGES` and disables background/launch GitHub APK update checks cleanly.
+* **Disabled Google Dependency Metadata Blobs**: Configured `dependenciesInfo { includeInApk = false; includeInBundle = false }` in `app/build.gradle.kts` so release APKs contain zero encrypted Play dependency blocks (`0x504B4453`).
+* **Official Gradle Wrapper & Repository Hygiene**: Restored `services.gradle.org` (with SHA-256 verification) in `gradle-wrapper.properties`, scoped `jitpack.io` strictly to `cz.adaptech.tesseract4android`, and updated GitHub Actions release packaging & unit tests for explicit `github`/`fdroid` flavors.
+* **Fastlane & Documentation Synchronization**: Updated `fastlane/metadata/android/en-US/` descriptions, screenshots, and `136.txt` changelog, updated `fdroid/com.hrshd1eux.imava.yml`, and corrected `README.md` / `FEATURES.md` claims (`minSdk 29`, 1-pass CSPRNG shredder, and geolocation/external maps behavior).
+
+---
+
 ## 🚀 What's New in Imava v1.1.135
 
 * **Keep Android Open Web Awareness Banner**: Added a dismissible Keep Android Open awareness banner across the project web documentation pages (`docs/index.html`, `docs/privacy.html`, `docs/terms.html`, `docs/contact.html`, and `docs/deletion.html`).

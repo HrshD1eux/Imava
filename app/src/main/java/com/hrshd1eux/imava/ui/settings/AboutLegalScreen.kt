@@ -206,52 +206,54 @@ fun AboutLegalScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    Button(
-                        onClick = {
-                            if (!isCheckingUpdates) {
-                                isCheckingUpdates = true
-                                scope.launch {
-                                    try {
-                                        val info = AppUpdateManager.checkForUpdates(context)
-                                        updateResult = info
-                                        if (!info.hasUpdate) {
-                                            showUpToDateDialog = true
+                    if (com.hrshd1eux.imava.BuildConfig.ENABLE_IN_APP_UPDATER) {
+                        Button(
+                            onClick = {
+                                if (!isCheckingUpdates) {
+                                    isCheckingUpdates = true
+                                    scope.launch {
+                                        try {
+                                            val info = AppUpdateManager.checkForUpdates(context)
+                                            updateResult = info
+                                            if (!info.hasUpdate) {
+                                                showUpToDateDialog = true
+                                            }
+                                        } catch (_: Exception) {
+                                            android.widget.Toast.makeText(context, context.getString(R.string.about_update_check_failed), android.widget.Toast.LENGTH_SHORT).show()
+                                        } finally {
+                                            isCheckingUpdates = false
                                         }
-                                    } catch (_: Exception) {
-                                        android.widget.Toast.makeText(context, context.getString(R.string.about_update_check_failed), android.widget.Toast.LENGTH_SHORT).show()
-                                    } finally {
-                                        isCheckingUpdates = false
                                     }
                                 }
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            if (isCheckingUpdates) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                AutoFitText(
+                                    text = stringResource(R.string.about_checking_updates),
+                                    maxLines = 1,
+                                    minFontSize = 12.sp
+                                )
+                            } else {
+                                Icon(Icons.Default.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                AutoFitText(
+                                    text = stringResource(R.string.about_check_for_updates),
+                                    maxLines = 1,
+                                    minFontSize = 12.sp
+                                )
                             }
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        if (isCheckingUpdates) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                strokeWidth = 2.dp
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            AutoFitText(
-                                text = stringResource(R.string.about_checking_updates),
-                                maxLines = 1,
-                                minFontSize = 12.sp
-                            )
-                        } else {
-                            Icon(Icons.Default.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            AutoFitText(
-                                text = stringResource(R.string.about_check_for_updates),
-                                maxLines = 1,
-                                minFontSize = 12.sp
-                            )
                         }
-                    }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
+                    }
 
                     OutlinedButton(
                         onClick = { showWhatsNewDialog = true },
@@ -268,7 +270,7 @@ fun AboutLegalScreen(
                     }
 
                     // Background Update Status Box
-                    when (val state = downloadState) {
+                    if (com.hrshd1eux.imava.BuildConfig.ENABLE_IN_APP_UPDATER) when (val state = downloadState) {
                         is AppUpdateDownloadState.Downloading -> {
                             Spacer(modifier = Modifier.height(14.dp))
                             Surface(
@@ -646,28 +648,30 @@ fun AboutLegalScreen(
         }
 
         // Dialogs
-        val updateInfo = updateResult
-        if (updateInfo != null && updateInfo.hasUpdate) {
-            AppUpdateDialog(
-                updateInfo = updateInfo,
-                onDismiss = { updateResult = null }
-            )
-        }
+        if (com.hrshd1eux.imava.BuildConfig.ENABLE_IN_APP_UPDATER) {
+            val updateInfo = updateResult
+            if (updateInfo != null && updateInfo.hasUpdate) {
+                AppUpdateDialog(
+                    updateInfo = updateInfo,
+                    onDismiss = { updateResult = null }
+                )
+            }
 
-        if (showUpToDateDialog && updateInfo != null && !updateInfo.hasUpdate) {
-            AlertDialog(
-                onDismissRequest = { showUpToDateDialog = false },
-                icon = { Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                title = { Text(stringResource(R.string.about_app_uptodate_title, updateInfo.currentVersion)) },
-                text = {
-                    Text(stringResource(R.string.about_app_uptodate_desc))
-                },
-                confirmButton = {
-                    Button(onClick = { showUpToDateDialog = false }) {
-                        Text(stringResource(R.string.action_ok))
+            if (showUpToDateDialog && updateInfo != null && !updateInfo.hasUpdate) {
+                AlertDialog(
+                    onDismissRequest = { showUpToDateDialog = false },
+                    icon = { Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                    title = { Text(stringResource(R.string.about_app_uptodate_title, updateInfo.currentVersion)) },
+                    text = {
+                        Text(stringResource(R.string.about_app_uptodate_desc))
+                    },
+                    confirmButton = {
+                        Button(onClick = { showUpToDateDialog = false }) {
+                            Text(stringResource(R.string.action_ok))
+                        }
                     }
-                }
-            )
+                )
+            }
         }
         if (showWhatsNewDialog) {
             WhatsNewDialog(onDismissRequest = { showWhatsNewDialog = false })

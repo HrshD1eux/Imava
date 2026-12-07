@@ -495,15 +495,17 @@ fun MainScreenLayout(viewModel: MainViewModel) {
     var appUpdateInfoToPrompt by remember { androidx.compose.runtime.mutableStateOf<UpdateInfo?>(null) }
 
     LaunchedEffect(Unit) {
-        val settingsPrefs = context.getSharedPreferences("settings_prefs", android.content.Context.MODE_PRIVATE)
-        val autoCheck = settingsPrefs.getBoolean("auto_check_updates", true)
-        if (autoCheck) {
-            try {
-                val info = AppUpdateManager.checkForUpdates(context)
-                if (info.hasUpdate && AppUpdateManager.shouldPromptUpdate(context, info.latestVersion)) {
-                    appUpdateInfoToPrompt = info
-                }
-            } catch (_: Exception) {}
+        if (com.hrshd1eux.imava.BuildConfig.ENABLE_IN_APP_UPDATER) {
+            val settingsPrefs = context.getSharedPreferences("settings_prefs", android.content.Context.MODE_PRIVATE)
+            val autoCheck = settingsPrefs.getBoolean("auto_check_updates", true)
+            if (autoCheck) {
+                try {
+                    val info = AppUpdateManager.checkForUpdates(context)
+                    if (info.hasUpdate && AppUpdateManager.shouldPromptUpdate(context, info.latestVersion)) {
+                        appUpdateInfoToPrompt = info
+                    }
+                } catch (_: Exception) {}
+            }
         }
     }
     val isVaultUnlocked by viewModel.isVaultUnlocked.collectAsState()
@@ -2135,72 +2137,74 @@ fun MainScreenLayout(viewModel: MainViewModel) {
         )
     }
 
-    val currentAppUpdate = appUpdateInfoToPrompt
-    if (currentAppUpdate != null) {
-        AppUpdateDialog(
-            updateInfo = currentAppUpdate,
-            onDismiss = { appUpdateInfoToPrompt = null }
-        )
-    }
+    if (com.hrshd1eux.imava.BuildConfig.ENABLE_IN_APP_UPDATER) {
+        val currentAppUpdate = appUpdateInfoToPrompt
+        if (currentAppUpdate != null) {
+            AppUpdateDialog(
+                updateInfo = currentAppUpdate,
+                onDismiss = { appUpdateInfoToPrompt = null }
+            )
+        }
 
-    val appUpdateDownloadState by AppUpdateManager.downloadState.collectAsState()
-    var installPromptDismissedVersion by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
-    val completedUpdateState = appUpdateDownloadState as? AppUpdateDownloadState.Completed
+        val appUpdateDownloadState by AppUpdateManager.downloadState.collectAsState()
+        var installPromptDismissedVersion by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+        val completedUpdateState = appUpdateDownloadState as? AppUpdateDownloadState.Completed
 
-    if (completedUpdateState != null && currentAppUpdate == null && installPromptDismissedVersion != completedUpdateState.version) {
-        AlertDialog(
-            onDismissRequest = { installPromptDismissedVersion = completedUpdateState.version },
-            shape = RoundedCornerShape(24.dp),
-            icon = {
-                Icon(
-                    imageVector = Icons.Default.SystemUpdate,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(36.dp)
-                )
-            },
-            title = {
-                Text(
-                    text = stringResource(R.string.update_ready_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Column {
-                    Text(
-                        text = stringResource(R.string.update_ready_desc, completedUpdateState.version),
-                        style = MaterialTheme.typography.bodyMedium
+        if (completedUpdateState != null && currentAppUpdate == null && installPromptDismissedVersion != completedUpdateState.version) {
+            AlertDialog(
+                onDismissRequest = { installPromptDismissedVersion = completedUpdateState.version },
+                shape = RoundedCornerShape(24.dp),
+                icon = {
+                    Icon(
+                        imageVector = Icons.Default.SystemUpdate,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(36.dp)
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                },
+                title = {
                     Text(
-                        text = stringResource(R.string.update_tap_install_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = stringResource(R.string.update_ready_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
                     )
+                },
+                text = {
+                    Column {
+                        Text(
+                            text = stringResource(R.string.update_ready_desc, completedUpdateState.version),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = stringResource(R.string.update_tap_install_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            installPromptDismissedVersion = completedUpdateState.version
+                            AppUpdateManager.installApk(context, completedUpdateState.apkFile)
+                        },
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Default.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.update_install_now))
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { installPromptDismissedVersion = completedUpdateState.version }
+                    ) {
+                        Text(stringResource(R.string.update_later))
+                    }
                 }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        installPromptDismissedVersion = completedUpdateState.version
-                        AppUpdateManager.installApk(context, completedUpdateState.apkFile)
-                    },
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(Icons.Default.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.update_install_now))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { installPromptDismissedVersion = completedUpdateState.version }
-                ) {
-                    Text(stringResource(R.string.update_later))
-                }
-            }
-        )
+            )
+        }
     }
 
     if (showScrubCurrentAlbumDialog && viewModel.currentBucketId != null) {

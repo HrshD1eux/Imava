@@ -1668,4 +1668,14 @@
     <string name="wn_v135_release_sync_desc">Synchronisation des métadonnées v1.1.135, des notes de version et des nouveautés multilingues pour valider les tests unitaires CI.</string>
     <string name="wn_v135_boot_scan_stability_title">Stabilité Zero-IO et analyse intelligente</string>
     <string name="wn_v135_boot_scan_stability_desc">Maintient le chargement rapide dès la première image via Room, l\'éviction des fichiers absents et l\'analyse à la demande par horodatage.</string>
+
+    <!-- Nouveautés v1.1.136 -->
+    <string name="wn_v136_fdroid_flavor_title">Variante dédiée à F-Droid</string>
+    <string name="wn_v136_fdroid_flavor_desc">Ajout d\'une variante fdroid sans REQUEST_INSTALL_PACKAGES ni mise à jour GitHub intégrée ; la variante github conserve les mises à jour.</string>
+    <string name="wn_v136_dep_info_privacy_title">Métadonnées de dépendances désactivées</string>
+    <string name="wn_v136_dep_info_privacy_desc">Désactivation du bloc chiffré DependencyInfoBlock dans les APK et bundles pour garantir la transparence des builds F-Droid.</string>
+    <string name="wn_v136_build_hygiene_title">Wrapper Gradle officiel &amp; dépôts propres</string>
+    <string name="wn_v136_build_hygiene_desc">Restauration de l\'URL officielle services.gradle.org avec vérification SHA-256 et restriction de jitpack.io à tesseract4android uniquement.</string>
+    <string name="wn_v136_fastlane_docs_title">Métadonnées Fastlane &amp; documentation</string>
+    <string name="wn_v136_fastlane_docs_desc">Mise à jour des fiches Fastlane, captures propres, notes de version, README et FEATURES selon le comportement exact de v1.1.136.</string>
 </resources>

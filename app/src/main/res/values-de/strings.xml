@@ -1668,4 +1668,14 @@
     <string name="wn_v135_release_sync_desc">Versionsmetadaten, Release Notes und lokalisierte Neuigkeiten für v1.1.135 wurden synchronisiert, sodass CI-Unit-Tests sauber bestehen.</string>
     <string name="wn_v135_boot_scan_stability_title">Zero-IO-Start &amp; Smart-Scan-Stabilität</string>
     <string name="wn_v135_boot_scan_stability_desc">Gewährleistet schnelles Frame-1-Laden über Room, saubere Bereinigung gelöschter Dateien und zeitstempelbasierte Tiefenscans auf Abruf.</string>
+
+    <!-- Neuigkeiten v1.1.136 -->
+    <string name="wn_v136_fdroid_flavor_title">Dedizierter F-Droid-Build-Flavor</string>
+    <string name="wn_v136_fdroid_flavor_desc">Neuer fdroid-Flavor ohne REQUEST_INSTALL_PACKAGES und GitHub-APK-Selbstupdates; der github-Flavor behält In-App-Updates bei.</string>
+    <string name="wn_v136_dep_info_privacy_title">Dependency-Metadatenblock deaktiviert</string>
+    <string name="wn_v136_dep_info_privacy_desc">Verschlüsselte DependencyInfoBlock-Metadaten von AGP in APKs und Bundles deaktiviert, um transparente F-Droid-Builds zu gewährleisten.</string>
+    <string name="wn_v136_build_hygiene_title">Offizieller Gradle-Wrapper &amp; saubere Repos</string>
+    <string name="wn_v136_build_hygiene_desc">Offizielle services.gradle.org-Wrapper-URL mit SHA-256-Prüfung wiederhergestellt und jitpack.io strikt auf tesseract4android beschränkt.</string>
+    <string name="wn_v136_fastlane_docs_title">Fastlane-Metadaten &amp; Doku-Sync</string>
+    <string name="wn_v136_fastlane_docs_desc">Fastlane-Store-Texte, bereinigte Screenshots, Changelogs, README und FEATURES-Doku auf den Stand von v1.1.136 aktualisiert.</string>
 </resources>

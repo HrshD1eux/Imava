@@ -125,19 +125,19 @@ jobs:
           "
 
       - name: Run Tests
-        run: ./gradlew testDebugUnitTest
+        run: ./gradlew testGithubDebugUnitTest testFdroidDebugUnitTest
 
       - name: Build APK
         id: build_apk
         run: |
           if [ -f "keystore.properties" ]; then
             echo "Building signed Release APK..."
-            ./gradlew assembleRelease
-            APK_PATH=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+            ./gradlew assembleGithubRelease
+            APK_PATH=$(find app/build/outputs/apk/github/release -name "*.apk" | head -n 1)
           else
             echo "No keystore secrets found, building Debug APK..."
-            ./gradlew assembleDebug
-            APK_PATH=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+            ./gradlew assembleGithubDebug
+            APK_PATH=$(find app/build/outputs/apk/github/debug -name "*.apk" | head -n 1)
           fi
           
           if [ -z "$APK_PATH" ] || [ ! -f "$APK_PATH" ]; then

@@ -26,6 +26,9 @@ class AppUpdateCheckWorker(
     }
 
     override suspend fun doWork(): Result {
+        if (!com.hrshd1eux.imava.BuildConfig.ENABLE_IN_APP_UPDATER) {
+            return Result.success()
+        }
         val prefs = applicationContext.getSharedPreferences("settings_prefs", Context.MODE_PRIVATE)
         val isAutoCheckEnabled = prefs.getBoolean("auto_check_updates", true)
         if (!isAutoCheckEnabled) {

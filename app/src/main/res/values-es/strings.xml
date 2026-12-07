@@ -1669,4 +1669,14 @@
     <string name="wn_v135_release_sync_desc">Se sincronizaron los metadatos de v1.1.135, las notas de la versión y las novedades traducidas para que las pruebas CI pasen sin errores.</string>
     <string name="wn_v135_boot_scan_stability_title">Estabilidad de arranque Zero-IO y escaneo</string>
     <string name="wn_v135_boot_scan_stability_desc">Mantiene la carga rápida en el primer fotograma con Room, la limpieza de archivos ausentes y el escaneo profundo por marca temporal bajo demanda.</string>
+
+    <!-- Novedades v1.1.136 -->
+    <string name="wn_v136_fdroid_flavor_title">Variante dedicada para F-Droid</string>
+    <string name="wn_v136_fdroid_flavor_desc">Se añadió la variante fdroid sin REQUEST_INSTALL_PACKAGES ni autoactualización desde GitHub; la variante github conserva las actualizaciones en la app.</string>
+    <string name="wn_v136_dep_info_privacy_title">Bloque de metadatos desactivado</string>
+    <string name="wn_v136_dep_info_privacy_desc">Se desactivó DependencyInfoBlock cifrado en APK y bundles para garantizar la verificación reproducible en F-Droid.</string>
+    <string name="wn_v136_build_hygiene_title">Gradle oficial y repositorios limpios</string>
+    <string name="wn_v136_build_hygiene_desc">Se restauró la URL oficial services.gradle.org del wrapper con verificación SHA-256 y se limitó jitpack.io solo a tesseract4android.</string>
+    <string name="wn_v136_fastlane_docs_title">Sincronización Fastlane y documentación</string>
+    <string name="wn_v136_fastlane_docs_desc">Se actualizaron las descripciones Fastlane, capturas limpias, notas de cambio, README y FEATURES según el comportamiento de v1.1.136.</string>
 </resources>

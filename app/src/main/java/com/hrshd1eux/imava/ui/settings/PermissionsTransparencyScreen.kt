@@ -264,15 +264,20 @@ fun PermissionsTransparencyScreen(
                 technicalExplanationRes = R.string.perm_tech_boot,
                 introducedApi = "API 1 (Android 1)"
             ),
-            "android.permission.REQUEST_INSTALL_PACKAGES" to PermissionDetail(
-                friendlyNameRes = R.string.perm_name_install_apk,
-                technicalName = "android.permission.REQUEST_INSTALL_PACKAGES",
-                categoryRes = R.string.perm_cat_updates,
-                userFriendlyReasonRes = R.string.perm_reason_install_apk,
-                technicalExplanationRes = R.string.perm_tech_install_apk,
-                introducedApi = "API 26 (Android 8)"
+        ) + if (com.hrshd1eux.imava.BuildConfig.ENABLE_IN_APP_UPDATER) {
+            mapOf(
+                "android.permission.REQUEST_INSTALL_PACKAGES" to PermissionDetail(
+                    friendlyNameRes = R.string.perm_name_install_apk,
+                    technicalName = "android.permission.REQUEST_INSTALL_PACKAGES",
+                    categoryRes = R.string.perm_cat_updates,
+                    userFriendlyReasonRes = R.string.perm_reason_install_apk,
+                    technicalExplanationRes = R.string.perm_tech_install_apk,
+                    introducedApi = "API 26 (Android 8)"
+                )
             )
-        )
+        } else {
+            emptyMap()
+        }
     }
 
     // Dynamically retrieve all requested permissions declared in the manifest

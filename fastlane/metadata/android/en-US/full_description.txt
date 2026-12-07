@@ -1,10 +1,14 @@
-Imava is a modern, privacy-focused media gallery designed for security and speed. It operates fully offline with no tracking, no advertisements, and no analytics.
+Imava is a modern, privacy-focused Android media gallery engineered with Jetpack Compose, Room, Coil, and hardware-backed cryptography. It operates offline-first with zero ads, zero analytics, and zero third-party cloud telemetry.
 
-Key features include:
-* <b>Cryptographic Secure File Shredder:</b> Overwrites deleted files with multi-pass CSPRNG random bytes, zeroes out file headers, and flushes hardware write caches to prevent recovery by forensic tools.
-* <b>Hidden Vault:</b> Separate encrypted container protected by biometric authentication or custom PIN, with support for decoy passwords and stealth mode.
-* <b>Guest Hand-Off Mode:</b> Locks the photo viewer to a single image and disables swipe navigation, preventing guests from browsing through your other media until unlocked.
-* <b>Ghost Thumbnail Purger:</b> Scans and securely shreds unencrypted thumbnail cache files lingering in DCIM and cache directories.
-* <b>Privacy Sharing & EXIF Fuzzing:</b> Strips metadata or offsets GPS coordinates by ~2 km before sharing to preserve regional context without revealing exact locations.
-* <b>Deep Media Scanner:</b> Instant detection of media stored in hidden folders, .nomedia directories, messaging app media, and third-party folders.
-* <b>Media Management:</b> High-performance timeline with pinch-to-zoom grid scaling, album pinning, duplicate cleaning, and built-in video player.
+<b>Privacy & Security:</b>
+* <b>Hardware-Backed Hidden Vault:</b> Encrypts private photos and videos with AndroidKeyStore AES-256-GCM and PBKDF2WithHmacSHA256, supporting Pattern, PIN, or alphanumeric Password, Class 3 biometrics, Plausible Deniability Decoy Vault, Stealth Mode search trigger, Emergency Shake-to-Lock, and passphrase-encrypted .imava backups.
+* <b>App, Album & Trash Locks:</b> Protect app launch, individual albums, or Trash behind biometrics/device credentials, with FLAG_SECURE app-switcher privacy shielding.
+* <b>Guest Hand-Off (App Pinning):</b> Freeze the viewer on a single photo and engage Android Screen Pinning so guests cannot swipe through your library or exit the viewer until unlocked.
+* <b>Cryptographic File Shredder & Ghost Purger:</b> Permanently overwrites deleted files with CSPRNG random bytes, zeroes magic headers, syncs, scrambles filenames, and purges orphaned thumbnail caches.
+* <b>Privacy Sharing & EXIF Scrubber:</b> Strip all EXIF metadata or fuzz GPS coordinates by ~2 km before sharing, scrub entire albums in place while keeping timestamps/rotation, or enable automatic folder scrubbing.
+
+<b>Performance, Organization & Tools:</b>
+* <b>Zero-IO Boot & On-Demand Deep Scan:</b> Instant frame-1 SQLite Room + MediaStore loading with manual timestamp-gated directory scanning for .nomedia and messaging folders.
+* <b>Photo & Video Suite:</b> Pinch-to-zoom 1–6 column grids, Natural/Square layouts, Memories stories, Photo Editor (rotate, flip, crop, color tuning, redaction/markup), 2–9 photo Collage Maker, Split Compare, Motion Photos, Camera RAW preview, Video Trimmer/GIF export, and on-device Tesseract 5 OCR text search.
+* <b>Storage Doctor:</b> Inspect large videos, stale screenshots, burst groups, blurry photos, and exact/perceptual duplicates.
+* <b>Opt-In Local Transfer & NAS Backup:</b> Browser-based local Wi-Fi P2P sharing (Imava Drop with 6-digit PIN & QR) and atomic WebDAV/NAS backup (disabled unless explicitly configured).

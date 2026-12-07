@@ -1669,4 +1669,14 @@
     <string name="wn_v135_release_sync_desc">Synchronized v1.1.135 build version metadata, release notes, and localized What\'s New entries so automated CI verification passes cleanly.</string>
     <string name="wn_v135_boot_scan_stability_title">Zero-IO Boot &amp; Smart Scan Continuity</string>
     <string name="wn_v135_boot_scan_stability_desc">Maintains fast Room-backed frame-1 timeline loading, clean missing-file eviction, and on-demand timestamp-gated deep scanning.</string>
+
+    <!-- What's New v1.1.136 -->
+    <string name="wn_v136_fdroid_flavor_title">Dedicated F-Droid Distribution Flavor</string>
+    <string name="wn_v136_fdroid_flavor_desc">Added an fdroid flavor that omits REQUEST_INSTALL_PACKAGES and disables GitHub APK self-updates, while the github flavor retains in-app updates.</string>
+    <string name="wn_v136_dep_info_privacy_title">Dependency Metadata Block Disabled</string>
+    <string name="wn_v136_dep_info_privacy_desc">Disabled Android Gradle Plugin DependencyInfoBlock encryption in APKs and app bundles to ensure reproducible F-Droid build inspection.</string>
+    <string name="wn_v136_build_hygiene_title">Official Gradle Wrapper &amp; Clean Repos</string>
+    <string name="wn_v136_build_hygiene_desc">Restored the official services.gradle.org wrapper distribution URL with SHA-256 verification and scoped jitpack.io strictly to tesseract4android.</string>
+    <string name="wn_v136_fastlane_docs_title">Fastlane Store Metadata &amp; Docs Sync</string>
+    <string name="wn_v136_fastlane_docs_desc">Updated Fastlane store descriptions, clean screenshots, release changelogs, README, and FEATURES docs to match current v1.1.136 behavior.</string>
 </resources>

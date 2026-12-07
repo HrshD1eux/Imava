@@ -1,1 +1,1 @@
-Private offline gallery with secure file shredder, vault, and zero telemetry
+Private offline gallery with encrypted vault, shredder, and zero telemetry

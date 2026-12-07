@@ -1668,4 +1668,14 @@
     <string name="wn_v135_release_sync_desc">CI चाचण्या यशस्वी होण्यासाठी v1.1.135 बिल्ड मेटाडेटा, प्रकाशन नोंदी आणि सर्व भाषांतील नवीन काय आहे मजकूर समक्रमित केला आहे.</string>
     <string name="wn_v135_boot_scan_stability_title">Zero-IO बूट व स्मार्ट स्कॅन सातत्य</string>
     <string name="wn_v135_boot_scan_stability_desc">Room वर आधारित वेगवान फ्रेम-1 टाइमलाइन लोडिंग, हरवलेल्या फाइल्सची स्वच्छता आणि ऑन-डिमांड टाइमस्टॅम्प-गेटेड डीप स्कॅनिंग टिकवून ठेवते.</string>
+
+    <!-- नवीन काय आहे v1.1.136 -->
+    <string name="wn_v136_fdroid_flavor_title">स्वतंत्र F-Droid वितरण फ्लेवर</string>
+    <string name="wn_v136_fdroid_flavor_desc">REQUEST_INSTALL_PACKAGES आणि GitHub APK स्व-अद्यतनांशिवाय fdroid फ्लेवर जोडला; github फ्लेवरमध्ये अ‍ॅप-मधील अपडेट कायम राहील.</string>
+    <string name="wn_v136_dep_info_privacy_title">डिपेंडन्सी मेटाडेटा ब्लॉक बंद</string>
+    <string name="wn_v136_dep_info_privacy_desc">पारदर्शक F-Droid बिल्ड तपासणीसाठी APK आणि बंडलमधील एनक्रिप्टेड DependencyInfoBlock बंद केला आहे.</string>
+    <string name="wn_v136_build_hygiene_title">अधिकृत Gradle रॅपर व स्वच्छ रिपो</string>
+    <string name="wn_v136_build_hygiene_desc">SHA-256 पडताळणीसह अधिकृत services.gradle.org रॅपर URL पुनर्संचयित केले व jitpack.io केवळ tesseract4android पुरते मर्यादित केले.</string>
+    <string name="wn_v136_fastlane_docs_title">Fastlane मेटाडेटा व दस्तऐवज सिंक</string>
+    <string name="wn_v136_fastlane_docs_desc">सध्याच्या v1.1.136 कार्यप्रणालीनुसार Fastlane वर्णन, स्वच्छ स्क्रीनशॉट्स, बदल नोंदी, README आणि FEATURES अद्ययावत केले.</string>
 </resources>

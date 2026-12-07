@@ -30,13 +30,13 @@ object WhatsNewRepository {
 
     val CURRENT_VERSION_NAME: String
         get() = try {
-            sanitizeVersion(com.hrshd1eux.imava.BuildConfig.VERSION_NAME).ifBlank { "1.1.135" }
+            sanitizeVersion(com.hrshd1eux.imava.BuildConfig.VERSION_NAME).ifBlank { "1.1.136" }
         } catch (_: Throwable) {
-            "1.1.135"
+            "1.1.136"
         }
 
     fun getReleases(currentVersion: String = CURRENT_VERSION_NAME): List<VersionRelease> {
-        val v0 = sanitizeVersion(currentVersion).ifBlank { "1.1.135" }
+        val v0 = sanitizeVersion(currentVersion).ifBlank { "1.1.136" }
         val v1 = getPreviousVersion(v0, 1)
         val v2 = getPreviousVersion(v0, 2)
 
@@ -77,7 +77,29 @@ object WhatsNewRepository {
         val clean = sanitizeVersion(version)
         val patch = clean.substringAfterLast(".").toIntOrNull() ?: 0
         return when {
-            patch >= 135 -> listOf(
+            patch >= 136 -> listOf(
+                WhatsNewItem(
+                    titleRes = R.string.wn_v136_fdroid_flavor_title,
+                    descRes = R.string.wn_v136_fdroid_flavor_desc,
+                    category = WhatsNewCategory.FEATURES
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v136_dep_info_privacy_title,
+                    descRes = R.string.wn_v136_dep_info_privacy_desc,
+                    category = WhatsNewCategory.SECURITY
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v136_build_hygiene_title,
+                    descRes = R.string.wn_v136_build_hygiene_desc,
+                    category = WhatsNewCategory.FIXES
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v136_fastlane_docs_title,
+                    descRes = R.string.wn_v136_fastlane_docs_desc,
+                    category = WhatsNewCategory.STORAGE
+                )
+            )
+            patch == 135 -> listOf(
                 WhatsNewItem(
                     titleRes = R.string.wn_v135_docs_banner_title,
                     descRes = R.string.wn_v135_docs_banner_desc,
