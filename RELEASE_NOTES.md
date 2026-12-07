@@ -1,3 +1,12 @@
+## 🚀 What's New in Imava v1.1.138
+
+* **Reproducible F-Droid Release Builds**: Updated `.github/workflows/android.yml` to build and publish signed `Imava-v1.1.138_fdroid.apk` alongside `Imava-v1.1.138.apk` on GitHub Releases so F-Droid can cryptographically verify upstream-signed reproducible builds (`Binaries` + `AllowedAPKSigningKeys`).
+* **Smart GitHub Updater APK Filtering**: Hardened `AppUpdateManager.selectGithubApkAsset()` (with new unit tests in `AppUpdateManagerTest`) to prioritize non-`fdroid` release APKs, ensuring GitHub in-app updater users never accidentally download the `fdroid` variant.
+* **F-Droid Recipe Schema Sync**: Updated `fdroid/com.hrshd1eux.imava.yml` with `AutoUpdateMode: Version`, `Binaries`, `AllowedAPKSigningKeys`, and `v1.1.138` release metadata.
+* **Unit Tests & 13-Locale Parity**: Added `AppUpdateManagerTest` and synchronized `v1.1.138` changelogs and What's New strings across all 13 supported languages.
+
+---
+
 ## 🚀 What's New in Imava v1.1.137
 
 * **Store Branding Alignment (`Imava Gallery`)**: Updated `fastlane/metadata/android/en-US/title.txt` and store description to `Imava Gallery` so the F-Droid listing title matches the Android launcher name identically.

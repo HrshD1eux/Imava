@@ -41,6 +41,12 @@ data class UpdateInfo(
     val apkSizeBytes: Long = 0L
 )
 
+internal data class ReleaseApkAsset(
+    val name: String,
+    val downloadUrl: String,
+    val sizeBytes: Long
+)
+
 sealed class AppUpdateDownloadState {
     object Idle : AppUpdateDownloadState()
     data class Downloading(
@@ -82,6 +88,18 @@ object AppUpdateManager {
 
     @Volatile private var isPauseRequested = false
     private var activeUpdateInfo: UpdateInfo? = null
+
+    /**
+     * Picks the primary GitHub-flavored APK from release assets so dual-flavor releases
+     * attaching `_fdroid.apk` never downgrade GitHub in-app updater users.
+     */
+    internal fun selectGithubApkAsset(assets: List<ReleaseApkAsset>): ReleaseApkAsset? {
+        val apkAssets = assets.filter {
+            it.name.endsWith(".apk", ignoreCase = true) && it.downloadUrl.isNotBlank()
+        }
+        return apkAssets.firstOrNull { !it.name.contains("fdroid", ignoreCase = true) }
+            ?: apkAssets.firstOrNull()
+    }
 
     suspend fun checkForUpdates(context: Context): UpdateInfo = withContext(Dispatchers.IO) {
         val currentVersion = try {
@@ -140,21 +158,23 @@ object AppUpdateManager {
                 LocaleHelper.getString(context, R.string.update_no_release_notes, "No release notes available.")
             )
 
-            var apkUrl: String? = null
-            var apkSize: Long = 0L
+            val parsedAssets = mutableListOf<ReleaseApkAsset>()
             val assets = json.optJSONArray("assets")
             if (assets != null) {
                 for (i in 0 until assets.length()) {
                     val asset = assets.getJSONObject(i)
-                    val name = asset.optString("name", "")
-                    val browserUrl = asset.optString("browser_download_url", "")
-                    if (name.endsWith(".apk", ignoreCase = true)) {
-                        apkUrl = browserUrl
-                        apkSize = asset.optLong("size", 0L)
-                        break
-                    }
+                    parsedAssets.add(
+                        ReleaseApkAsset(
+                            name = asset.optString("name", ""),
+                            downloadUrl = asset.optString("browser_download_url", ""),
+                            sizeBytes = asset.optLong("size", 0L)
+                        )
+                    )
                 }
             }
+            val selectedAsset = selectGithubApkAsset(parsedAssets)
+            val apkUrl = selectedAsset?.downloadUrl
+            val apkSize = selectedAsset?.sizeBytes ?: 0L
 
             val isNewer = isVersionNewer(latestVersion, currentVersion)
             UpdateInfo(

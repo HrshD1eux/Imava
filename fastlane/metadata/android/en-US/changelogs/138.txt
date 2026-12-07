@@ -1,0 +1,3 @@
+- Published signed fdroid flavor APKs alongside github flavor APKs on GitHub Releases to enable F-Droid reproducible builds.
+- Hardened AppUpdateManager to select the github flavor APK cleanly when multiple APKs are attached to a release.
+- Synced F-Droid metadata (Binaries, AllowedAPKSigningKeys, AutoUpdateMode: Version) and v1.1.138 translations.

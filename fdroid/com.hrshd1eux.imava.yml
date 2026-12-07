@@ -14,16 +14,19 @@ Changelog: https://github.com/HrshD1eux/Imava/releases
 
 RepoType: git
 Repo: https://github.com/HrshD1eux/Imava.git
+Binaries: https://github.com/HrshD1eux/Imava/releases/download/v%v/Imava-v%v_fdroid.apk
 
 Builds:
-  - versionName: 1.1.137
-    versionCode: 137
-    commit: v1.1.137
+  - versionName: 1.1.138
+    versionCode: 138
+    commit: v1.1.138
     subdir: app
     gradle:
       - fdroid
 
-AutoUpdateMode: Version v%v
+AllowedAPKSigningKeys: 3f2295641ecc3051bd3a41334a28a3cae5281420913a3598ad79afb938e06dcb
+
+AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 1.1.137
-CurrentVersionCode: 137
+CurrentVersion: 1.1.138
+CurrentVersionCode: 138

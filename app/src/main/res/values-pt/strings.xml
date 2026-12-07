@@ -1688,4 +1688,14 @@
     <string name="wn_v137_ci_flavors_desc">Atualizados os fluxos GitHub Actions e a documentação para executar compilação e testes explícitos de github e fdroid.</string>
     <string name="wn_v137_changelog_parity_title">Paridade de notas em 13 idiomas</string>
     <string name="wn_v137_changelog_parity_desc">Adicionado o registo de alterações Fastlane v1.1.137 e sincronizadas as novidades traduzidas nos 13 idiomas suportados.</string>
+
+    <!-- Novidades v1.1.138 -->
+    <string name="wn_v138_repro_builds_title">Suporte a compilações reproduzíveis F-Droid</string>
+    <string name="wn_v138_repro_builds_desc">Ativadas compilações reproduzíveis assinadas na origem para que o F-Droid valide criptograficamente os lançamentos com a sua chave.</string>
+    <string name="wn_v138_dual_flavor_ci_title">Pipeline GitHub com duas variantes</string>
+    <string name="wn_v138_dual_flavor_ci_desc">Automação de lançamentos atualizada para compilar e anexar APKs fdroid assinados juntamente com os APKs github.</string>
+    <string name="wn_v138_updater_asset_filter_title">Seleção inteligente de APK no atualizador</string>
+    <string name="wn_v138_updater_asset_filter_desc">Reforçado o AppUpdateManager com testes unitários para escolher sempre a variante github quando existem múltiplos APKs.</string>
+    <string name="wn_v138_fdroid_sync_v138_title">Esquema de metadados e paridade de idiomas</string>
+    <string name="wn_v138_fdroid_sync_v138_desc">Sincronizados Binaries, AllowedAPKSigningKeys, AutoUpdateMode, registos e traduções v1.1.138 nos 13 idiomas suportados.</string>
 </resources>

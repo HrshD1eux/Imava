@@ -1688,4 +1688,14 @@
     <string name="wn_v137_ci_flavors_desc">github மற்றும் fdroid வகைகளுக்கான தெளிவான உருவாக்க மற்றும் அலகு சோதனைகளுக்கு GitHub Actions மற்றும் ஆவணங்கள் புதுப்பிக்கப்பட்டன.</string>
     <string name="wn_v137_changelog_parity_title">13 மொழி மாற்றக் குறிப்பு ஒத்திசைவு</string>
     <string name="wn_v137_changelog_parity_desc">Fastlane v1.1.137 மாற்றக் குறிப்புகள் சேர்க்கப்பட்டு அனைத்து 13 மொழிகளிலும் புதிய அம்சங்கள் ஒத்திசைக்கப்பட்டன.</string>
+
+    <!-- புதியவை v1.1.138 -->
+    <string name="wn_v138_repro_builds_title">F-Droid மறுஉருவாக்கக்கூடிய உருவாக்க ஆதரவு</string>
+    <string name="wn_v138_repro_builds_desc">உங்கள் கையொப்ப விசையுடன் F-Droid வெளியீட்டு APKகளை குறியாக்கவியல் முறையில் சரிபார்க்க மறுஉருவாக்கக்கூடிய உருவாக்கங்கள் இயக்கப்பட்டன.</string>
+    <string name="wn_v138_dual_flavor_ci_title">இரு-வகை GitHub வெளியீட்டு குழாய்</string>
+    <string name="wn_v138_dual_flavor_ci_desc">தடையற்ற புதுப்பிப்புகளுக்கு GitHub வெளியீடுகளில் github APK உடன் கையொப்பமிட்ட fdroid APKஐயும் இணைக்க தானியக்கம் புதுப்பிக்கப்பட்டது.</string>
+    <string name="wn_v138_updater_asset_filter_title">சிறந்த வெளியீட்டு APK தேர்வு</string>
+    <string name="wn_v138_updater_asset_filter_desc">பல APKகள் இணைக்கப்பட்டாலும் GitHub புதுப்பிப்பி எப்போதும் github வகையைத் தேர்ந்தெடுக்க அலகு சோதனைகளுடன் AppUpdateManager மேம்படுத்தப்பட்டது.</string>
+    <string name="wn_v138_fdroid_sync_v138_title">மெட்டாடேட்டா &amp; 13 மொழி ஒத்திசைவு</string>
+    <string name="wn_v138_fdroid_sync_v138_desc">அனைத்து 13 மொழிகளிலும் F-Droid Binaries, AllowedAPKSigningKeys, AutoUpdateMode மற்றும் v1.1.138 மொழிபெயர்ப்புகள் ஒத்திசைக்கப்பட்டன.</string>
 </resources>

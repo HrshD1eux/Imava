@@ -131,35 +131,57 @@ jobs:
         id: build_apk
         run: |
           if [ -f "keystore.properties" ]; then
-            echo "Building signed Release APK..."
-            ./gradlew assembleGithubRelease
-            APK_PATH=$(find app/build/outputs/apk/github/release -name "*.apk" | head -n 1)
+            echo "Building signed Release APKs (github + fdroid reproducible)..."
+            ./gradlew assembleGithubRelease assembleFdroidRelease
+            GITHUB_APK_PATH=$(find app/build/outputs/apk/github/release -name "*.apk" | head -n 1)
+            FDROID_APK_PATH=$(find app/build/outputs/apk/fdroid/release -name "*.apk" | head -n 1)
           else
             echo "No keystore secrets found, building Debug APK..."
             ./gradlew assembleGithubDebug
-            APK_PATH=$(find app/build/outputs/apk/github/debug -name "*.apk" | head -n 1)
+            GITHUB_APK_PATH=$(find app/build/outputs/apk/github/debug -name "*.apk" | head -n 1)
+            FDROID_APK_PATH=""
           fi
-          
-          if [ -z "$APK_PATH" ] || [ ! -f "$APK_PATH" ]; then
-            # Fallback search for any built APK
-            APK_PATH=$(find app/build/outputs/apk -name "*.apk" | head -n 1)
+
+          if [ -z "$GITHUB_APK_PATH" ] || [ ! -f "$GITHUB_APK_PATH" ]; then
+            GITHUB_APK_PATH=$(find app/build/outputs/apk -name "*.apk" | head -n 1)
           fi
-          
-          echo "Found APK at: ${APK_PATH}"
-          echo "APK_PATH=${APK_PATH}" >> $GITHUB_ENV
+
+          echo "Found GitHub APK at: ${GITHUB_APK_PATH}"
+          echo "GITHUB_APK_PATH=${GITHUB_APK_PATH}" >> $GITHUB_ENV
+          if [ -n "$FDROID_APK_PATH" ] && [ -f "$FDROID_APK_PATH" ]; then
+            echo "Found F-Droid APK at: ${FDROID_APK_PATH}"
+            echo "FDROID_APK_PATH=${FDROID_APK_PATH}" >> $GITHUB_ENV
+          fi
 
       - name: Rename APK for Distribution
         run: |
-          DIST_NAME="Imava-v${VERSION_NAME}.apk"
-          cp "$APK_PATH" "$DIST_NAME"
-          echo "DIST_APK=${DIST_NAME}" >> $GITHUB_ENV
-          echo "Prepared $DIST_NAME for distribution."
+          GITHUB_DIST_NAME="Imava-v${VERSION_NAME}.apk"
+          cp "$GITHUB_APK_PATH" "$GITHUB_DIST_NAME"
+          echo "DIST_APK=${GITHUB_DIST_NAME}" >> $GITHUB_ENV
+          echo "Prepared $GITHUB_DIST_NAME for distribution."
+
+          FDROID_DIST_NAME=""
+          if [ -n "${FDROID_APK_PATH:-}" ] && [ -f "$FDROID_APK_PATH" ]; then
+            FDROID_DIST_NAME="Imava-v${VERSION_NAME}_fdroid.apk"
+            cp "$FDROID_APK_PATH" "$FDROID_DIST_NAME"
+            echo "DIST_FDROID_APK=${FDROID_DIST_NAME}" >> $GITHUB_ENV
+            echo "Prepared $FDROID_DIST_NAME for F-Droid reproducible distribution."
+          fi
+
+          {
+            echo "RELEASE_FILES<<EOF"
+            echo "${GITHUB_DIST_NAME}"
+            if [ -n "${FDROID_DIST_NAME}" ]; then
+              echo "${FDROID_DIST_NAME}"
+            fi
+            echo "EOF"
+          } >> $GITHUB_ENV
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Imava-v${{ env.VERSION_NAME }}
-          path: ${{ env.DIST_APK }}
+          path: ${{ env.RELEASE_FILES }}
           if-no-files-found: error
 
       - name: Prepare Release Notes
@@ -177,7 +199,7 @@ jobs:
           name: Imava v${{ env.VERSION_NAME }}
           body_path: release_body.md
           generate_release_notes: true
-          files: ${{ env.DIST_APK }}
+          files: ${{ env.RELEASE_FILES }}
           draft: false
           prerelease: false
         env:

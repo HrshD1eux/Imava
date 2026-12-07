@@ -1688,4 +1688,14 @@
     <string name="wn_v137_ci_flavors_desc">github आणि fdroid फ्लेवरच्या स्पष्ट चाचण्या व बिल्ड चालवण्यासाठी GitHub Actions आणि दस्तऐवज अद्ययावत केले.</string>
     <string name="wn_v137_changelog_parity_title">13 भाषांमधील बदल नोंदी</string>
     <string name="wn_v137_changelog_parity_desc">Fastlane v1.1.137 बदल नोंदी जोडल्या व सर्व 13 समर्थित भाषांमधील नवीन काय आहे मजकूर समक्रमित केला.</string>
+
+    <!-- नवीन काय आहे v1.1.138 -->
+    <string name="wn_v138_repro_builds_title">F-Droid रीप्रोड्युसिबल बिल्ड समर्थन</string>
+    <string name="wn_v138_repro_builds_desc">F-Droid तुमच्या मूळ साइनिंग कीने रिलीझ APK ची क्रिप्टोग्राफिक पडताळणी करू शकेल यासाठी रीप्रोड्युसिबल बिल्ड्स सक्षम केले.</string>
+    <string name="wn_v138_dual_flavor_ci_title">ड्युअल-फ्लेवर GitHub रिलीझ पाइपलाइन</string>
+    <string name="wn_v138_dual_flavor_ci_desc">सुसंगत क्रॉस-चॅनेल अपडेट्ससाठी रिलीझ ऑटोमेशनमध्ये github सोबत स्वाक्षरी केलेला fdroid APK देखील संलग्न केला जात आहे.</string>
+    <string name="wn_v138_updater_asset_filter_title">स्मार्ट रिलीझ APK निवड</string>
+    <string name="wn_v138_updater_asset_filter_desc">एकापेक्षा जास्त APK असताना GitHub अपडेटर नेहमी github आवृत्ती निवडावी यासाठी युनिट चाचण्यांसह AppUpdateManager सुधारले.</string>
+    <string name="wn_v138_fdroid_sync_v138_title">मेटाडेटा स्कीमा व 13 भाषा सिंक</string>
+    <string name="wn_v138_fdroid_sync_v138_desc">सर्व 13 भाषांमध्ये F-Droid Binaries, AllowedAPKSigningKeys, AutoUpdateMode आणि v1.1.138 अनुवाद समक्रमित केले.</string>
 </resources>

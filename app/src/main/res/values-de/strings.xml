@@ -1688,4 +1688,14 @@
     <string name="wn_v137_ci_flavors_desc">GitHub Actions und Dokumentation für explizite github- und fdroid-Build- sowie Unit-Test-Targets aktualisiert.</string>
     <string name="wn_v137_changelog_parity_title">13-Sprachen-Changelog-Abgleich</string>
     <string name="wn_v137_changelog_parity_desc">Fastlane-Changelog für v1.1.137 ergänzt und übersetzte Neuigkeiten über alle 13 unterstützten Sprachen hinweg abgeglichen.</string>
+
+    <!-- Neuigkeiten v1.1.138 -->
+    <string name="wn_v138_repro_builds_title">Reproduzierbare F-Droid-Builds</string>
+    <string name="wn_v138_repro_builds_desc">Upstream-signierte reproduzierbare Builds aktiviert, damit F-Droid Release-APKs kryptografisch mit demselben Signaturschlüssel prüfen kann.</string>
+    <string name="wn_v138_dual_flavor_ci_title">Dual-Flavor-GitHub-Release-Pipeline</string>
+    <string name="wn_v138_dual_flavor_ci_desc">Die Release-Automatisierung erstellt und veröffentlicht nun signierte fdroid-APKs neben github-APKs für nahtlose Updates.</string>
+    <string name="wn_v138_updater_asset_filter_title">Intelligente Release-APK-Auswahl</string>
+    <string name="wn_v138_updater_asset_filter_desc">AppUpdateManager mit Unit-Tests erweitert, damit der GitHub-Updater bei mehreren APKs stets die github-Variante wählt.</string>
+    <string name="wn_v138_fdroid_sync_v138_title">Metadaten-Schema &amp; Sprachabgleich</string>
+    <string name="wn_v138_fdroid_sync_v138_desc">F-Droid Binaries, AllowedAPKSigningKeys, AutoUpdateMode, Changelogs und v1.1.138-Texte über alle 13 Sprachen abgeglichen.</string>
 </resources>

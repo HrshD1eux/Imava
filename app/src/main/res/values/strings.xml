@@ -1689,4 +1689,14 @@
     <string name="wn_v137_ci_flavors_desc">Updated GitHub Actions workflows and documentation to run explicit github and fdroid flavor build and unit test tasks.</string>
     <string name="wn_v137_changelog_parity_title">13-Language Changelog Parity</string>
     <string name="wn_v137_changelog_parity_desc">Added Fastlane v1.1.137 changelog notes and synchronized translated What\'s New entries across all 13 supported languages.</string>
+
+    <!-- What's New v1.1.138 -->
+    <string name="wn_v138_repro_builds_title">F-Droid Reproducible Builds Support</string>
+    <string name="wn_v138_repro_builds_desc">Enabled upstream-signed reproducible builds so F-Droid can verify our release APKs cryptographically with your signing key.</string>
+    <string name="wn_v138_dual_flavor_ci_title">Dual-Flavor GitHub Release Pipeline</string>
+    <string name="wn_v138_dual_flavor_ci_desc">Updated release automation to build and attach signed fdroid APKs alongside github APKs for seamless cross-channel updates.</string>
+    <string name="wn_v138_updater_asset_filter_title">Smart Release APK Asset Selection</string>
+    <string name="wn_v138_updater_asset_filter_desc">Hardened AppUpdateManager with unit tests so the GitHub updater always selects the github variant when multiple APKs are attached.</string>
+    <string name="wn_v138_fdroid_sync_v138_title">Metadata Schema &amp; Locale Parity</string>
+    <string name="wn_v138_fdroid_sync_v138_desc">Synchronized F-Droid Binaries, AllowedAPKSigningKeys, AutoUpdateMode, changelogs, and v1.1.138 translations across all 13 languages.</string>
 </resources>
