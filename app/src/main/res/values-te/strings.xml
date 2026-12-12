@@ -1698,4 +1698,18 @@
     <string name="wn_v138_updater_asset_filter_desc">బహుళ APKలు జతచేయబడినప్పుడు GitHub అప్‌డేటర్ ఎల్లప్పుడూ github వేరియంట్‌ని ఎంచుకునేలా యూనిట్ పరీక్షలతో AppUpdateManager బలోపేతం చేయబడింది.</string>
     <string name="wn_v138_fdroid_sync_v138_title">మెటాడేటా స్కీమా &amp; భాషా సమానత్వం</string>
     <string name="wn_v138_fdroid_sync_v138_desc">మొత్తం 13 భాషలలో F-Droid Binaries, AllowedAPKSigningKeys, AutoUpdateMode, చేంజ్‌లాగ్‌లు మరియు v1.1.138 అనువాదాలు సమన్వయం చేయబడ్డాయి.</string>
+    <string name="info_lookup_address_btn">చిరునామా వెతకండి (OpenStreetMap)</string>
+    <string name="info_looking_up_address">చిరునామా వెతుకుతోంది…</string>
+    <string name="info_lookup_address_failed_toast">ఈ అక్షాంశరేఖాంశాలకు చిరునామా కనుగొనలేకపోయింది.</string>
+    <string name="editor_saved_copy_in_toast">కాపీ సేవ్ చేయబడింది: %1$s (%2$sలో)</string>
+    <string name="editor_saved_vault_toast">సవరించిన కాపీ దాచిన వాల్ట్‌లో సేవ్ చేయబడింది</string>
+    <string name="editor_save_failed_toast">సవరించిన ఫోటోను సేవ్ చేయడం విఫలమైంది.</string>
+    <string name="wn_v139_nominatim_tap_title">ట్యాప్ చేసినప్పుడే చిరునామా శోధన</string>
+    <string name="wn_v139_nominatim_tap_desc">ఫోటో సమాచారంలో OpenStreetMap రివర్స్ జియోకోడింగ్ ఇకపై స్వయంచాలకంగా కాకుండా వినియోగదారు బటన్ నొక్కినప్పుడే నడుస్తుంది.</string>
+    <string name="wn_v139_notifications_lazy_title">ప్రారంభంలో నోటిఫికేషన్ ప్రాంప్ట్‌లు లేవు</string>
+    <string name="wn_v139_notifications_lazy_desc">మొదటి ప్రారంభంలో నోటిఫికేషన్ అనుమతి అడగడం తీసివేయబడింది; ఇది Imava Drop ప్రారంభించినప్పుడు మాత్రమే అడగబడుతుంది.</string>
+    <string name="wn_v139_editor_save_feedback_title">అదే ఆల్బమ్‌లో సేవ్ &amp; నిర్ధారణ సందేశం</string>
+    <string name="wn_v139_editor_save_feedback_desc">సవరించిన ఫోటోలు ఇప్పుడు అసలు DCIM లేదా Pictures ఆల్బమ్ ఫోల్డర్‌లో ఫైల్ మరియు ఫోల్డర్ పేరుతో నిర్ధారణ టోస్ట్‌తో సేవ్ చేయబడతాయి.</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_title">అనుమతి &amp; వ్యూయర్ బార్ శుభ్రత</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_desc">మానిఫెస్ట్ నుండి ఉపయోగించని CHANGE_WIFI_MULTICAST_STATE అనుమతి మరియు వ్యూయర్‌లో నకిలీ పిన్ బటన్ తొలగించబడ్డాయి.</string>
 </resources>

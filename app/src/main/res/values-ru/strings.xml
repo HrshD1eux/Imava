@@ -1698,4 +1698,18 @@
     <string name="wn_v138_updater_asset_filter_desc">AppUpdateManager усилен модульными тестами, чтобы загрузчик GitHub всегда выбирал вариант github при наличии нескольких APK.</string>
     <string name="wn_v138_fdroid_sync_v138_title">Схема метаданных и 13 языков</string>
     <string name="wn_v138_fdroid_sync_v138_desc">Синхронизированы Binaries, AllowedAPKSigningKeys, AutoUpdateMode, списки изменений и переводы v1.1.138 для всех 13 языков.</string>
+    <string name="info_lookup_address_btn">Найти адрес (OpenStreetMap)</string>
+    <string name="info_looking_up_address">Поиск адреса…</string>
+    <string name="info_lookup_address_failed_toast">Не удалось определить адрес по этим координатам.</string>
+    <string name="editor_saved_copy_in_toast">Копия сохранена: %1$s в %2$s</string>
+    <string name="editor_saved_vault_toast">Изменённая копия сохранена в скрытое хранилище</string>
+    <string name="editor_save_failed_toast">Не удалось сохранить изменённое фото.</string>
+    <string name="wn_v139_nominatim_tap_title">Поиск адреса только по нажатию</string>
+    <string name="wn_v139_nominatim_tap_desc">Обратное геокодирование OpenStreetMap в свойствах фото теперь запускается только после явного нажатия кнопки.</string>
+    <string name="wn_v139_notifications_lazy_title">Без запросов уведомлений при запуске</string>
+    <string name="wn_v139_notifications_lazy_desc">Убраны запросы разрешения на уведомления при старте; они запрашиваются только при запуске Imava Drop.</string>
+    <string name="wn_v139_editor_save_feedback_title">Сохранение в исходный альбом и уведомление</string>
+    <string name="wn_v139_editor_save_feedback_desc">Отредактированные фото теперь сохраняются в исходную папку DCIM или Pictures с подтверждением имени файла и папки.</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_title">Очистка разрешений и панели просмотра</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_desc">Удалено неиспользуемое разрешение CHANGE_WIFI_MULTICAST_STATE из манифеста и дублирующая кнопка закрепления в просмотре.</string>
 </resources>

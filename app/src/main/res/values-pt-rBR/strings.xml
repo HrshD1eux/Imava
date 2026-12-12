@@ -1698,4 +1698,18 @@
     <string name="wn_v138_updater_asset_filter_desc">AppUpdateManager aprimorado com testes unitários para selecionar sempre a variante github quando houver vários APKs no release.</string>
     <string name="wn_v138_fdroid_sync_v138_title">Esquema de metadados e paridade de idiomas</string>
     <string name="wn_v138_fdroid_sync_v138_desc">Sincronizados Binaries, AllowedAPKSigningKeys, AutoUpdateMode, changelogs e traduções v1.1.138 em todos os 13 idiomas.</string>
+    <string name="info_lookup_address_btn">Buscar endereço (OpenStreetMap)</string>
+    <string name="info_looking_up_address">Buscando endereço…</string>
+    <string name="info_lookup_address_failed_toast">Não foi possível resolver o endereço para estas coordenadas.</string>
+    <string name="editor_saved_copy_in_toast">Cópia salva: %1$s em %2$s</string>
+    <string name="editor_saved_vault_toast">Cópia editada salva no Cofre Oculto</string>
+    <string name="editor_save_failed_toast">Falha ao salvar a foto editada.</string>
+    <string name="wn_v139_nominatim_tap_title">Busca de endereço apenas ao tocar</string>
+    <string name="wn_v139_nominatim_tap_desc">A geocodificação reversa do OpenStreetMap em Info da foto agora ocorre somente com um toque explícito no botão.</string>
+    <string name="wn_v139_notifications_lazy_title">Zero pedidos de notificação ao abrir</string>
+    <string name="wn_v139_notifications_lazy_desc">Removemos os pedidos de notificação na inicialização; as notificações são solicitadas apenas ao iniciar o Imava Drop.</string>
+    <string name="wn_v139_editor_save_feedback_title">Salvar no mesmo álbum e confirmação</string>
+    <string name="wn_v139_editor_save_feedback_desc">Fotos editadas agora são salvas na pasta original DCIM ou Pictures com um aviso mostrando o arquivo e a pasta.</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_title">Limpeza de permissões e barra do visor</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_desc">Removida a permissão não usada CHANGE_WIFI_MULTICAST_STATE do manifesto e o botão de fixar duplicado no topo do visor.</string>
 </resources>

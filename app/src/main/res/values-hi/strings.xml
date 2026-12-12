@@ -1698,4 +1698,18 @@
     <string name="wn_v138_updater_asset_filter_desc">एकाधिक APK संलग्न होने पर GitHub अपडेटर सदैव github वेरिएंट चुने, इसके लिए यूनिट टेस्ट सहित AppUpdateManager सुधारा गया।</string>
     <string name="wn_v138_fdroid_sync_v138_title">मेटाडेटा स्कीमा और भाषा समानता</string>
     <string name="wn_v138_fdroid_sync_v138_desc">सभी 13 भाषाओं में F-Droid Binaries, AllowedAPKSigningKeys, AutoUpdateMode, चेंजलॉग और v1.1.138 अनुवाद सिंक किए गए।</string>
+    <string name="info_lookup_address_btn">पता खोजें (OpenStreetMap)</string>
+    <string name="info_looking_up_address">पता खोजा जा रहा है…</string>
+    <string name="info_lookup_address_failed_toast">इन निर्देशांकों का पता नहीं मिल सका।</string>
+    <string name="editor_saved_copy_in_toast">कॉपी सहेजी गई: %1$s (%2$s में)</string>
+    <string name="editor_saved_vault_toast">संपादित कॉपी हिडन वॉल्ट में सहेजी गई</string>
+    <string name="editor_save_failed_toast">संपादित फ़ोटो सहेजने में विफल।</string>
+    <string name="wn_v139_nominatim_tap_title">केवल टैप पर पता खोज</string>
+    <string name="wn_v139_nominatim_tap_desc">फ़ोटो जानकारी में OpenStreetMap रिवर्स जियोकोडिंग अब शीट खोलने पर अपने आप नहीं बल्कि केवल स्पष्ट बटन टैप करने पर चलती है।</string>
+    <string name="wn_v139_notifications_lazy_title">पहली बार खोलने पर कोई सूचना प्रॉम्प्ट नहीं</string>
+    <string name="wn_v139_notifications_lazy_desc">ऐप शुरू होते समय सूचना अनुमति का अनुरोध हटाया गया; अब यह केवल Imava Drop शुरू करते समय माँगी जाती है।</string>
+    <string name="wn_v139_editor_save_feedback_title">उसी एल्बम में सहेजें और पुष्टि संदेश</string>
+    <string name="wn_v139_editor_save_feedback_desc">संपादित फ़ोटो अब मूल DCIM या Pictures एल्बम फ़ोल्डर में सहेजी जाती हैं और फ़ाइल व फ़ोल्डर नाम के साथ पुष्टि टोस्ट दिखता है।</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_title">अनुमति और व्यूअर बार सफाई</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_desc">मेनिफ़ेस्ट से अप्रयुक्त CHANGE_WIFI_MULTICAST_STATE अनुमति और व्यूअर शीर्ष बार से डुप्लिकेट पिन बटन हटाया गया।</string>
 </resources>

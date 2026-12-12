@@ -1698,4 +1698,18 @@
     <string name="wn_v138_updater_asset_filter_desc">AppUpdateManager mit Unit-Tests erweitert, damit der GitHub-Updater bei mehreren APKs stets die github-Variante wählt.</string>
     <string name="wn_v138_fdroid_sync_v138_title">Metadaten-Schema &amp; Sprachabgleich</string>
     <string name="wn_v138_fdroid_sync_v138_desc">F-Droid Binaries, AllowedAPKSigningKeys, AutoUpdateMode, Changelogs und v1.1.138-Texte über alle 13 Sprachen abgeglichen.</string>
+    <string name="info_lookup_address_btn">Adresse abrufen (OpenStreetMap)</string>
+    <string name="info_looking_up_address">Adresse wird abgerufen…</string>
+    <string name="info_lookup_address_failed_toast">Adresse konnte für diese Koordinaten nicht aufgelöst werden.</string>
+    <string name="editor_saved_copy_in_toast">Kopie gespeichert: %1$s in %2$s</string>
+    <string name="editor_saved_vault_toast">Bearbeitete Kopie im versteckten Tresor gespeichert</string>
+    <string name="editor_save_failed_toast">Bearbeitetes Foto konnte nicht gespeichert werden.</string>
+    <string name="wn_v139_nominatim_tap_title">Adressabruf nur per Tippen</string>
+    <string name="wn_v139_nominatim_tap_desc">Die OpenStreetMap-Rückwärts-Geokodierung in den Foto-Infos wird nur noch nach ausdrücklichem Tippen auf die Schaltfläche ausgeführt.</string>
+    <string name="wn_v139_notifications_lazy_title">Keine Benachrichtigungsabfrage beim Start</string>
+    <string name="wn_v139_notifications_lazy_desc">Startabfragen für Benachrichtigungen wurden entfernt; sie werden erst beim Starten von Imava Drop angefordert.</string>
+    <string name="wn_v139_editor_save_feedback_title">Speichern im selben Album &amp; Hinweis</string>
+    <string name="wn_v139_editor_save_feedback_desc">Bearbeitete Fotos werden nun im ursprünglichen DCIM- oder Pictures-Album samt Bestätigung mit Dateinamen und Ordner gespeichert.</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_title">Berechtigungs- &amp; Viewer-Bereinigung</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_desc">Ungenutzte CHANGE_WIFI_MULTICAST_STATE-Berechtigung im Manifest und das doppelte Pin-Symbol im Viewer entfernt.</string>
 </resources>

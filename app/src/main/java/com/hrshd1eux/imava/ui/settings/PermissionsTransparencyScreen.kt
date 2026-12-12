@@ -184,14 +184,6 @@ fun PermissionsTransparencyScreen(
                 technicalExplanationRes = R.string.perm_tech_wifi_state,
                 introducedApi = "API 1 (Android 1)"
             ),
-            "android.permission.CHANGE_WIFI_MULTICAST_STATE" to PermissionDetail(
-                friendlyNameRes = R.string.perm_name_wifi_multicast,
-                technicalName = "android.permission.CHANGE_WIFI_MULTICAST_STATE",
-                categoryRes = R.string.perm_cat_network,
-                userFriendlyReasonRes = R.string.perm_reason_wifi_multicast,
-                technicalExplanationRes = R.string.perm_tech_wifi_multicast,
-                introducedApi = "API 4 (Android 1.6)"
-            ),
             "android.permission.ACCESS_LOCAL_NETWORK" to PermissionDetail(
                 friendlyNameRes = R.string.perm_name_local_network,
                 technicalName = "android.permission.ACCESS_LOCAL_NETWORK",

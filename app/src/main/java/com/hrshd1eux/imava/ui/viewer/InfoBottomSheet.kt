@@ -163,6 +163,7 @@ fun MediaInfoContent(
     var resolvedLocationName by remember { mutableStateOf<String?>(null) }
     var showRemoveGpsConfirm by remember { mutableStateOf(false) }
     var displayedPlaceName by remember(item.id) { mutableStateOf<String?>(null) }
+    var isLookingUpLocation by remember(item.id) { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     LaunchedEffect(item, currentLocale) {
@@ -181,7 +182,14 @@ fun MediaInfoContent(
             val lat = details?.latitude
             val lng = details?.longitude
             if (details?.hasGps == true && lat != null && lng != null) {
-                val name = withContext(Dispatchers.IO) { ExifLocationUtil.reverseGeocode(context, lat, lng) }
+                val name = withContext(Dispatchers.IO) {
+                    ExifLocationUtil.reverseGeocode(
+                        context = context,
+                        latitude = lat,
+                        longitude = lng,
+                        allowNetworkFallback = false
+                    )
+                }
                 displayedPlaceName = name
             } else {
                 displayedPlaceName = null
@@ -520,6 +528,56 @@ fun MediaInfoContent(
                         }
                     )
 
+                    val lookupLat = info.latitude
+                    val lookupLng = info.longitude
+                    if (info.hasGps && displayedPlaceName.isNullOrBlank() && lookupLat != null && lookupLng != null) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        androidx.compose.material3.OutlinedButton(
+                            enabled = !isLookingUpLocation,
+                            onClick = {
+                                isLookingUpLocation = true
+                                scope.launch {
+                                    val resolved = withContext(Dispatchers.IO) {
+                                        ExifLocationUtil.reverseGeocode(
+                                            context = context,
+                                            latitude = lookupLat,
+                                            longitude = lookupLng,
+                                            allowNetworkFallback = true
+                                        )
+                                    }
+                                    isLookingUpLocation = false
+                                    if (!resolved.isNullOrBlank()) {
+                                        displayedPlaceName = resolved
+                                    } else {
+                                        android.widget.Toast.makeText(
+                                            context,
+                                            context.getString(R.string.info_lookup_address_failed_toast),
+                                            android.widget.Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            if (isLookingUpLocation) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.info_looking_up_address))
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.Search,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.info_lookup_address_btn))
+                            }
+                        }
+                    }
+
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -832,7 +890,14 @@ fun MediaInfoContent(
                                 )
                                 if (success) {
                                     displayedPlaceName = locName ?: if (lat != null && lng != null) {
-                                        withContext(Dispatchers.IO) { ExifLocationUtil.reverseGeocode(context, lat, lng) }
+                                        withContext(Dispatchers.IO) {
+                                            ExifLocationUtil.reverseGeocode(
+                                                context = context,
+                                                latitude = lat,
+                                                longitude = lng,
+                                                allowNetworkFallback = false
+                                            )
+                                        }
                                     } else null
                                     details = withContext(Dispatchers.IO) { readExifDetails(context, item, currentLocale) }
                                     android.widget.Toast.makeText(context, context.getString(R.string.info_location_saved_toast), android.widget.Toast.LENGTH_SHORT).show()

@@ -233,7 +233,7 @@ fun PhotoEditorScreen(
         if (isSaving) return
         isSaving = true
         scope.launch {
-            withContext(Dispatchers.IO) {
+            val saveResult = withContext(Dispatchers.IO) {
                 val fullResSource = PhotoEditorUtils.decodeFullBitmapFromUri(context, mediaItem.uri)
                 if (fullResSource != null) {
                     val fullResCropRect = if (cropAspectRatio != null) {
@@ -299,12 +299,34 @@ fun PhotoEditorScreen(
                             fallbackBmp
                         }
                         viewModel.saveEditedPhoto(context, mediaItem, finalBmp)
+                    } else {
+                        null
                     }
                 }
             }
-            HapticUtil.performSuccess(context)
             isSaving = false
-            onDismiss()
+            if (saveResult?.success == true) {
+                HapticUtil.performSuccess(context)
+                val toastMsg = when {
+                    saveResult.savedToVault -> context.getString(R.string.editor_saved_vault_toast)
+                    !saveResult.fileName.isNullOrBlank() && !saveResult.folderDisplay.isNullOrBlank() ->
+                        context.getString(
+                            R.string.editor_saved_copy_in_toast,
+                            saveResult.fileName,
+                            saveResult.folderDisplay
+                        )
+                    else -> context.getString(R.string.editor_saved_vault_toast)
+                }
+                android.widget.Toast.makeText(context, toastMsg, android.widget.Toast.LENGTH_LONG).show()
+                onDismiss()
+            } else {
+                HapticUtil.performError(context)
+                android.widget.Toast.makeText(
+                    context,
+                    context.getString(R.string.editor_save_failed_toast),
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
         }
     }
 

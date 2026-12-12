@@ -1,0 +1,4 @@
+- Made OpenStreetMap address lookup in photo Info strictly tap-to-run so EXIF GPS stays local on devices without a system Geocoder.
+- Removed first-launch notification permission prompts; notifications are requested only when starting Imava Drop.
+- Editor now saves copies inside the original DCIM/Pictures album folder and shows confirmation toast feedback.
+- Removed unused CHANGE_WIFI_MULTICAST_STATE permission and duplicate viewer top-bar pin button.

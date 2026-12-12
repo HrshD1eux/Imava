@@ -89,7 +89,7 @@ object ExifLocationUtil {
 
         val coords = parseCoordinates(trimmed)
         if (coords != null) {
-            val placeName = reverseGeocode(context, coords.first, coords.second)
+            val placeName = reverseGeocode(context, coords.first, coords.second, allowNetworkFallback = true)
             val display = if (!placeName.isNullOrBlank()) placeName else "${coords.first}, ${coords.second}"
             return@withContext GeoResult(coords.first, coords.second, display)
         }
@@ -200,7 +200,12 @@ object ExifLocationUtil {
         removeGeotag(context, uri, path)
     }
 
-    suspend fun reverseGeocode(context: Context, latitude: Double, longitude: Double): String? = withContext(Dispatchers.IO) {
+    suspend fun reverseGeocode(
+        context: Context,
+        latitude: Double,
+        longitude: Double,
+        allowNetworkFallback: Boolean = false
+    ): String? = withContext(Dispatchers.IO) {
         try {
             if (Geocoder.isPresent()) {
                 val geocoder = Geocoder(context, Locale.getDefault())
@@ -218,6 +223,8 @@ object ExifLocationUtil {
             }
         } catch (_: Exception) {
         }
+
+        if (!allowNetworkFallback) return@withContext null
 
         try {
             val url = URL("https://nominatim.openstreetmap.org/reverse?format=json&lat=$latitude&lon=$longitude")

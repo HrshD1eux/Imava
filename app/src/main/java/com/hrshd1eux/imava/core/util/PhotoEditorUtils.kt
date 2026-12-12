@@ -317,4 +317,51 @@ object PhotoEditorUtils {
             e.printStackTrace()
         }
     }
+
+    const val DEFAULT_EDITED_RELATIVE_PATH = "Pictures/Edited"
+
+    /**
+     * Resolves the MediaStore `RELATIVE_PATH` where an edited copy should be written.
+     *
+     * Preserves the original photo's album folder when it resides under `DCIM` or
+     * `Pictures` (the public roots allowed by Android Scoped Storage for images, and the
+     * directories users typically grant under Storage Scopes); falls back to
+     * `"Pictures/Edited"` otherwise.
+     */
+    fun resolveEditedRelativePath(originalPath: String): String {
+        val normalized = originalPath.trim().replace('\\', '/')
+        if (normalized.isEmpty()) return DEFAULT_EDITED_RELATIVE_PATH
+
+        val lastSlash = normalized.lastIndexOf('/')
+        if (lastSlash <= 0) return DEFAULT_EDITED_RELATIVE_PATH
+        val parentDir = normalized.substring(0, lastSlash)
+
+        // Strip `/storage/emulated/<userId>/` or `/storage/<volume>/` prefixes.
+        val relativeParent = when {
+            parentDir.startsWith("/storage/emulated/") -> {
+                val afterEmulated = parentDir.removePrefix("/storage/emulated/")
+                val userSlash = afterEmulated.indexOf('/')
+                if (userSlash >= 0) afterEmulated.substring(userSlash + 1) else ""
+            }
+            parentDir.startsWith("/storage/") -> {
+                val afterStorage = parentDir.removePrefix("/storage/")
+                val volSlash = afterStorage.indexOf('/')
+                if (volSlash >= 0) afterStorage.substring(volSlash + 1) else ""
+            }
+            parentDir.startsWith("/") -> parentDir.removePrefix("/")
+            else -> parentDir
+        }.trim('/')
+
+        if (relativeParent.isEmpty()) return DEFAULT_EDITED_RELATIVE_PATH
+
+        return when {
+            relativeParent.equals("dcim", ignoreCase = true) -> "DCIM"
+            relativeParent.startsWith("dcim/", ignoreCase = true) ->
+                "DCIM/" + relativeParent.substring(5)
+            relativeParent.equals("pictures", ignoreCase = true) -> "Pictures"
+            relativeParent.startsWith("pictures/", ignoreCase = true) ->
+                "Pictures/" + relativeParent.substring(9)
+            else -> DEFAULT_EDITED_RELATIVE_PATH
+        }
+    }
 }

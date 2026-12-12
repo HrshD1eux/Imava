@@ -728,21 +728,6 @@ fun PhotoViewerScreen(
                     )
                 }
 
-                if (!isGuestModeLocked) {
-                    IconButton(
-                        onClick = {
-                            isGuestModeLocked = true
-                            try {
-                                activity?.startLockTask()
-                            } catch (_: Exception) {}
-                            com.hrshd1eux.imava.core.util.HapticUtil.performSuccess(context)
-                            android.widget.Toast.makeText(context, context.getString(R.string.viewer_guest_active_toast), android.widget.Toast.LENGTH_LONG).show()
-                        }
-                    ) {
-                        Icon(imageVector = Icons.Default.PushPin, contentDescription = stringResource(R.string.viewer_guest_handoff_cd), tint = Color.White)
-                    }
-                }
-
                 Box {
                     IconButton(onClick = { showMoreMenu = true }) {
                         Icon(imageVector = Icons.Default.MoreVert, contentDescription = stringResource(R.string.viewer_more_options_cd), tint = Color.White)

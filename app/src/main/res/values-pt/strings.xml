@@ -1698,4 +1698,18 @@
     <string name="wn_v138_updater_asset_filter_desc">Reforçado o AppUpdateManager com testes unitários para escolher sempre a variante github quando existem múltiplos APKs.</string>
     <string name="wn_v138_fdroid_sync_v138_title">Esquema de metadados e paridade de idiomas</string>
     <string name="wn_v138_fdroid_sync_v138_desc">Sincronizados Binaries, AllowedAPKSigningKeys, AutoUpdateMode, registos e traduções v1.1.138 nos 13 idiomas suportados.</string>
+    <string name="info_lookup_address_btn">Procurar morada (OpenStreetMap)</string>
+    <string name="info_looking_up_address">A procurar morada…</string>
+    <string name="info_lookup_address_failed_toast">Não foi possível obter a morada para estas coordenadas.</string>
+    <string name="editor_saved_copy_in_toast">Cópia guardada: %1$s em %2$s</string>
+    <string name="editor_saved_vault_toast">Cópia editada guardada no Cofre Oculto</string>
+    <string name="editor_save_failed_toast">Falha ao guardar a foto editada.</string>
+    <string name="wn_v139_nominatim_tap_title">Pesquisa de morada apenas ao tocar</string>
+    <string name="wn_v139_nominatim_tap_desc">A geocodificação inversa do OpenStreetMap nas informações da foto agora só é executada após um toque explícito no botão.</string>
+    <string name="wn_v139_notifications_lazy_title">Sem pedidos de notificação ao iniciar</string>
+    <string name="wn_v139_notifications_lazy_desc">Foram removidos os pedidos de notificação no arranque; as notificações só são pedidas ao iniciar o Imava Drop.</string>
+    <string name="wn_v139_editor_save_feedback_title">Guardar no mesmo álbum e confirmação</string>
+    <string name="wn_v139_editor_save_feedback_desc">As fotos editadas são agora guardadas na pasta original DCIM ou Pictures com uma notificação do ficheiro e da pasta.</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_title">Limpeza de permissões e barra do visor</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_desc">Removida a permissão não utilizada CHANGE_WIFI_MULTICAST_STATE e o ícone de fixar duplicado na barra superior do visor.</string>
 </resources>

@@ -1699,4 +1699,18 @@
     <string name="wn_v138_updater_asset_filter_desc">Hardened AppUpdateManager with unit tests so the GitHub updater always selects the github variant when multiple APKs are attached.</string>
     <string name="wn_v138_fdroid_sync_v138_title">Metadata Schema &amp; Locale Parity</string>
     <string name="wn_v138_fdroid_sync_v138_desc">Synchronized F-Droid Binaries, AllowedAPKSigningKeys, AutoUpdateMode, changelogs, and v1.1.138 translations across all 13 languages.</string>
+    <string name="info_lookup_address_btn">Look up address (OpenStreetMap)</string>
+    <string name="info_looking_up_address">Looking up address…</string>
+    <string name="info_lookup_address_failed_toast">Could not resolve address for these coordinates.</string>
+    <string name="editor_saved_copy_in_toast">Saved copy: %1$s in %2$s</string>
+    <string name="editor_saved_vault_toast">Saved edited copy to Hidden Vault</string>
+    <string name="editor_save_failed_toast">Failed to save edited photo.</string>
+    <string name="wn_v139_nominatim_tap_title">Tap-Only Address Lookup</string>
+    <string name="wn_v139_nominatim_tap_desc">OpenStreetMap reverse geocoding in photo Info now runs strictly on an explicit button tap instead of automatically on sheet open.</string>
+    <string name="wn_v139_notifications_lazy_title">Zero First-Launch Notification Prompts</string>
+    <string name="wn_v139_notifications_lazy_desc">Removed startup notification requests so the gallery opens directly to your media; notifications are requested only when starting Imava Drop.</string>
+    <string name="wn_v139_editor_save_feedback_title">Same-Album Editor Save &amp; Toast</string>
+    <string name="wn_v139_editor_save_feedback_desc">Edited photos now save back into the original DCIM or Pictures album folder with a confirmation toast naming the saved file and folder.</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_title">Permission &amp; Viewer Bar Cleanup</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_desc">Removed the unused CHANGE_WIFI_MULTICAST_STATE manifest permission and duplicate viewer top-bar pin icon.</string>
 </resources>

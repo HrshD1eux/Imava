@@ -1698,4 +1698,18 @@
     <string name="wn_v138_updater_asset_filter_desc">AppUpdateManager renforcé par des tests unitaires pour sélectionner la variante github lorsqu\'un tag publie plusieurs APK.</string>
     <string name="wn_v138_fdroid_sync_v138_title">Schéma F-Droid &amp; parité multilingue</string>
     <string name="wn_v138_fdroid_sync_v138_desc">Synchronisation de Binaries, AllowedAPKSigningKeys, AutoUpdateMode, journaux et traductions v1.1.138 dans les 13 langues.</string>
+    <string name="info_lookup_address_btn">Rechercher l\'adresse (OpenStreetMap)</string>
+    <string name="info_looking_up_address">Recherche de l\'adresse…</string>
+    <string name="info_lookup_address_failed_toast">Impossible de résoudre l\'adresse pour ces coordonnées.</string>
+    <string name="editor_saved_copy_in_toast">Copie enregistrée : %1$s dans %2$s</string>
+    <string name="editor_saved_vault_toast">Copie modifiée enregistrée dans le coffre caché</string>
+    <string name="editor_save_failed_toast">Échec de l\'enregistrement de la photo modifiée.</string>
+    <string name="wn_v139_nominatim_tap_title">Recherche d\'adresse sur appui uniquement</string>
+    <string name="wn_v139_nominatim_tap_desc">Le géocodage inverse OpenStreetMap dans Info photo s\'exécute désormais uniquement après un appui explicite sur le bouton.</string>
+    <string name="wn_v139_notifications_lazy_title">Aucune demande de notification au lancement</string>
+    <string name="wn_v139_notifications_lazy_desc">Suppression des demandes de notification au démarrage ; l\'autorisation n\'est demandée qu\'au lancement d\'Imava Drop.</string>
+    <string name="wn_v139_editor_save_feedback_title">Enregistrement dans le même album et confirmation</string>
+    <string name="wn_v139_editor_save_feedback_desc">Les photos modifiées sont enregistrées dans le dossier DCIM ou Pictures d\'origine avec une confirmation indiquant le fichier et le dossier.</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_title">Nettoyage des permissions et de la visionneuse</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_desc">Suppression de la permission inutilisée CHANGE_WIFI_MULTICAST_STATE du manifeste et du bouton d\'épinglage en double en haut de la visionneuse.</string>
 </resources>

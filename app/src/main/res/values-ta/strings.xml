@@ -1698,4 +1698,18 @@
     <string name="wn_v138_updater_asset_filter_desc">பல APKகள் இணைக்கப்பட்டாலும் GitHub புதுப்பிப்பி எப்போதும் github வகையைத் தேர்ந்தெடுக்க அலகு சோதனைகளுடன் AppUpdateManager மேம்படுத்தப்பட்டது.</string>
     <string name="wn_v138_fdroid_sync_v138_title">மெட்டாடேட்டா &amp; 13 மொழி ஒத்திசைவு</string>
     <string name="wn_v138_fdroid_sync_v138_desc">அனைத்து 13 மொழிகளிலும் F-Droid Binaries, AllowedAPKSigningKeys, AutoUpdateMode மற்றும் v1.1.138 மொழிபெயர்ப்புகள் ஒத்திசைக்கப்பட்டன.</string>
+    <string name="info_lookup_address_btn">முகவரியைத் தேடு (OpenStreetMap)</string>
+    <string name="info_looking_up_address">முகவரியைத் தேடுகிறது…</string>
+    <string name="info_lookup_address_failed_toast">இந்த ஆயத்தொலைவுகளுக்கான முகவரியைக் கண்டறிய முடியவில்லை.</string>
+    <string name="editor_saved_copy_in_toast">நகல் சேமிக்கப்பட்டது: %1$s (%2$s-இல்)</string>
+    <string name="editor_saved_vault_toast">திருத்திய நகல் மறைக்கப்பட்ட பெட்டகத்தில் சேமிக்கப்பட்டது</string>
+    <string name="editor_save_failed_toast">திருத்திய புகைப்படத்தைச் சேமிக்க முடியவில்லை.</string>
+    <string name="wn_v139_nominatim_tap_title">தட்டினால் மட்டுமே முகவரித் தேடல்</string>
+    <string name="wn_v139_nominatim_tap_desc">புகைப்படத் தகவலில் OpenStreetMap தலைகீழ் புவிக்குறியீடாக்கல் இனி தானாக இயங்காமல் வெளிப்படையான பொத்தானைத் தட்டும்போது மட்டுமே இயங்கும்.</string>
+    <string name="wn_v139_notifications_lazy_title">தொடக்கத்தில் அறிவிப்பு அனுமதி கேட்கப்படாது</string>
+    <string name="wn_v139_notifications_lazy_desc">பயன்பாடு திறக்கும்போது அறிவிப்பு அனுமதி கேட்பது நீக்கப்பட்டது; இனி Imava Drop தொடங்கும்போது மட்டுமே கேட்கப்படும்.</string>
+    <string name="wn_v139_editor_save_feedback_title">அதே ஆல்பத்தில் சேமிப்பு &amp; உறுதிப்படுத்தல்</string>
+    <string name="wn_v139_editor_save_feedback_desc">திருத்தப்பட்ட புகைப்படங்கள் இப்போது அசல் DCIM அல்லது Pictures கோப்புறையில் கோப்பு மற்றும் கோப்புறை பெயருடன் சேமிக்கப்படுகின்றன.</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_title">அனுமதி &amp; காட்டிப் பட்டை சுத்தம்</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_desc">மேனிஃபெஸ்டிலிருந்து பயன்படுத்தப்படாத CHANGE_WIFI_MULTICAST_STATE அனுமதியும் காட்டியின் நகல் பின் பொத்தானும் நீக்கப்பட்டன.</string>
 </resources>

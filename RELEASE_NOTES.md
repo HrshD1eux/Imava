@@ -1,3 +1,12 @@
+## 🚀 What's New in Imava v1.1.139
+
+* **Opt-In Address Lookup in Info Sheet**: Removed automatic OpenStreetMap Nominatim reverse-geocoding when opening photo Info on devices without a system `Geocoder`; coordinates stay strictly on-device unless you tap **Look up address (OpenStreetMap)**.
+* **Zero First-Launch Notification Prompts**: Removed `POST_NOTIFICATIONS` from startup permissions so the gallery opens directly to your media; notifications are now requested lazily only when starting local Imava Drop sharing (or optional GitHub updates).
+* **Same-Album Photo Editor Saving & Confirmation**: Edited photos now save back to the original photo's `DCIM`/`Pictures` album folder (with `"Pictures/Edited"` fallback for non-public folders), refresh the library immediately, and display a confirmation toast naming the saved file and folder.
+* **Manifest & Viewer Top-Bar Cleanup**: Removed the unused `CHANGE_WIFI_MULTICAST_STATE` permission from `AndroidManifest.xml` and `PermissionsTransparencyScreen`, and removed the redundant top-right Guest Hand-Off pin button in `PhotoViewerScreen` (accessible via the 3-dot overflow menu).
+
+---
+
 ## 🚀 What's New in Imava v1.1.138
 
 * **Reproducible F-Droid Release Builds**: Updated `.github/workflows/android.yml` to build and publish signed `Imava-v1.1.138_fdroid.apk` alongside `Imava-v1.1.138.apk` on GitHub Releases so F-Droid can cryptographically verify upstream-signed reproducible builds (`Binaries` + `AllowedAPKSigningKeys`).

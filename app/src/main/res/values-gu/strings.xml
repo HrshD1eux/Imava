@@ -1698,4 +1698,18 @@
     <string name="wn_v138_updater_asset_filter_desc">એકથી વધુ APK જોડાયેલા હોય ત્યારે GitHub અપડેટર હંમેશા github ફ્લેવર પસંદ કરે તે માટે યુનિટ ટેસ્ટ સાથે AppUpdateManager મજબૂત કરાયું.</string>
     <string name="wn_v138_fdroid_sync_v138_title">મેટાડેટા સ્કીમા અને 13 ભાષા સિંક</string>
     <string name="wn_v138_fdroid_sync_v138_desc">તમામ 13 ભાષાઓમાં F-Droid Binaries, AllowedAPKSigningKeys, AutoUpdateMode અને v1.1.138 અનુવાદો સમન્વયિત કર્યા.</string>
+    <string name="info_lookup_address_btn">સરનામું શોધો (OpenStreetMap)</string>
+    <string name="info_looking_up_address">સરનામું શોધી રહ્યું છે…</string>
+    <string name="info_lookup_address_failed_toast">આ અક્ષાંશ-રેખાંશ માટે સરનામું મળી શક્યું નહીં.</string>
+    <string name="editor_saved_copy_in_toast">નકલ સાચવી: %1$s (%2$s માં)</string>
+    <string name="editor_saved_vault_toast">સંપાદિત નકલ હિડન વૉલ્ટમાં સાચવી</string>
+    <string name="editor_save_failed_toast">સંપાદિત ફોટો સાચવવામાં નિષ્ફળ.</string>
+    <string name="wn_v139_nominatim_tap_title">માત્ર ટૅપ પર સરનામું શોધો</string>
+    <string name="wn_v139_nominatim_tap_desc">ફોટો માહિતીમાં OpenStreetMap રિવર્સ જિયોકોડિંગ હવે આપમેળે નહીં પરંતુ ફક્ત સ્પષ્ટ બટન ટૅપ કરવાથી જ ચાલશે.</string>
+    <string name="wn_v139_notifications_lazy_title">પ્રથમ વખત ખોલતી વખતે કોઈ સૂચના વિનંતી નહીં</string>
+    <string name="wn_v139_notifications_lazy_desc">સ્ટાર્ટઅપ સૂચના પરવાનગી વિનંતીઓ દૂર કરવામાં આવી છે; હવે તે ફક્ત Imava Drop શરૂ કરતી વખતે જ માગવામાં આવે છે.</string>
+    <string name="wn_v139_editor_save_feedback_title">એ જ આલ્બમમાં સેવ અને પુષ્ટિ ટોસ્ટ</string>
+    <string name="wn_v139_editor_save_feedback_desc">સંપાદિત ફોટા હવે મૂળ DCIM અથવા Pictures આલ્બમ ફોલ્ડરમાં ફાઇલ અને ફોલ્ડરના નામ સાથે પુષ્ટિ ટોસ્ટ બતાવીને સાચવવામાં આવે છે.</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_title">પરવાનગી અને વ્યૂઅર બાર સફાઈ</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_desc">મેનિફેસ્ટમાંથી બિનઉપયોગી CHANGE_WIFI_MULTICAST_STATE પરવાનગી અને વ્યૂઅર ટોચના બારમાંથી ડુપ્લિકેટ પિન બટન દૂર કરવામાં આવ્યું.</string>
 </resources>

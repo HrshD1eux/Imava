@@ -1698,4 +1698,18 @@
     <string name="wn_v138_updater_asset_filter_desc">एकापेक्षा जास्त APK असताना GitHub अपडेटर नेहमी github आवृत्ती निवडावी यासाठी युनिट चाचण्यांसह AppUpdateManager सुधारले.</string>
     <string name="wn_v138_fdroid_sync_v138_title">मेटाडेटा स्कीमा व 13 भाषा सिंक</string>
     <string name="wn_v138_fdroid_sync_v138_desc">सर्व 13 भाषांमध्ये F-Droid Binaries, AllowedAPKSigningKeys, AutoUpdateMode आणि v1.1.138 अनुवाद समक्रमित केले.</string>
+    <string name="info_lookup_address_btn">पत्ता शोधा (OpenStreetMap)</string>
+    <string name="info_looking_up_address">पत्ता शोधत आहे…</string>
+    <string name="info_lookup_address_failed_toast">या निर्देशांकांसाठी पत्ता मिळू शकला नाही.</string>
+    <string name="editor_saved_copy_in_toast">प्रत जतन केली: %1$s (%2$s मध्ये)</string>
+    <string name="editor_saved_vault_toast">संपादित प्रत लपवलेल्या व्हॉल्टमध्ये जतन केली</string>
+    <string name="editor_save_failed_toast">संपादित फोटो जतन करण्यात अयशस्वी.</string>
+    <string name="wn_v139_nominatim_tap_title">केवळ टॅपवर पत्ता शोध</string>
+    <string name="wn_v139_nominatim_tap_desc">फोटो माहितीमध्ये OpenStreetMap रिव्हर्स जिओकोडिंग आता आपोआप न चालता केवळ स्पष्ट बटण दाबल्यावरच चालते.</string>
+    <string name="wn_v139_notifications_lazy_title">सुरुवातीला सूचना परवानगीची विचारणा नाही</string>
+    <string name="wn_v139_notifications_lazy_desc">अॅप सुरू होताना सूचना परवानगी मागणे बंद केले आहे; ती फक्त Imava Drop सुरू करतानाच मागितली जाते.</string>
+    <string name="wn_v139_editor_save_feedback_title">मूळ अल्बममध्ये जतन व पुष्टी संदेश</string>
+    <string name="wn_v139_editor_save_feedback_desc">संपादित फोटो आता मूळ DCIM किंवा Pictures अल्बम फोल्डरमध्ये जतन केले जातात आणि फाइल व फोल्डर नावासह पुष्टी टोस्ट दिसतो.</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_title">परवानगी व व्ह्यूअर बार स्वच्छता</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_desc">मॅनिफेस्टमधून न वापरलेली CHANGE_WIFI_MULTICAST_STATE परवानगी आणि व्ह्यूअरमधील डुप्लिकेट पिन बटण काढले.</string>
 </resources>

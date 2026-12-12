@@ -1699,4 +1699,18 @@
     <string name="wn_v138_updater_asset_filter_desc">Se reforzó AppUpdateManager con pruebas unitarias para elegir siempre la variante github cuando haya varios APK adjuntos.</string>
     <string name="wn_v138_fdroid_sync_v138_title">Esquema de metadatos e idiomas</string>
     <string name="wn_v138_fdroid_sync_v138_desc">Se sincronizaron Binaries, AllowedAPKSigningKeys, AutoUpdateMode, notas y traducciones de v1.1.138 en los 13 idiomas.</string>
+    <string name="info_lookup_address_btn">Buscar dirección (OpenStreetMap)</string>
+    <string name="info_looking_up_address">Buscando dirección…</string>
+    <string name="info_lookup_address_failed_toast">No se pudo obtener la dirección para estas coordenadas.</string>
+    <string name="editor_saved_copy_in_toast">Copia guardada: %1$s en %2$s</string>
+    <string name="editor_saved_vault_toast">Copia editada guardada en la Bóveda Oculta</string>
+    <string name="editor_save_failed_toast">Error al guardar la foto editada.</string>
+    <string name="wn_v139_nominatim_tap_title">Búsqueda de dirección solo al tocar</string>
+    <string name="wn_v139_nominatim_tap_desc">La geocodificación inversa con OpenStreetMap en Info de foto ahora solo se ejecuta al pulsar el botón explícitamente.</string>
+    <string name="wn_v139_notifications_lazy_title">Sin avisos de notificación al inicio</string>
+    <string name="wn_v139_notifications_lazy_desc">Se eliminaron las solicitudes de notificación al abrir la app; solo se piden al iniciar Imava Drop.</string>
+    <string name="wn_v139_editor_save_feedback_title">Guardar en el mismo álbum y aviso</string>
+    <string name="wn_v139_editor_save_feedback_desc">Las fotos editadas ahora se guardan en la carpeta original DCIM o Pictures mostrando un aviso con el archivo y la carpeta.</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_title">Limpieza de permisos y visor</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_desc">Se eliminó el permiso sin uso CHANGE_WIFI_MULTICAST_STATE del manifiesto y el botón de fijar duplicado en la barra superior del visor.</string>
 </resources>

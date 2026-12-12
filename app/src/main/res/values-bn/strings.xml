@@ -1698,4 +1698,18 @@
     <string name="wn_v138_updater_asset_filter_desc">একাধিক APK থাকলে GitHub আপডেটার যেন সর্বদা github সংস্করণ বেছে নেয় সেজন্য ইউনিট টেস্টসহ AppUpdateManager শক্তিশালী করা হয়েছে।</string>
     <string name="wn_v138_fdroid_sync_v138_title">মেটাডেটা স্কিমা ও ১৩ ভাষার সমন্বয়</string>
     <string name="wn_v138_fdroid_sync_v138_desc">F-Droid Binaries, AllowedAPKSigningKeys, AutoUpdateMode এবং ১৩টি ভাষায় v1.1.138 অনুবাদ সমন্বয় করা হয়েছে।</string>
+    <string name="info_lookup_address_btn">ঠিকানা খুঁজুন (OpenStreetMap)</string>
+    <string name="info_looking_up_address">ঠিকানা খোঁজা হচ্ছে…</string>
+    <string name="info_lookup_address_failed_toast">এই স্থানাঙ্কগুলোর ঠিকানা পাওয়া যায়নি।</string>
+    <string name="editor_saved_copy_in_toast">কপি সংরক্ষিত: %1$s (%2$s-এ)</string>
+    <string name="editor_saved_vault_toast">সম্পাদিত কপি হিডেন ভল্টে সংরক্ষিত হয়েছে</string>
+    <string name="editor_save_failed_toast">সম্পাদিত ছবি সংরক্ষণ করা যায়নি।</string>
+    <string name="wn_v139_nominatim_tap_title">শুধুমাত্র ট্যাপে ঠিকানা অনুসন্ধান</string>
+    <string name="wn_v139_nominatim_tap_desc">ফটো তথ্যে OpenStreetMap রিভার্স জিওকোডিং এখন স্বয়ংক্রিয়ভাবে নয়, কেবল নির্দিষ্ট বোতামে ট্যাপ করলেই চলবে।</string>
+    <string name="wn_v139_notifications_lazy_title">শুরুতেই বিজ্ঞপ্তির অনুরোধ বন্ধ</string>
+    <string name="wn_v139_notifications_lazy_desc">অ্যাপ খোলার সময় বিজ্ঞপ্তির অনুমতি চাওয়া সরানো হয়েছে; এখন কেবল Imava Drop চালুর সময় চাওয়া হয়।</string>
+    <string name="wn_v139_editor_save_feedback_title">একই অ্যালবামে সংরক্ষণ ও নিশ্চিতকরণ</string>
+    <string name="wn_v139_editor_save_feedback_desc">সম্পাদিত ছবিগুলো এখন মূল DCIM বা Pictures অ্যালবামে সংরক্ষিত হয় এবং ফাইল ও ফোল্ডারের নামসহ টোস্ট দেখায়।</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_title">অনুমতি ও ভিউয়ার বার পরিষ্কার</string>
+    <string name="wn_v139_viewer_and_perm_cleanup_desc">ম্যানিফেস্ট থেকে অব্যবহৃত CHANGE_WIFI_MULTICAST_STATE অনুমতি ও ভিউয়ারের ডুপ্লিকেট পিন বোতাম সরানো হয়েছে।</string>
 </resources>

@@ -125,14 +125,26 @@ class MainViewModel @Inject constructor(
     
     var editingMediaItem by mutableStateOf<MediaItem.Photo?>(null)
 
-    suspend fun saveEditedPhoto(context: Context, originalItem: MediaItem.Photo, editedBitmap: Bitmap) = withContext(Dispatchers.IO) {
+    data class SaveEditedResult(
+        val success: Boolean,
+        val fileName: String? = null,
+        val folderDisplay: String? = null,
+        val savedToVault: Boolean = false
+    )
+
+    suspend fun saveEditedPhoto(
+        context: Context,
+        originalItem: MediaItem.Photo,
+        editedBitmap: Bitmap
+    ): SaveEditedResult = withContext(Dispatchers.IO) {
         try {
             if (originalItem.isHidden) {
                 val ok = repository.saveEditedVaultPhoto(context, originalItem, editedBitmap)
                 if (ok) {
                     refreshAll()
+                    return@withContext SaveEditedResult(success = true, savedToVault = true)
                 }
-                return@withContext
+                return@withContext SaveEditedResult(success = false, savedToVault = true)
             }
 
             val resolver = context.contentResolver
@@ -156,26 +168,66 @@ class MainViewModel @Inject constructor(
             }
 
             val filename = "Edited_${System.currentTimeMillis()}.$ext"
-            val contentValues = android.content.ContentValues().apply {
-                put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, filename)
-                put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mimeType)
-                put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/Edited")
-            }
-            val targetUri = resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
-            if (targetUri != null) {
-                resolver.openOutputStream(targetUri)?.use { output ->
-                    val quality = if (compressFormat == Bitmap.CompressFormat.PNG) 100 else 95
-                    editedBitmap.compress(compressFormat, quality, output)
-                }
+            val preferredRelativePath = com.hrshd1eux.imava.core.util.PhotoEditorUtils
+                .resolveEditedRelativePath(originalItem.path)
 
-                com.hrshd1eux.imava.core.util.PhotoEditorUtils.copyExifAttributes(
-                    context,
-                    originalItem.uri,
-                    targetUri
+            fun insertEditedEntry(relativePath: String): android.net.Uri? {
+                val values = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, filename)
+                    put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mimeType)
+                    put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+                }
+                return resolver.insert(
+                    android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                    values
                 )
             }
+
+            var actualRelativePath = preferredRelativePath
+            var targetUri = try {
+                insertEditedEntry(preferredRelativePath)
+            } catch (_: Exception) {
+                null
+            }
+            if (targetUri == null &&
+                preferredRelativePath != com.hrshd1eux.imava.core.util.PhotoEditorUtils.DEFAULT_EDITED_RELATIVE_PATH
+            ) {
+                actualRelativePath = com.hrshd1eux.imava.core.util.PhotoEditorUtils.DEFAULT_EDITED_RELATIVE_PATH
+                targetUri = try {
+                    insertEditedEntry(actualRelativePath)
+                } catch (_: Exception) {
+                    null
+                }
+            }
+
+            if (targetUri == null) {
+                return@withContext SaveEditedResult(success = false)
+            }
+
+            var wroteBytes = false
+            resolver.openOutputStream(targetUri)?.use { output ->
+                val quality = if (compressFormat == Bitmap.CompressFormat.PNG) 100 else 95
+                wroteBytes = editedBitmap.compress(compressFormat, quality, output)
+            }
+            if (!wroteBytes) {
+                runCatching { resolver.delete(targetUri, null, null) }
+                return@withContext SaveEditedResult(success = false)
+            }
+
+            com.hrshd1eux.imava.core.util.PhotoEditorUtils.copyExifAttributes(
+                context,
+                originalItem.uri,
+                targetUri
+            )
+            refreshAll()
+            SaveEditedResult(
+                success = true,
+                fileName = filename,
+                folderDisplay = actualRelativePath
+            )
         } catch (e: Exception) {
             e.printStackTrace()
+            SaveEditedResult(success = false)
         }
     }
 

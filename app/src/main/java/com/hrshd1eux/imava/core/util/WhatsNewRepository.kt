@@ -30,13 +30,13 @@ object WhatsNewRepository {
 
     val CURRENT_VERSION_NAME: String
         get() = try {
-            sanitizeVersion(com.hrshd1eux.imava.BuildConfig.VERSION_NAME).ifBlank { "1.1.138" }
+            sanitizeVersion(com.hrshd1eux.imava.BuildConfig.VERSION_NAME).ifBlank { "1.1.139" }
         } catch (_: Throwable) {
-            "1.1.138"
+            "1.1.139"
         }
 
     fun getReleases(currentVersion: String = CURRENT_VERSION_NAME): List<VersionRelease> {
-        val v0 = sanitizeVersion(currentVersion).ifBlank { "1.1.138" }
+        val v0 = sanitizeVersion(currentVersion).ifBlank { "1.1.139" }
         val v1 = getPreviousVersion(v0, 1)
         val v2 = getPreviousVersion(v0, 2)
 
@@ -77,7 +77,29 @@ object WhatsNewRepository {
         val clean = sanitizeVersion(version)
         val patch = clean.substringAfterLast(".").toIntOrNull() ?: 0
         return when {
-            patch >= 138 -> listOf(
+            patch >= 139 -> listOf(
+                WhatsNewItem(
+                    titleRes = R.string.wn_v139_nominatim_tap_title,
+                    descRes = R.string.wn_v139_nominatim_tap_desc,
+                    category = WhatsNewCategory.SECURITY
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v139_notifications_lazy_title,
+                    descRes = R.string.wn_v139_notifications_lazy_desc,
+                    category = WhatsNewCategory.SECURITY
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v139_editor_save_feedback_title,
+                    descRes = R.string.wn_v139_editor_save_feedback_desc,
+                    category = WhatsNewCategory.FEATURES
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v139_viewer_and_perm_cleanup_title,
+                    descRes = R.string.wn_v139_viewer_and_perm_cleanup_desc,
+                    category = WhatsNewCategory.FIXES
+                )
+            )
+            patch == 138 -> listOf(
                 WhatsNewItem(
                     titleRes = R.string.wn_v138_repro_builds_title,
                     descRes = R.string.wn_v138_repro_builds_desc,
