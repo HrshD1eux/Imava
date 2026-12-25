@@ -1,0 +1,3 @@
+- Fixed WhatsApp/external app image sharing failures (normalized MIME types, extensions, ClipData, URI grants, main-thread launch, and rollback-safe EXIF scrubbing).
+- Removed confusing 'broken item' delete messages and added clear singular/plural trash, delete, and restore confirmations.
+- Replaced the empty-gallery padlock icon with proper state icons, upgraded UI icons to Material Rounded, and removed cluttered inline emojis.

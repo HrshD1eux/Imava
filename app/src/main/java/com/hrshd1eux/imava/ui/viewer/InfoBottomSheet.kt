@@ -24,25 +24,27 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.CollectionsBookmark
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.PhotoAlbum
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.automirrored.rounded.InsertDriveFile
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -285,7 +287,7 @@ fun MediaInfoContent(
             details?.let { info ->
                 // File Name
                 InfoRow(
-                    icon = Icons.AutoMirrored.Filled.InsertDriveFile,
+                    icon = Icons.AutoMirrored.Rounded.InsertDriveFile,
                     title = stringResource(R.string.info_file_name),
                     subtitle = info.fileName
                 )
@@ -299,7 +301,7 @@ fun MediaInfoContent(
                     java.io.File(item.path).parentFile?.name ?: stringResource(R.string.label_unknown)
                 }
                 InfoRow(
-                    icon = Icons.Default.CollectionsBookmark,
+                    icon = Icons.Rounded.PhotoAlbum,
                     title = stringResource(R.string.album_default_label),
                     subtitle = resolvedAlbumName
                 )
@@ -308,7 +310,7 @@ fun MediaInfoContent(
 
                 // Path
                 InfoRow(
-                    icon = Icons.Default.Folder,
+                    icon = Icons.Rounded.Folder,
                     title = stringResource(R.string.info_path),
                     subtitle = info.filePath
                 )
@@ -322,7 +324,7 @@ fun MediaInfoContent(
                 ) {
                     Box(modifier = Modifier.weight(1f)) {
                         InfoRow(
-                            icon = Icons.Default.Info,
+                            icon = Icons.Rounded.CalendarToday,
                             title = stringResource(R.string.info_date_taken),
                             subtitle = info.dateTaken ?: java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT, currentLocale).format(Date(item.dateTaken))
                         )
@@ -333,7 +335,7 @@ fun MediaInfoContent(
                             modifier = Modifier.size(36.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Edit,
+                                imageVector = Icons.Rounded.Edit,
                                 contentDescription = stringResource(R.string.edit_date_time_title),
                                 tint = MaterialTheme.colorScheme.primary
                             )
@@ -344,7 +346,7 @@ fun MediaInfoContent(
                 if (!info.dateModified.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(12.dp))
                     InfoRow(
-                        icon = Icons.Default.Schedule,
+                        icon = Icons.Rounded.Schedule,
                         title = stringResource(R.string.info_date_modified),
                         subtitle = info.dateModified
                     )
@@ -354,7 +356,7 @@ fun MediaInfoContent(
 
                 // Camera model section
                 InfoRow(
-                    icon = Icons.Default.PhotoCamera,
+                    icon = Icons.Rounded.PhotoCamera,
                     title = stringResource(R.string.info_camera_model),
                     subtitle = info.cameraModel ?: stringResource(R.string.info_no_exif_camera)
                 )
@@ -372,7 +374,7 @@ fun MediaInfoContent(
                 if (shotDetails.isNotBlank()) {
                     Spacer(modifier = Modifier.height(12.dp))
                     InfoRow(
-                        icon = Icons.Default.Tune,
+                        icon = Icons.Rounded.Tune,
                         title = stringResource(R.string.info_shot_details),
                         subtitle = shotDetails
                     )
@@ -391,7 +393,7 @@ fun MediaInfoContent(
                 if (extraExif.isNotBlank()) {
                     Spacer(modifier = Modifier.height(12.dp))
                     InfoRow(
-                        icon = Icons.Default.CameraAlt,
+                        icon = Icons.Rounded.CameraAlt,
                         title = stringResource(R.string.info_hardware_processing),
                         subtitle = extraExif
                     )
@@ -401,7 +403,7 @@ fun MediaInfoContent(
 
                 // File metadata details
                 InfoRow(
-                    icon = Icons.Default.Info,
+                    icon = Icons.Rounded.Info,
                     title = stringResource(R.string.info_properties),
                     subtitle = "${info.resolution}  ·  ${info.fileSize}"
                 )
@@ -458,7 +460,7 @@ fun MediaInfoContent(
                         modifier = Modifier.size(28.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Add,
+                            imageVector = Icons.Rounded.Add,
                             contentDescription = stringResource(R.string.timeline_add_tag),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp)
@@ -494,7 +496,7 @@ fun MediaInfoContent(
                                 label = { Text("#$tag") },
                                 trailingIcon = {
                                     Icon(
-                                        imageVector = Icons.Default.Close,
+                                        imageVector = Icons.Rounded.Close,
                                         contentDescription = stringResource(R.string.info_remove_tag_cd),
                                         modifier = Modifier
                                             .size(14.dp)
@@ -518,7 +520,7 @@ fun MediaInfoContent(
                             if (!info.altitude.isNullOrBlank()) stringResource(R.string.info_alt_prefix_fmt, info.altitude) else ""
                     } else ""
                     InfoRow(
-                        icon = Icons.Default.LocationOn,
+                        icon = Icons.Rounded.LocationOn,
                         title = stringResource(R.string.info_location_title),
                         subtitle = when {
                             !displayedPlaceName.isNullOrBlank() && info.hasGps -> "${displayedPlaceName}\n$gpsLine"
@@ -568,7 +570,7 @@ fun MediaInfoContent(
                                 Text(stringResource(R.string.info_looking_up_address))
                             } else {
                                 Icon(
-                                    imageVector = Icons.Default.Search,
+                                    imageVector = Icons.Rounded.Public,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -597,7 +599,7 @@ fun MediaInfoContent(
                             },
                             modifier = Modifier.weight(1.2f)
                         ) {
-                            Icon(imageVector = Icons.Default.LocationOn, contentDescription = null)
+                            Icon(imageVector = Icons.Rounded.LocationOn, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(stringResource(R.string.info_open_maps))
                         }
@@ -636,7 +638,7 @@ fun MediaInfoContent(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Icon(imageVector = Icons.Default.LocationOn, contentDescription = null)
+                        Icon(imageVector = Icons.Rounded.LocationOn, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(stringResource(R.string.info_add_location_btn))
                     }
@@ -801,7 +803,7 @@ fun MediaInfoContent(
                                         enabled = locationSearchQuery.isNotBlank() || customLocationNameInput.isNotBlank(),
                                         onClick = executeLocationSearch
                                     ) {
-                                        Icon(Icons.Default.Search, contentDescription = stringResource(R.string.info_search_gps_btn))
+                                        Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.info_search_gps_btn))
                                     }
                                 }
                             },
@@ -822,7 +824,7 @@ fun MediaInfoContent(
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.LocationOn,
+                                        imageVector = Icons.Rounded.LocationOn,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(16.dp)

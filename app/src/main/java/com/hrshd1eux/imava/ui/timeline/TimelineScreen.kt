@@ -55,8 +55,8 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.IntOffset
@@ -64,18 +64,25 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.rememberUpdatedState
 import kotlin.math.roundToInt
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.SwapVert
-import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.FilterListOff
+import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.PhotoAlbum
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.automirrored.rounded.Label
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -127,8 +134,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import com.hrshd1eux.imava.ui.vault.VaultAddMediaDialog
@@ -407,7 +414,7 @@ fun TimelineScreen(
                                     modifier = Modifier.padding(24.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.Lock,
+                                        imageVector = Icons.Rounded.Lock,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(52.dp)
@@ -443,7 +450,7 @@ fun TimelineScreen(
                                         },
                                         shape = RoundedCornerShape(12.dp)
                                     ) {
-                                        Icon(Icons.Default.Fingerprint, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Rounded.Fingerprint, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(stringResource(R.string.timeline_unlock_trash_btn))
                                     }
@@ -462,9 +469,15 @@ fun TimelineScreen(
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
                                                 imageVector = when (currentCategory) {
-                                                    "Hidden Vault" -> if (isDecoyVault) Icons.Default.Security else Icons.Default.Lock
-                                                    "Trash" -> Icons.Default.Delete
-                                                    else -> Icons.Default.Lock
+                                                    "Hidden Vault" -> Icons.Rounded.Lock
+                                                    "Trash" -> Icons.Rounded.DeleteOutline
+                                                    "Favorites" -> Icons.Rounded.FavoriteBorder
+                                                    "Videos" -> Icons.Rounded.VideoLibrary
+                                                    else -> when {
+                                                        currentFilter != MediaFilterType.ALL || selectedCustomTag != null -> Icons.Rounded.FilterListOff
+                                                        currentCategory != null || viewModel.currentBucketId != null -> Icons.Rounded.PhotoAlbum
+                                                        else -> Icons.Rounded.PhotoLibrary
+                                                    }
                                                 },
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.primary,
@@ -753,7 +766,7 @@ fun TimelineScreen(
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Add,
+                            imageVector = Icons.Rounded.Add,
                             contentDescription = stringResource(R.string.vault_fab_add_cd)
                         )
                     }
@@ -925,7 +938,7 @@ fun TimelineFilterChips(
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        imageVector = Icons.Default.Tune,
+                        imageVector = Icons.Rounded.Tune,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
@@ -1003,7 +1016,7 @@ fun TimelineFilterChips(
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Icon(
-                                imageVector = if (isAddingTag) Icons.Default.Close else Icons.Default.Add,
+                                imageVector = if (isAddingTag) Icons.Rounded.Close else Icons.Rounded.Add,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -1199,7 +1212,7 @@ fun TimelineFilterChips(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.DragHandle,
+                                        imageVector = Icons.Rounded.DragHandle,
                                         contentDescription = stringResource(R.string.timeline_drag_reorder_cd),
                                         tint = if (isDragging) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                         modifier = Modifier.size(24.dp)
@@ -1222,7 +1235,7 @@ fun TimelineFilterChips(
                                     Spacer(modifier = Modifier.width(8.dp))
                                     if (chip.isCustomTag) {
                                         Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.Label,
+                                            imageVector = Icons.AutoMirrored.Rounded.Label,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(16.dp)
@@ -1246,7 +1259,7 @@ fun TimelineFilterChips(
                                             modifier = Modifier.size(32.dp)
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Default.Edit,
+                                                imageVector = Icons.Rounded.Edit,
                                                 contentDescription = stringResource(R.string.timeline_edit_tag_cd),
                                                 tint = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.size(18.dp)
@@ -1273,9 +1286,9 @@ fun TimelineFilterChips(
                                         modifier = Modifier.size(32.dp)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Default.Delete,
+                                            imageVector = Icons.Rounded.VisibilityOff,
                                             contentDescription = stringResource(R.string.timeline_hide_filter_cd),
-                                            tint = if (workingActive.size > 1) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
+                                            tint = if (workingActive.size > 1) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -1317,7 +1330,7 @@ fun TimelineFilterChips(
                                     },
                                     leadingIcon = {
                                         Icon(
-                                            imageVector = Icons.Default.Add,
+                                            imageVector = Icons.Rounded.Add,
                                             contentDescription = stringResource(R.string.action_restore),
                                             modifier = Modifier.size(14.dp),
                                             tint = MaterialTheme.colorScheme.primary
@@ -1387,7 +1400,7 @@ fun TimelineFilterChips(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Default.Edit,
+                            imageVector = Icons.Rounded.Edit,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp)
@@ -1517,7 +1530,7 @@ fun TimelineFilterChips(
                 leadingIcon = if (chip.isCustomTag) {
                     {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Label,
+                            imageVector = Icons.AutoMirrored.Rounded.Label,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
                             tint = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary
@@ -1539,7 +1552,7 @@ fun TimelineFilterChips(
                             exit = fadeOut(animationSpec = tween(150)) + scaleOut(targetScale = 0.6f)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Close,
+                                imageVector = Icons.Rounded.Close,
                                 contentDescription = stringResource(R.string.timeline_clear_tag_cd),
                                 modifier = Modifier.size(14.dp)
                             )
@@ -1562,7 +1575,7 @@ fun TimelineFilterChips(
                 onClick = { showManageDialog = true },
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Default.Tune,
+                        imageVector = Icons.Rounded.Tune,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                         tint = MaterialTheme.colorScheme.primary
@@ -1600,7 +1613,7 @@ fun TimelineHeader(
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 2.dp)
             ) {
                 Icon(
-                    imageVector = if (isAllSelected) Icons.Default.CheckCircle else Icons.Outlined.CheckCircle,
+                    imageVector = if (isAllSelected) Icons.Rounded.CheckCircle else Icons.Outlined.CheckCircle,
                     contentDescription = if (isAllSelected) stringResource(R.string.timeline_deselect_date_cd) else stringResource(R.string.timeline_select_date_cd),
                     tint = if (isAllSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
@@ -1685,7 +1698,7 @@ fun MediaGridCell(
             )
             
             Icon(
-                imageVector = Icons.Default.CheckCircle,
+                imageVector = Icons.Rounded.CheckCircle,
                 contentDescription = null,
                 tint = if (isSelected) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.5f),
                 modifier = Modifier
@@ -1726,7 +1739,7 @@ fun MediaGridCell(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Default.PlayArrow,
+                    imageVector = Icons.Rounded.PlayArrow,
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(12.dp)

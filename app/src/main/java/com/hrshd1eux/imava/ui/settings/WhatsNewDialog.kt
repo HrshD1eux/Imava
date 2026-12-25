@@ -22,9 +22,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.NewReleases
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -100,7 +100,7 @@ fun WhatsNewDialog(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Default.AutoAwesome,
+                                imageVector = Icons.Rounded.AutoAwesome,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(22.dp)
@@ -127,7 +127,7 @@ fun WhatsNewDialog(
                     }
 
                     IconButton(onClick = onDismissRequest) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_close))
+                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))
                     }
                 }
 
@@ -151,7 +151,7 @@ fun WhatsNewDialog(
                             },
                             label = {
                                 Text(
-                                    text = if (rel.isCurrent) "v${rel.version} ★" else "v${rel.version}",
+                                    text = "v${rel.version}",
                                     maxLines = 1,
                                     softWrap = false,
                                     style = MaterialTheme.typography.labelMedium

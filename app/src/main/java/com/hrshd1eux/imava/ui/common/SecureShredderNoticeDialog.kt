@@ -19,10 +19,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -94,7 +94,7 @@ fun SecureShredderNoticeDialog(
         ),
         icon = {
             Icon(
-                imageVector = Icons.Default.Security,
+                imageVector = Icons.Rounded.Security,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(36.dp)
@@ -134,7 +134,7 @@ fun SecureShredderNoticeDialog(
                         verticalAlignment = Alignment.Top
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Warning,
+                            imageVector = Icons.Rounded.Warning,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(20.dp)
@@ -226,7 +226,7 @@ fun SecureShredderNoticeDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
-                        imageVector = if (showTechnicalDetails) Icons.Default.Info else Icons.Default.Lock,
+                        imageVector = if (showTechnicalDetails) Icons.Rounded.Info else Icons.Rounded.Terminal,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp)
                     )

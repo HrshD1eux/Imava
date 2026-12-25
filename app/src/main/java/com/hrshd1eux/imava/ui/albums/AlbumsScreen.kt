@@ -32,32 +32,33 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.BurstMode
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Screenshot
-import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.automirrored.rounded.Label
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.BurstMode
+import androidx.compose.material.icons.rounded.DateRange
+import androidx.compose.material.icons.rounded.Screenshot
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.CleaningServices
-import androidx.compose.material.icons.filled.CreateNewFolder
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.filled.WifiTethering
-import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.CreateNewFolder
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.PrivacyTip
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.WifiTethering
+import androidx.compose.material.icons.automirrored.rounded.ViewList
 import com.hrshd1eux.imava.ui.common.ScrubAlbumDialog
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -256,7 +257,7 @@ fun AlbumsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Search,
+                        imageVector = Icons.Rounded.Search,
                         contentDescription = stringResource(R.string.action_search),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -418,7 +419,7 @@ fun AlbumsScreen(
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.Default.Sync,
+                                imageVector = Icons.Rounded.Sync,
                                 contentDescription = stringResource(R.string.albums_quick_scan_cd),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(22.dp)
@@ -490,7 +491,7 @@ fun AlbumsScreen(
 
             item {
                 AlbumRowItem(
-                    icon = Icons.Default.Favorite,
+                    icon = Icons.Rounded.Favorite,
                     title = stringResource(R.string.category_favorites),
                     count = favorites.size,
                     isSelected = isWideScreen && activeCategory == "Favorites",
@@ -508,7 +509,7 @@ fun AlbumsScreen(
 
             item {
                 AlbumRowItem(
-                    icon = Icons.Default.PlayCircle,
+                    icon = Icons.Rounded.PlayCircle,
                     title = stringResource(R.string.category_videos),
                     count = videosCount,
                     isSelected = isWideScreen && activeCategory == "Videos",
@@ -529,7 +530,7 @@ fun AlbumsScreen(
                     val unlockVaultTitle = stringResource(R.string.unlock_vault_title)
                     val unlockVaultSubtitle = stringResource(R.string.unlock_vault_desc)
                     AlbumRowItem(
-                        icon = if (isVaultDisabled || !isPinConfigured) Icons.Default.LockOpen else Icons.Default.Lock,
+                        icon = if (isVaultDisabled || !isPinConfigured) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
                         title = stringResource(R.string.category_vault),
                         count = hidden.size,
                         isSelected = isWideScreen && activeCategory == "Hidden Vault",
@@ -582,11 +583,12 @@ fun AlbumsScreen(
                 } else null
 
                 AlbumRowItem(
-                    icon = Icons.Default.Delete,
-                    title = if (isTrashLocked) "${stringResource(R.string.category_trash)} 🔒" else stringResource(R.string.category_trash),
+                    icon = Icons.Rounded.Delete,
+                    title = stringResource(R.string.category_trash),
                     count = if (isTrashLocked) 0 else trashed.size,
                     subtitle = trashSubtitle,
                     actionLabel = if (isTrashLocked) stringResource(R.string.label_locked) else null,
+                    actionIcon = if (isTrashLocked) Icons.Rounded.Lock else null,
                     isSelected = isWideScreen && activeCategory == "Trash",
                     onClick = {
                         if (isTrashLocked) {
@@ -628,7 +630,7 @@ fun AlbumsScreen(
 
             item {
                 AlbumRowItem(
-                    icon = Icons.Default.CleaningServices,
+                    icon = Icons.Rounded.CleaningServices,
                     title = stringResource(R.string.duplicate_finder_title),
                     count = 0,
                     subtitle = stringResource(R.string.duplicate_finder_desc),
@@ -657,7 +659,7 @@ fun AlbumsScreen(
 
             item {
                 AlbumRowItem(
-                    icon = Icons.Default.Videocam,
+                    icon = Icons.Rounded.Videocam,
                     title = stringResource(R.string.smart_album_huge_videos),
                     count = smartAlbumCounts.hugeVideos,
                     isSelected = isWideScreen && activeCategory == "Smart:HugeVideos",
@@ -674,7 +676,7 @@ fun AlbumsScreen(
 
             item {
                 AlbumRowItem(
-                    icon = Icons.Default.BurstMode,
+                    icon = Icons.Rounded.BurstMode,
                     title = stringResource(R.string.smart_album_burst_shots),
                     count = smartAlbumCounts.burstShots,
                     isSelected = isWideScreen && activeCategory == "Smart:BurstShots",
@@ -691,7 +693,7 @@ fun AlbumsScreen(
 
             item {
                 AlbumRowItem(
-                    icon = Icons.Default.DateRange,
+                    icon = Icons.Rounded.DateRange,
                     title = stringResource(R.string.smart_album_this_year),
                     count = smartAlbumCounts.thisYear,
                     isSelected = isWideScreen && activeCategory == "Smart:ThisYear",
@@ -708,7 +710,7 @@ fun AlbumsScreen(
 
             item {
                 AlbumRowItem(
-                    icon = Icons.Default.Screenshot,
+                    icon = Icons.Rounded.Screenshot,
                     title = stringResource(R.string.smart_album_screenshots),
                     count = smartAlbumCounts.screenshots,
                     isSelected = isWideScreen && activeCategory == "Smart:Screenshots",
@@ -725,7 +727,7 @@ fun AlbumsScreen(
 
             item {
                 AlbumRowItem(
-                    icon = Icons.AutoMirrored.Filled.Label,
+                    icon = Icons.AutoMirrored.Rounded.Label,
                     title = stringResource(R.string.smart_album_tagged),
                     count = smartAlbumCounts.tagged,
                     isSelected = isWideScreen && activeCategory == "Smart:Tagged",
@@ -784,7 +786,7 @@ fun AlbumsScreen(
                                 )
                             } else {
                                 Icon(
-                                    imageVector = Icons.Default.Sync,
+                                    imageVector = Icons.Rounded.Sync,
                                     contentDescription = stringResource(R.string.albums_quick_scan_cd),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -794,7 +796,7 @@ fun AlbumsScreen(
                         Box {
                             IconButton(onClick = { showLayoutMenu = true }) {
                                 Icon(
-                                    imageVector = if (numCols == 1) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
+                                    imageVector = if (numCols == 1) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
                                     contentDescription = stringResource(R.string.album_change_layout_cd),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -838,7 +840,7 @@ fun AlbumsScreen(
                         Box {
                             IconButton(onClick = { showSortMenu = true }) {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Sort,
+                                    imageVector = Icons.AutoMirrored.Rounded.Sort,
                                     contentDescription = stringResource(R.string.album_sort_cd),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -848,21 +850,30 @@ fun AlbumsScreen(
                                 onDismissRequest = { showSortMenu = false }
                             ) {
                                 DropdownMenuItem(
-                                    text = { Text((if (albumSortOrder == MainViewModel.AlbumSortOrder.NAME_ASC) "✓ " else "") + stringResource(R.string.sort_name_asc)) },
+                                    text = { Text(stringResource(R.string.sort_name_asc)) },
+                                    leadingIcon = if (albumSortOrder == MainViewModel.AlbumSortOrder.NAME_ASC) {
+                                        { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                                    } else null,
                                     onClick = {
                                         viewModel.setAlbumSortOrder(MainViewModel.AlbumSortOrder.NAME_ASC)
                                         showSortMenu = false
                                     }
                                 )
                                 DropdownMenuItem(
-                                    text = { Text((if (albumSortOrder == MainViewModel.AlbumSortOrder.COUNT_DESC) "✓ " else "") + stringResource(R.string.sort_count_desc)) },
+                                    text = { Text(stringResource(R.string.sort_count_desc)) },
+                                    leadingIcon = if (albumSortOrder == MainViewModel.AlbumSortOrder.COUNT_DESC) {
+                                        { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                                    } else null,
                                     onClick = {
                                         viewModel.setAlbumSortOrder(MainViewModel.AlbumSortOrder.COUNT_DESC)
                                         showSortMenu = false
                                     }
                                 )
                                 DropdownMenuItem(
-                                    text = { Text((if (albumSortOrder == MainViewModel.AlbumSortOrder.RECENT) "✓ " else "") + stringResource(R.string.sort_recent)) },
+                                    text = { Text(stringResource(R.string.sort_recent)) },
+                                    leadingIcon = if (albumSortOrder == MainViewModel.AlbumSortOrder.RECENT) {
+                                        { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                                    } else null,
                                     onClick = {
                                         viewModel.setAlbumSortOrder(MainViewModel.AlbumSortOrder.RECENT)
                                         showSortMenu = false
@@ -892,11 +903,12 @@ fun AlbumsScreen(
                         val coverUri = resolveAlbumCoverUri(bucket)
                         val isBucketSelected = isWideScreen && activeCategory == null && (activeBucketId == bucket.id || (bucket.mergedBucketIds.isNotEmpty() && activeBucketId in bucket.mergedBucketIds))
                         AlbumRowItem(
-                            icon = Icons.Default.Folder,
+                            icon = Icons.Rounded.Folder,
                             coverUri = coverUri,
-                            title = "${bucket.name} 📌",
+                            title = bucket.name,
                             count = liveCount,
                             subtitle = if (bucket.paths.size > 1) stringResource(R.string.folder_locations, bucket.paths.size) else null,
+                            actionIcon = Icons.Rounded.PushPin,
                             isSelected = isBucketSelected,
                             onClick = { openBucket(bucket) },
                             onLongClick = { activeOptionsBucket = bucket }
@@ -954,7 +966,7 @@ fun AlbumsScreen(
                         val coverUri = resolveAlbumCoverUri(bucket)
                         val isBucketSelected = isWideScreen && activeCategory == null && (activeBucketId == bucket.id || (bucket.mergedBucketIds.isNotEmpty() && activeBucketId in bucket.mergedBucketIds))
                         AlbumRowItem(
-                            icon = Icons.Default.Folder,
+                            icon = Icons.Rounded.Folder,
                             coverUri = coverUri,
                             title = bucket.name,
                             count = liveCount,
@@ -1075,7 +1087,7 @@ fun AlbumsScreen(
                                         onClick = { showEmptyTrashConfirm = true },
                                         colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                                     ) {
-                                        Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text(stringResource(R.string.empty_trash))
                                     }
@@ -1095,7 +1107,7 @@ fun AlbumsScreen(
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Icon(
-                                    imageVector = Icons.Default.Folder,
+                                    imageVector = Icons.Rounded.Folder,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
                                     modifier = Modifier.size(64.dp)
@@ -1149,7 +1161,7 @@ fun AlbumsScreen(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.Default.Folder,
+                                    imageVector = Icons.Rounded.Folder,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(24.dp)
@@ -1197,7 +1209,7 @@ fun AlbumsScreen(
                                         .padding(horizontal = 12.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.Default.PushPin, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                    Icon(Icons.Rounded.PushPin, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(if (isPinned) stringResource(R.string.album_unpin) else stringResource(R.string.album_pin_top), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
@@ -1219,7 +1231,7 @@ fun AlbumsScreen(
                                         .padding(horizontal = 12.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.Default.VisibilityOff, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                    Icon(Icons.Rounded.VisibilityOff, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(stringResource(R.string.album_exclude), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
@@ -1241,7 +1253,7 @@ fun AlbumsScreen(
                                             .padding(horizontal = 12.dp, vertical = 10.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(Icons.Default.Share, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                        Icon(Icons.Rounded.Share, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                         Spacer(modifier = Modifier.width(12.dp))
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(stringResource(R.string.album_share), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
@@ -1300,7 +1312,7 @@ fun AlbumsScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
-                                        imageVector = if (isAlbumLockedConfigured) Icons.Default.LockOpen else Icons.Default.Fingerprint,
+                                        imageVector = if (isAlbumLockedConfigured) Icons.Rounded.LockOpen else Icons.Rounded.Fingerprint,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(20.dp)
@@ -1326,7 +1338,7 @@ fun AlbumsScreen(
                                         .padding(horizontal = 12.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.Default.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                    Icon(Icons.Rounded.PrivacyTip, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(stringResource(R.string.album_scrub_meta), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
@@ -1353,7 +1365,7 @@ fun AlbumsScreen(
                                         .padding(horizontal = 12.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.Default.Sync, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                    Icon(Icons.Rounded.Sync, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(stringResource(R.string.album_auto_scrub), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
@@ -1375,7 +1387,7 @@ fun AlbumsScreen(
                                         .padding(horizontal = 12.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.Default.WifiTethering, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                    Icon(Icons.Rounded.WifiTethering, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(stringResource(R.string.album_wifi_drop), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
@@ -1402,7 +1414,7 @@ fun AlbumsScreen(
                                         .padding(horizontal = 12.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                                    Icon(Icons.Rounded.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(stringResource(R.string.delete_album), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error)
@@ -1421,7 +1433,7 @@ fun AlbumsScreen(
             if (showEmptyTrashConfirm) {
                 AlertDialog(
                     onDismissRequest = { showEmptyTrashConfirm = false },
-                    icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                    icon = { Icon(Icons.Rounded.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                     title = { Text(stringResource(R.string.album_empty_trash_title)) },
                     text = { Text(stringResource(R.string.album_empty_trash_desc)) },
                     confirmButton = {
@@ -1444,7 +1456,7 @@ fun AlbumsScreen(
             if (showDeleteAlbumConfirm) {
                 AlertDialog(
                     onDismissRequest = { showDeleteAlbumConfirm = false },
-                    icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                    icon = { Icon(Icons.Rounded.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                     title = { Text(stringResource(R.string.album_delete_confirm_title, bucket.name)) },
                     text = {
                         Column {
@@ -1568,7 +1580,7 @@ fun AlbumsScreen(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
         ) {
-            Icon(imageVector = Icons.Default.CreateNewFolder, contentDescription = stringResource(R.string.album_create_cd))
+            Icon(imageVector = Icons.Rounded.CreateNewFolder, contentDescription = stringResource(R.string.album_create_cd))
         }
 
         if (showCreateAlbumDialog) {
@@ -1687,7 +1699,7 @@ fun AlbumGridCard(
                     )
                 } else {
                     Icon(
-                        imageVector = Icons.Default.Folder,
+                        imageVector = Icons.Rounded.Folder,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(36.dp)
@@ -1704,7 +1716,12 @@ fun AlbumGridCard(
                             .size(22.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text("📌", style = MaterialTheme.typography.labelSmall)
+                            Icon(
+                                imageVector = Icons.Rounded.PushPin,
+                                contentDescription = stringResource(R.string.album_pinned_section),
+                                modifier = Modifier.size(12.dp),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
                         }
                     }
                 }
@@ -1720,7 +1737,7 @@ fun AlbumGridCard(
                             .size(22.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Lock, contentDescription = stringResource(R.string.label_locked), modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
+                            Icon(Icons.Rounded.Lock, contentDescription = stringResource(R.string.label_locked), modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
                         }
                     }
                 }
@@ -1781,6 +1798,7 @@ fun AlbumRowItem(
     count: Int,
     subtitle: String? = null,
     actionLabel: String? = null,
+    actionIcon: ImageVector? = null,
     isSelected: Boolean = false,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null
@@ -1857,18 +1875,40 @@ fun AlbumRowItem(
             }
         }
         if (actionLabel != null) {
-            Text(
-                text = actionLabel,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Medium
-            )
-        } else if (count > 0 || subtitle == null) {
-            Text(
-                text = if (subtitle != null && count == 0) stringResource(R.string.album_scan_label) else count.toString(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (actionIcon != null) {
+                    Icon(
+                        imageVector = actionIcon,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Text(
+                    text = actionLabel,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (actionIcon != null) {
+                    Icon(
+                        imageVector = actionIcon,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+                if (count > 0 || subtitle == null) {
+                    Text(
+                        text = if (subtitle != null && count == 0) stringResource(R.string.album_scan_label) else count.toString(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
     }
 }

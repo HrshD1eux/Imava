@@ -11,9 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCut
-import androidx.compose.material.icons.filled.Gif
-import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.rounded.ContentCut
+import androidx.compose.material.icons.rounded.Gif
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -78,7 +78,7 @@ fun VideoTrimDialog(
         onDismissRequest = { if (!isProcessing) onDismiss() },
         icon = {
             Icon(
-                imageVector = Icons.Default.ContentCut,
+                imageVector = Icons.Rounded.ContentCut,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(28.dp)
@@ -119,13 +119,13 @@ fun VideoTrimDialog(
                         selected = !exportAsGif,
                         onClick = { exportAsGif = false },
                         label = { Text(stringResource(R.string.trim_mode_mp4)) },
-                        leadingIcon = { Icon(Icons.Default.Movie, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                        leadingIcon = { Icon(Icons.Rounded.Movie, contentDescription = null, modifier = Modifier.size(16.dp)) }
                     )
                     FilterChip(
                         selected = exportAsGif,
                         onClick = { exportAsGif = true },
                         label = { Text(stringResource(R.string.trim_mode_gif)) },
-                        leadingIcon = { Icon(Icons.Default.Gif, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                        leadingIcon = { Icon(Icons.Rounded.Gif, contentDescription = null, modifier = Modifier.size(16.dp)) }
                     )
                 }
 

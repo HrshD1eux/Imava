@@ -23,14 +23,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.InsertDriveFile
+import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -130,7 +130,7 @@ fun ImavaDropHistoryDialog(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Default.History,
+                                imageVector = Icons.Rounded.History,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.size(20.dp)
@@ -155,14 +155,14 @@ fun ImavaDropHistoryDialog(
                         if (historyList.isNotEmpty()) {
                             IconButton(onClick = { showClearConfirmDialog = true }) {
                                 Icon(
-                                    imageVector = Icons.Default.DeleteSweep,
+                                    imageVector = Icons.Rounded.DeleteSweep,
                                     contentDescription = stringResource(R.string.drop_history_clear),
                                     tint = MaterialTheme.colorScheme.error
                                 )
                             }
                         }
                         IconButton(onClick = onDismissRequest) {
-                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_close))
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))
                         }
                     }
                 }
@@ -187,7 +187,7 @@ fun ImavaDropHistoryDialog(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.ArrowUpward,
+                                    imageVector = Icons.Rounded.ArrowUpward,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(16.dp)
@@ -219,7 +219,7 @@ fun ImavaDropHistoryDialog(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.ArrowDownward,
+                                    imageVector = Icons.Rounded.ArrowDownward,
                                     contentDescription = null,
                                     tint = Color(0xFF10B981),
                                     modifier = Modifier.size(16.dp)
@@ -278,7 +278,7 @@ fun ImavaDropHistoryDialog(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(
-                                imageVector = Icons.Default.History,
+                                imageVector = Icons.Rounded.History,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                                 modifier = Modifier.size(54.dp)
@@ -339,7 +339,7 @@ fun ImavaDropHistoryDialog(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
-                                            imageVector = if (isReceived) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
+                                            imageVector = if (isReceived) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward,
                                             contentDescription = null,
                                             tint = if (isReceived) Color(0xFF10B981) else MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(18.dp)
@@ -387,7 +387,7 @@ fun ImavaDropHistoryDialog(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         if (isReceived && item.mediaUri != null) {
                                             Icon(
-                                                imageVector = Icons.Default.OpenInNew,
+                                                imageVector = Icons.Rounded.OpenInNew,
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.size(18.dp)
@@ -403,7 +403,7 @@ fun ImavaDropHistoryDialog(
                                             modifier = Modifier.size(28.dp)
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Default.Delete,
+                                                imageVector = Icons.Rounded.Delete,
                                                 contentDescription = stringResource(R.string.action_delete),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                                                 modifier = Modifier.size(16.dp)
@@ -440,7 +440,7 @@ fun ImavaDropHistoryDialog(
     if (showClearConfirmDialog) {
         AlertDialog(
             onDismissRequest = { showClearConfirmDialog = false },
-            icon = { Icon(Icons.Default.DeleteSweep, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            icon = { Icon(Icons.Rounded.DeleteSweep, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
             title = { Text(stringResource(R.string.drop_history_clear)) },
             text = { Text(stringResource(R.string.drop_history_clear_confirm)) },
             confirmButton = {

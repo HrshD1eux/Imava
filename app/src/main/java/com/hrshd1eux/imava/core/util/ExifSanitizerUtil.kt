@@ -268,23 +268,58 @@ object ExifSanitizerUtil {
         }
     }
 
+    private val EXIF_WRITABLE_MIMES = setOf("image/jpeg", "image/png", "image/webp")
+
+    fun isExifWritableMime(mimeType: String?): Boolean {
+        val normalized = mimeType?.trim()?.lowercase()?.let {
+            if (it == "image/jpg") "image/jpeg" else it
+        } ?: return false
+        return normalized in EXIF_WRITABLE_MIMES
+    }
+
     private fun stripAllMetadata(file: File) {
         stripMetadata(file)
+    }
+
+    private inline fun runWithBackup(file: File, block: () -> Unit): Boolean {
+        if (!file.exists() || !file.canWrite() || file.length() == 0L) return false
+        val backup = File(file.parentFile, "${file.name}.imava_bak")
+        return try {
+            file.copyTo(backup, overwrite = true)
+            block()
+            if (!file.exists() || file.length() == 0L) {
+                backup.copyTo(file, overwrite = true)
+                false
+            } else {
+                true
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            try {
+                if (backup.exists() && backup.length() > 0L) {
+                    backup.copyTo(file, overwrite = true)
+                }
+            } catch (_: Exception) {}
+            false
+        } finally {
+            try {
+                if (backup.exists()) backup.delete()
+            } catch (_: Exception) {}
+        }
     }
 
     /**
      * In-place metadata stripping for a given image file.
      * Strips all GPS, timestamps, device serials, maker notes, and XMP payloads.
+     * Rolls back from a backup copy if `ExifInterface.saveAttributes()` fails or truncates the file.
      */
-    fun stripMetadata(file: File) {
-        try {
+    fun stripMetadata(file: File): Boolean {
+        return runWithBackup(file) {
             val exif = ExifInterface(file.absolutePath)
             for (tag in SENSITIVE_TAGS) {
                 exif.setAttribute(tag, null)
             }
             exif.saveAttributes()
-        } catch (e: Exception) {
-            e.printStackTrace()
         }
     }
 
@@ -295,8 +330,7 @@ object ExifSanitizerUtil {
      * Retains general city/regional neighborhood for mapping while preventing physical tracking.
      */
     fun fuzzLocation(file: File, radiusKm: Double = 2.0): Boolean {
-        return try {
-            if (!file.exists() || !file.canWrite()) return false
+        return runWithBackup(file) {
             val exif = ExifInterface(file.absolutePath)
             val latLong = exif.latLong
 
@@ -362,10 +396,6 @@ object ExifSanitizerUtil {
             }
 
             exif.saveAttributes()
-            true
-        } catch (e: Exception) {
-            e.printStackTrace()
-            false
         }
     }
 }

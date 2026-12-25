@@ -20,17 +20,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.Warning
 import com.hrshd1eux.imava.core.util.HapticUtil
 import com.hrshd1eux.imava.core.util.VaultBackupManager
 import com.hrshd1eux.imava.data.database.GalleryDatabase
@@ -155,7 +155,7 @@ fun VaultSecurityDialog(
                         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
                     ) {
                         Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                            Icon(Icons.Rounded.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
                                 text = stringResource(R.string.vault_dlg_root_warning),
@@ -233,7 +233,7 @@ fun VaultSecurityDialog(
                         .padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(imageVector = Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(imageVector = Icons.Rounded.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -257,7 +257,7 @@ fun VaultSecurityDialog(
                         .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(imageVector = Icons.Default.Fingerprint, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(imageVector = Icons.Rounded.Fingerprint, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(text = stringResource(R.string.vault_dlg_biometric_title), style = MaterialTheme.typography.titleMedium)
@@ -305,7 +305,7 @@ fun VaultSecurityDialog(
                         .padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(imageVector = Icons.Default.AccessTime, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(imageVector = Icons.Rounded.AccessTime, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(text = stringResource(R.string.vault_dlg_autolock_title), style = MaterialTheme.typography.titleMedium)
@@ -380,7 +380,7 @@ fun VaultSecurityDialog(
                         .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(imageVector = Icons.Default.VisibilityOff, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(imageVector = Icons.Rounded.VisibilityOff, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(text = stringResource(R.string.vault_stealth_mode_title), style = MaterialTheme.typography.titleMedium)
@@ -428,7 +428,7 @@ fun VaultSecurityDialog(
                                 },
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                             ) {
-                                Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(stringResource(R.string.action_save))
                             }
@@ -447,7 +447,7 @@ fun VaultSecurityDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Security,
+                        imageVector = Icons.Rounded.Security,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -479,7 +479,7 @@ fun VaultSecurityDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Default.CloudUpload,
+                        imageVector = Icons.Rounded.CloudUpload,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -510,7 +510,7 @@ fun VaultSecurityDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Default.CloudDownload,
+                        imageVector = Icons.Rounded.CloudDownload,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -539,7 +539,7 @@ fun VaultSecurityDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Default.LockOpen,
+                        imageVector = Icons.Rounded.LockOpen,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -568,7 +568,7 @@ fun VaultSecurityDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Default.DeleteForever,
+                        imageVector = Icons.Rounded.DeleteForever,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error
                     )
@@ -603,7 +603,7 @@ fun VaultSecurityDialog(
 
         AlertDialog(
             onDismissRequest = { showDecoyPinDialog = false },
-            icon = { Icon(Icons.Default.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+            icon = { Icon(Icons.Rounded.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
             title = { Text(stringResource(R.string.vault_decoy_modal_title)) },
             text = {
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -699,7 +699,7 @@ fun VaultSecurityDialog(
     if (showDisableConfirmDialog) {
         AlertDialog(
             onDismissRequest = { showDisableConfirmDialog = false },
-            icon = { Icon(Icons.Default.LockOpen, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+            icon = { Icon(Icons.Rounded.LockOpen, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
             title = { Text(stringResource(R.string.vault_disable_confirm_title)) },
             text = {
                 Text(stringResource(R.string.vault_disable_confirm_desc))
@@ -737,7 +737,7 @@ fun VaultSecurityDialog(
     if (showDeleteConfirmDialog) {
         AlertDialog(
             onDismissRequest = { if (!isProcessingDelete) showDeleteConfirmDialog = false },
-            icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            icon = { Icon(Icons.Rounded.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
             title = { Text(stringResource(R.string.vault_dlg_delete_vault_title)) },
             text = {
                 if (isProcessingDelete) {

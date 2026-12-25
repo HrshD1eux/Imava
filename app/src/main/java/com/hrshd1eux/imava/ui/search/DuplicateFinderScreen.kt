@@ -25,13 +25,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CleaningServices
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Compare
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Compare
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -132,7 +132,7 @@ fun DuplicateFinderScreen(
                 title = { Text(stringResource(R.string.duplicate_finder_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                        Icon(imageVector = Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 }
             )
@@ -150,7 +150,7 @@ fun DuplicateFinderScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Icon(imageVector = Icons.Default.Delete, contentDescription = null)
+                        Icon(imageVector = Icons.Rounded.Delete, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(stringResource(R.string.duplicate_delete_button, selectedToDelete.size))
                     }
@@ -190,7 +190,7 @@ fun DuplicateFinderScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(
-                        imageVector = Icons.Default.CleaningServices,
+                        imageVector = Icons.Rounded.CleaningServices,
                         contentDescription = null,
                         modifier = Modifier.size(64.dp),
                         tint = MaterialTheme.colorScheme.primary
@@ -253,7 +253,7 @@ fun DuplicateFinderScreen(
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                         shape = RoundedCornerShape(12.dp)
                                     ) {
-                                        Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(14.dp))
+                                        Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(14.dp))
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(stringResource(R.string.duplicate_not_same), style = MaterialTheme.typography.labelMedium)
                                     }
@@ -264,7 +264,7 @@ fun DuplicateFinderScreen(
                                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                             shape = RoundedCornerShape(12.dp)
                                         ) {
-                                            Icon(Icons.Default.Compare, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Icon(Icons.Rounded.Compare, contentDescription = null, modifier = Modifier.size(16.dp))
                                             Spacer(modifier = Modifier.width(4.dp))
                                             Text(stringResource(R.string.duplicate_compare_loupe), style = MaterialTheme.typography.labelMedium)
                                         }
@@ -315,7 +315,7 @@ fun DuplicateFinderScreen(
                                         }
 
                                         Icon(
-                                            imageVector = Icons.Default.CheckCircle,
+                                            imageVector = Icons.Rounded.CheckCircle,
                                             contentDescription = null,
                                             tint = if (isSelected) MaterialTheme.colorScheme.error else Color.White.copy(alpha = 0.6f),
                                             modifier = Modifier
@@ -333,7 +333,7 @@ fun DuplicateFinderScreen(
                                                 .background(Color.Black.copy(alpha = 0.65f), CircleShape)
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Default.Visibility,
+                                                imageVector = Icons.Rounded.Visibility,
                                                 contentDescription = stringResource(R.string.dup_preview_cd),
                                                 tint = Color.White,
                                                 modifier = Modifier.size(16.dp)
@@ -351,10 +351,13 @@ fun DuplicateFinderScreen(
         if (showDeleteConfirmDialog) {
             AlertDialog(
                 onDismissRequest = { showDeleteConfirmDialog = false },
-                icon = { Icon(imageVector = Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                icon = { Icon(imageVector = Icons.Rounded.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                 title = { Text(stringResource(R.string.duplicate_confirm_title)) },
                 text = {
-                    Text(stringResource(R.string.duplicate_confirm_desc, selectedToDelete.size))
+                    Text(
+                        if (selectedToDelete.size == 1) stringResource(R.string.duplicate_confirm_one)
+                        else stringResource(R.string.duplicate_confirm_desc, selectedToDelete.size)
+                    )
                 },
                 confirmButton = {
                     Button(
@@ -434,7 +437,7 @@ fun DuplicateFinderScreen(
                                 .clip(CircleShape)
                                 .background(Color.Black.copy(alpha = 0.5f))
                         ) {
-                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_close), tint = Color.White)
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close), tint = Color.White)
                         }
 
                         Column(horizontalAlignment = Alignment.End) {
@@ -484,7 +487,7 @@ fun DuplicateFinderScreen(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Icon(
-                                    if (isMarkedForDelete) Icons.Default.CheckCircle else Icons.Default.Delete,
+                                    if (isMarkedForDelete) Icons.Rounded.CheckCircle else Icons.Rounded.Delete,
                                     contentDescription = null
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))

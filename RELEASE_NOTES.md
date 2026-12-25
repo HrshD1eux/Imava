@@ -1,3 +1,12 @@
+## 🚀 What's New in Imava v1.1.140
+
+* **Reliable WhatsApp & App Media Sharing (`SharingUtils`, `ExifSanitizerUtil`)**: Normalized image/video MIME types (`image/jpg` -> `image/jpeg`, magic-byte header detection), sanitized `FileProvider` filenames/lowercase extensions (including `#` and spaces), preferred `content://` MediaStore URIs for unmodified zero-copy shares, added `ClipData` and `FLAG_GRANT_READ_URI_PERMISSION` to chooser intents, launched chooser intents on the main thread, and protected EXIF stripping with backup rollback (`isExifWritableMime` + `.imava_bak`).
+* **Clear Singular/Plural Delete, Trash & Restore Messages (`MainViewModel`, `SelectionDialogs`)**: Removed misleading `"broken item(s)"` phrasing across all 13 locales, added Scoped Storage `openAssetFileDescriptor` checks in `isItemMissingFromStorage()`, and unified localized `"1 item"` / `"N items"` confirmation and toast feedback across all trash, permanent delete, empty trash, and restore flows.
+* **Empty-State Icon Fixes & Rounded Material 3 Overhaul**: Fixed the empty gallery (`"No pictures here"`) padlock fallback in `TimelineScreen` with state-accurate icons (`PhotoLibrary`, `PhotoAlbum`, `FavoriteBorder`, `VideoLibrary`, `FilterListOff`, `DeleteOutline`, uniform `Lock`), upgraded 43 UI screens/dialogs to `Icons.Rounded` / `Icons.AutoMirrored.Rounded` (plus `Icons.Outlined` unselected nav states), and corrected mismatched icons (`PhotoAlbum`, `Diamond`, `CalendarToday`, `Public`, `Terminal`, `CleaningServices`, `ManageSearch`, `Slideshow`, `VerticalSplit`/`HorizontalSplit`, `VisibilityOff`, `PrivacyTip`).
+* **Clean Material Typography & Expanded Unit Tests**: Removed redundant trailing emojis across 100 UI strings per locale (replacing `"📌"`/`"🔒"`/`"✓ "`/`"➔ "` with crisp vector icons) and expanded unit test coverage (`166` JVM tests across `36` suites for both `github` and `fdroid` flavors).
+
+---
+
 ## 🚀 What's New in Imava v1.1.139
 
 * **Opt-In Address Lookup in Info Sheet**: Removed automatic OpenStreetMap Nominatim reverse-geocoding when opening photo Info on devices without a system `Geocoder`; coordinates stay strictly on-device unless you tap **Look up address (OpenStreetMap)**.

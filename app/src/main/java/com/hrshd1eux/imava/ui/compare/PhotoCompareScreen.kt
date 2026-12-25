@@ -20,11 +20,11 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.HorizontalSplit
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.VerticalSplit
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -205,7 +205,7 @@ fun PhotoCompareScreen(
                 modifier = Modifier.background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(50))
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = stringResource(R.string.action_back),
                     tint = Color.White
                 )
@@ -230,7 +230,7 @@ fun PhotoCompareScreen(
                     modifier = Modifier.background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(50))
                 ) {
                     Icon(
-                        imageVector = if (layoutMode == CompareLayoutMode.VERTICAL) Icons.Default.SwapHoriz else Icons.Default.SwapVert,
+                        imageVector = if (layoutMode == CompareLayoutMode.VERTICAL) Icons.Rounded.VerticalSplit else Icons.Rounded.HorizontalSplit,
                         contentDescription = stringResource(R.string.compare_toggle_split_cd),
                         tint = Color.White
                     )
@@ -243,7 +243,7 @@ fun PhotoCompareScreen(
                     modifier = Modifier.background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(50))
                 ) {
                     Icon(
-                        imageVector = if (isSynchronized) Icons.Default.Lock else Icons.Default.LockOpen,
+                        imageVector = if (isSynchronized) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
                         contentDescription = stringResource(R.string.compare_toggle_sync_cd),
                         tint = if (isSynchronized) MaterialTheme.colorScheme.primary else Color.White
                     )

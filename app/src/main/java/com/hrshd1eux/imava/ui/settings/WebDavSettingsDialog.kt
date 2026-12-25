@@ -17,16 +17,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.CloudSync
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.Dns
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.CloudSync
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.Error
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -103,7 +103,7 @@ fun WebDavSettingsDialog(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        imageVector = Icons.Default.Dns,
+                        imageVector = Icons.Rounded.Dns,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
@@ -116,7 +116,7 @@ fun WebDavSettingsDialog(
                     )
                 }
                 IconButton(onClick = onDismiss, enabled = !isSyncing, modifier = Modifier.size(28.dp)) {
-                    Icon(imageVector = Icons.Default.Close, contentDescription = stringResource(R.string.action_close))
+                    Icon(imageVector = Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))
                 }
             }
         },
@@ -180,7 +180,7 @@ fun WebDavSettingsDialog(
                     trailingIcon = {
                         IconButton(onClick = { passwordVisible = !passwordVisible }) {
                             Icon(
-                                imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                imageVector = if (passwordVisible) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
                                 contentDescription = if (passwordVisible) stringResource(R.string.action_hide_password) else stringResource(R.string.action_show_password)
                             )
                         }
@@ -232,7 +232,7 @@ fun WebDavSettingsDialog(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(stringResource(R.string.webdav_testing))
                         } else {
-                            Icon(imageVector = Icons.Default.CloudSync, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(imageVector = Icons.Rounded.CloudSync, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(stringResource(R.string.webdav_test_conn))
                         }
@@ -257,7 +257,7 @@ fun WebDavSettingsDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = if (isTestSuccessful == true) Icons.Default.CheckCircle else Icons.Default.Error,
+                                imageVector = if (isTestSuccessful == true) Icons.Rounded.CheckCircle else Icons.Rounded.Error,
                                 contentDescription = null,
                                 tint = if (isTestSuccessful == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                                 modifier = Modifier.size(20.dp)
@@ -414,7 +414,7 @@ fun WebDavSettingsDialog(
                             enabled = config.isConfigured,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(imageVector = Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(imageVector = Icons.Rounded.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(stringResource(R.string.webdav_back_up_now))
                         }
@@ -426,7 +426,7 @@ fun WebDavSettingsDialog(
                                     com.hrshd1eux.imava.core.util.HapticUtil.performSelection(context)
                                 }
                             ) {
-                                Icon(imageVector = Icons.Default.Refresh, contentDescription = stringResource(R.string.action_reset), modifier = Modifier.size(16.dp))
+                                Icon(imageVector = Icons.Rounded.Refresh, contentDescription = stringResource(R.string.action_reset), modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(stringResource(R.string.webdav_reset_history), style = MaterialTheme.typography.labelSmall)
                             }

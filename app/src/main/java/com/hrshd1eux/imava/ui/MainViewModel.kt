@@ -937,6 +937,37 @@ class MainViewModel @Inject constructor(
         } catch (_: Exception) {}
     }
 
+    private fun showCountToast(
+        context: Context?,
+        count: Int,
+        singularRes: Int,
+        pluralFmtRes: Int
+    ) {
+        if (context == null || count <= 0) return
+        val message = if (count == 1) {
+            localizedString(context, singularRes)
+        } else {
+            localizedString(context, pluralFmtRes, count)
+        }
+        safeToast(context, message)
+    }
+
+    private fun isItemMissingFromStorage(context: Context, item: MediaItem): Boolean {
+        val srcFile = java.io.File(item.path)
+        if (srcFile.exists()) {
+            return srcFile.isFile && srcFile.length() == 0L
+        }
+        if (item.uri.scheme == android.content.ContentResolver.SCHEME_CONTENT && item.id > 0) {
+            val readable = runCatching {
+                context.contentResolver.openAssetFileDescriptor(getMediaProviderUri(item), "r")?.use { afd ->
+                    afd.length != 0L
+                } == true
+            }.getOrDefault(false)
+            if (readable) return false
+        }
+        return true
+    }
+
     private val _lastDeletedMediaId = MutableStateFlow<Long?>(null)
     val lastDeletedMediaId: StateFlow<Long?> = _lastDeletedMediaId.asStateFlow()
 
@@ -2547,6 +2578,11 @@ class MainViewModel @Inject constructor(
                             repository.evictSecondaryDiskItem(item.id, item.path)
                             repository.invalidateThirdPartyCache()
                             advanceActiveMediaItem(item, targetNextItem)
+                            if (!item.isTrashed) {
+                                showCountToast(context, 1, R.string.toast_moved_to_trash_one, R.string.toast_moved_to_trash_many_fmt)
+                            } else {
+                                showCountToast(context, 1, R.string.toast_restored_items_one, R.string.toast_restored_items_many_fmt)
+                            }
                             return@launch
                         } catch (_: Exception) {}
                     }
@@ -2622,6 +2658,11 @@ class MainViewModel @Inject constructor(
                 pendingActionItem = null
                 pendingNextItem = null
                 refreshAll()
+                if (!item.isTrashed) {
+                    showCountToast(context, 1, R.string.toast_moved_to_trash_one, R.string.toast_moved_to_trash_many_fmt)
+                } else {
+                    showCountToast(context, 1, R.string.toast_restored_items_one, R.string.toast_restored_items_many_fmt)
+                }
             } catch (e: Exception) {
                 val recoverable = e as? android.app.RecoverableSecurityException
                     ?: e.cause as? android.app.RecoverableSecurityException
@@ -2709,6 +2750,7 @@ class MainViewModel @Inject constructor(
                         repository.evictSecondaryDiskItem(item.id, item.path)
                     }
                     refreshAll()
+                    showCountToast(context, trashedItems.size, R.string.toast_deleted_items_one, R.string.toast_deleted_items_many_fmt)
                 } catch (e: Exception) {
                     val recoverable = e as? android.app.RecoverableSecurityException
                         ?: e.cause as? android.app.RecoverableSecurityException
@@ -2975,6 +3017,7 @@ class MainViewModel @Inject constructor(
                 pendingActionItem = null
                 pendingNextItem = null
                 refreshAll()
+                showCountToast(context, 1, R.string.toast_deleted_items_one, R.string.toast_deleted_items_many_fmt)
             } catch (e: Exception) {
                 val recoverable = e as? android.app.RecoverableSecurityException
                     ?: e.cause as? android.app.RecoverableSecurityException
@@ -3028,8 +3071,7 @@ class MainViewModel @Inject constructor(
             }
 
             val (brokenOrphanItems, validItems) = resolvedItems.partition { item ->
-                val srcFile = java.io.File(item.path)
-                !srcFile.exists() || (srcFile.isFile && srcFile.length() == 0L)
+                isItemMissingFromStorage(context, item)
             }
 
             if (brokenOrphanItems.isNotEmpty()) {
@@ -3050,7 +3092,7 @@ class MainViewModel @Inject constructor(
 
             if (validItems.isEmpty()) {
                 refreshAll()
-                safeToast(context, localizedString(context, R.string.vm_moved_broken_trash_fmt, brokenOrphanItems.size))
+                showCountToast(context, brokenOrphanItems.size, R.string.toast_moved_to_trash_one, R.string.toast_moved_to_trash_many_fmt)
                 return@launch
             }
 
@@ -3070,7 +3112,12 @@ class MainViewModel @Inject constructor(
                             selectionState.clear()
                             repository.invalidateThirdPartyCache()
                             refreshAll()
-                            safeToast(context, localizedString(context, R.string.vm_moved_broken_trash_fmt, validItems.size))
+                            showCountToast(
+                                context,
+                                brokenOrphanItems.size + validItems.size,
+                                R.string.toast_moved_to_trash_one,
+                                R.string.toast_moved_to_trash_many_fmt
+                            )
                             return@launch
                         } catch (_: Exception) {}
                     }
@@ -3137,6 +3184,12 @@ class MainViewModel @Inject constructor(
                     repository.evictSecondaryDiskItem(item.id, item.path)
                 }
                 refreshAll()
+                showCountToast(
+                    context,
+                    brokenOrphanItems.size + validItems.size,
+                    R.string.toast_moved_to_trash_one,
+                    R.string.toast_moved_to_trash_many_fmt
+                )
             } catch (e: Exception) {
                 val recoverable = e as? android.app.RecoverableSecurityException
                     ?: e.cause as? android.app.RecoverableSecurityException
@@ -3166,8 +3219,7 @@ class MainViewModel @Inject constructor(
         if (items.isEmpty()) return
         viewModelScope.launch {
             val (brokenOrphanItems, validItems) = items.partition { item ->
-                val srcFile = java.io.File(item.path)
-                !srcFile.exists() || (srcFile.isFile && srcFile.length() == 0L)
+                isItemMissingFromStorage(context, item)
             }
             try {
                 if (brokenOrphanItems.isNotEmpty()) {
@@ -3189,6 +3241,12 @@ class MainViewModel @Inject constructor(
 
                 if (validItems.isEmpty()) {
                     refreshAll()
+                    showCountToast(
+                        context,
+                        brokenOrphanItems.size,
+                        R.string.toast_moved_to_trash_one,
+                        R.string.toast_moved_to_trash_many_fmt
+                    )
                     return@launch
                 }
 
@@ -3207,7 +3265,12 @@ class MainViewModel @Inject constructor(
                             selectionState.clear()
                             repository.invalidateThirdPartyCache()
                             refreshAll()
-                            safeToast(context, localizedString(context, R.string.vm_moved_broken_trash_fmt, validItems.size))
+                            showCountToast(
+                                context,
+                                brokenOrphanItems.size + validItems.size,
+                                R.string.toast_moved_to_trash_one,
+                                R.string.toast_moved_to_trash_many_fmt
+                            )
                             return@launch
                         } catch (_: Exception) {}
                     }
@@ -3271,6 +3334,12 @@ class MainViewModel @Inject constructor(
                     repository.evictSecondaryDiskItem(item.id, item.path)
                 }
                 refreshAll()
+                showCountToast(
+                    context,
+                    brokenOrphanItems.size + validItems.size,
+                    R.string.toast_moved_to_trash_one,
+                    R.string.toast_moved_to_trash_many_fmt
+                )
             } catch (e: Exception) {
                 val recoverable = e as? android.app.RecoverableSecurityException
                     ?: e.cause as? android.app.RecoverableSecurityException
@@ -3318,7 +3387,7 @@ class MainViewModel @Inject constructor(
                             selectionState.clear()
                             repository.invalidateThirdPartyCache()
                             refreshAll()
-                            safeToast(context, localizedString(context, R.string.vm_restored_items_toast_fmt, trashedItems.size))
+                            showCountToast(context, trashedItems.size, R.string.toast_restored_items_one, R.string.toast_restored_items_many_fmt)
                             return@launch
                         } catch (_: Exception) {}
                     }
@@ -3366,7 +3435,7 @@ class MainViewModel @Inject constructor(
                 selectionState.clear()
                 refreshAll()
                 try { com.hrshd1eux.imava.core.util.HapticUtil.performSuccess(context) } catch (_: Exception) {}
-                safeToast(context, localizedString(context, R.string.vm_restored_items_toast_fmt, trashedItems.size))
+                showCountToast(context, trashedItems.size, R.string.toast_restored_items_one, R.string.toast_restored_items_many_fmt)
             } catch (e: Exception) {
                 e.printStackTrace()
             }
@@ -3397,9 +3466,8 @@ class MainViewModel @Inject constructor(
             }
             val trashDir = java.io.File(context.filesDir, "imava_trash")
             val (brokenOrphans, validItems) = selectedItems.partition { item ->
-                val file = java.io.File(item.path)
-                val trashedFile = java.io.File(trashDir, "${item.id}_${file.name}")
-                !file.exists() && !trashedFile.exists() && trashDir.listFiles { _, name -> name.startsWith("${item.id}_") }.isNullOrEmpty()
+                val hasTrashedFile = !trashDir.listFiles { _, name -> name.startsWith("${item.id}_") }.isNullOrEmpty()
+                !hasTrashedFile && isItemMissingFromStorage(context, item)
             }
 
             try {
@@ -3446,7 +3514,7 @@ class MainViewModel @Inject constructor(
                     selectionState.clear()
                     refreshAll()
                     try { com.hrshd1eux.imava.core.util.HapticUtil.performSuccess(context) } catch (_: Exception) {}
-                    safeToast(context, localizedString(context, R.string.vm_removed_broken_perm_fmt, brokenOrphans.size))
+                    showCountToast(context, brokenOrphans.size, R.string.toast_deleted_items_one, R.string.toast_deleted_items_many_fmt)
                     return@launch
                 }
 
@@ -3499,6 +3567,12 @@ class MainViewModel @Inject constructor(
                 }
                 selectionState.clear()
                 refreshAll()
+                showCountToast(
+                    context,
+                    brokenOrphans.size + validItems.size,
+                    R.string.toast_deleted_items_one,
+                    R.string.toast_deleted_items_many_fmt
+                )
             } catch (e: Exception) {
                 val recoverable = e as? android.app.RecoverableSecurityException
                     ?: e.cause as? android.app.RecoverableSecurityException
@@ -3587,6 +3661,12 @@ class MainViewModel @Inject constructor(
                                 pendingNextItem = null
                             }
                             refreshAll()
+                            showCountToast(
+                                context,
+                                targets.size,
+                                R.string.toast_deleted_items_one,
+                                R.string.toast_deleted_items_many_fmt
+                            )
                         } finally {
                             _batchOperationProgress.value = null
                         }
@@ -3632,6 +3712,7 @@ class MainViewModel @Inject constructor(
                                     try { android.media.MediaScannerConnection.scanFile(context, arrayOf(item.path), null, null) } catch (_: Exception) {}
                                 }
                             }
+                            val wasTrashed = item.isTrashed
                             repository.toggleTrashed(item)
                             repository.evictSecondaryDiskItem(item.id, item.path)
                             advanceActiveMediaItem(item, pendingNextItem)
@@ -3639,6 +3720,11 @@ class MainViewModel @Inject constructor(
                             pendingActionItem = null
                             pendingNextItem = null
                             refreshAll()
+                            if (!wasTrashed) {
+                                showCountToast(context, 1, R.string.toast_moved_to_trash_one, R.string.toast_moved_to_trash_many_fmt)
+                            } else {
+                                showCountToast(context, 1, R.string.toast_restored_items_one, R.string.toast_restored_items_many_fmt)
+                            }
                         }
                     }
                 }
@@ -3706,12 +3792,11 @@ class MainViewModel @Inject constructor(
                                 refreshAll()
                                 if (context != null) {
                                     try { com.hrshd1eux.imava.core.util.HapticUtil.performSuccess(context) } catch (_: Exception) {}
-                                    val msg = localizedString(
-                                        context,
-                                        if (isCurrentlyTrashed) R.string.vm_restored_items_toast_fmt else R.string.doctor_moved_trash_toast_fmt,
-                                        count
-                                    )
-                                    safeToast(context, msg)
+                                    if (isCurrentlyTrashed) {
+                                        showCountToast(context, count, R.string.toast_restored_items_one, R.string.toast_restored_items_many_fmt)
+                                    } else {
+                                        showCountToast(context, count, R.string.toast_moved_to_trash_one, R.string.toast_moved_to_trash_many_fmt)
+                                    }
                                 }
                             } finally {
                                 _batchOperationProgress.value = null

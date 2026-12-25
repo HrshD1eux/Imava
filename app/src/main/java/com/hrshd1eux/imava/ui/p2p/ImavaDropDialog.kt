@@ -37,14 +37,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.OpenInBrowser
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.WifiTethering
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.OpenInBrowser
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -171,7 +171,7 @@ fun ImavaDropDialog(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Default.WifiTethering,
+                                imageVector = Icons.Rounded.WifiTethering,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(20.dp)
@@ -180,7 +180,7 @@ fun ImavaDropDialog(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = "Imava Drop ⚡",
+                                text = "Imava Drop",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -194,7 +194,7 @@ fun ImavaDropDialog(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { showHistoryDialog = true }) {
                             Icon(
-                                imageVector = Icons.Default.History,
+                                imageVector = Icons.Rounded.History,
                                 contentDescription = stringResource(R.string.drop_history_title),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -203,7 +203,7 @@ fun ImavaDropDialog(
                             ImavaDropServer.stop()
                             onDismissRequest()
                         }) {
-                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_close))
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))
                         }
                     }
                 }
@@ -297,7 +297,7 @@ fun ImavaDropDialog(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.WifiTethering,
+                                        imageVector = Icons.Rounded.WifiTethering,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.secondary,
                                         modifier = Modifier.size(18.dp)
@@ -408,7 +408,7 @@ fun ImavaDropDialog(
                                         shape = RoundedCornerShape(8.dp)
                                     ) {
                                         Icon(
-                                            imageVector = if (isCopied) Icons.Default.Check else Icons.Default.ContentCopy,
+                                            imageVector = if (isCopied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
                                             contentDescription = null,
                                             modifier = Modifier.size(14.dp),
                                             tint = if (isCopied) Color(0xFF10B981) else MaterialTheme.colorScheme.primary
@@ -432,7 +432,7 @@ fun ImavaDropDialog(
                                         modifier = Modifier.size(32.dp)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Default.Share,
+                                            imageVector = Icons.Rounded.Share,
                                             contentDescription = stringResource(R.string.drop_share_link_cd),
                                             tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(18.dp)
@@ -450,7 +450,7 @@ fun ImavaDropDialog(
                                         modifier = Modifier.size(32.dp)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Default.OpenInBrowser,
+                                            imageVector = Icons.Rounded.OpenInBrowser,
                                             contentDescription = stringResource(R.string.drop_open_browser_cd),
                                             tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(18.dp)
@@ -514,7 +514,7 @@ fun ImavaDropDialog(
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
                                     Icon(
-                                        imageVector = if (pinCopied) Icons.Default.Check else Icons.Default.ContentCopy,
+                                        imageVector = if (pinCopied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
                                         contentDescription = null,
                                         modifier = Modifier.size(14.dp),
                                         tint = if (pinCopied) Color(0xFF10B981) else MaterialTheme.colorScheme.primary
@@ -543,7 +543,7 @@ fun ImavaDropDialog(
                         Column(modifier = Modifier.padding(12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = Icons.Default.Info,
+                                    imageVector = Icons.Rounded.Info,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(16.dp)

@@ -18,8 +18,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.DriveFileRenameOutline
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.DriveFileRenameOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -103,7 +104,7 @@ fun BatchRenameDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(
-                imageVector = Icons.Default.DriveFileRenameOutline,
+                imageVector = Icons.Rounded.DriveFileRenameOutline,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(32.dp)
@@ -157,7 +158,7 @@ fun BatchRenameDialog(
                             trailingIcon = {
                                 if (prefix.isNotEmpty()) {
                                     IconButton(onClick = { prefix = "" }) {
-                                        Icon(imageVector = Icons.Default.Clear, contentDescription = null)
+                                        Icon(imageVector = Icons.Rounded.Clear, contentDescription = null)
                                     }
                                 }
                             },
@@ -212,7 +213,7 @@ fun BatchRenameDialog(
                             trailingIcon = {
                                 if (findText.isNotEmpty()) {
                                     IconButton(onClick = { findText = "" }) {
-                                        Icon(imageVector = Icons.Default.Clear, contentDescription = null)
+                                        Icon(imageVector = Icons.Rounded.Clear, contentDescription = null)
                                     }
                                 }
                             },
@@ -227,7 +228,7 @@ fun BatchRenameDialog(
                             trailingIcon = {
                                 if (replaceText.isNotEmpty()) {
                                     IconButton(onClick = { replaceText = "" }) {
-                                        Icon(imageVector = Icons.Default.Clear, contentDescription = null)
+                                        Icon(imageVector = Icons.Rounded.Clear, contentDescription = null)
                                     }
                                 }
                             },
@@ -285,12 +286,13 @@ fun BatchRenameDialog(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            text = "➔ ",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            fontWeight = FontWeight.Bold
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(14.dp)
                                         )
+                                        Spacer(modifier = Modifier.width(4.dp))
                                         Text(
                                             text = newName,
                                             style = MaterialTheme.typography.bodySmall,

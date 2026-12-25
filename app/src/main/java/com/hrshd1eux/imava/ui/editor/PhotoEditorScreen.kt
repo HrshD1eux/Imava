@@ -29,16 +29,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.RotateRight
-import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.Brush
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Crop
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Flip
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.automirrored.rounded.RotateRight
+import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.Brush
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Crop
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Flip
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -339,7 +339,7 @@ fun PhotoEditorScreen(
             onDismissRequest = { showDiscardConfirmDialog = false },
             icon = {
                 Icon(
-                    imageVector = Icons.Default.Warning,
+                    imageVector = Icons.Rounded.Warning,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(28.dp)
@@ -400,7 +400,7 @@ fun PhotoEditorScreen(
                 },
                 enabled = !isSaving
             ) {
-                Icon(imageVector = Icons.Default.Close, contentDescription = stringResource(R.string.action_cancel), tint = Color.White)
+                Icon(imageVector = Icons.Rounded.Close, contentDescription = stringResource(R.string.action_cancel), tint = Color.White)
             }
 
             Text(
@@ -421,7 +421,7 @@ fun PhotoEditorScreen(
                     enabled = hasModifications
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Check,
+                        imageVector = Icons.Rounded.Check,
                         contentDescription = stringResource(R.string.editor_save_changes),
                         tint = if (hasModifications) MaterialTheme.colorScheme.primary else Color.Gray
                     )
@@ -638,7 +638,7 @@ fun PhotoEditorScreen(
                                 modifier = Modifier.height(48.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.RotateRight,
+                                    imageVector = Icons.AutoMirrored.Rounded.RotateRight,
                                     contentDescription = stringResource(R.string.editor_rotate_90),
                                     modifier = Modifier.size(22.dp)
                                 )
@@ -995,7 +995,7 @@ fun PhotoEditorScreen(
                                         }
                                     ) {
                                         Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.Undo,
+                                            imageVector = Icons.AutoMirrored.Rounded.Undo,
                                             contentDescription = stringResource(R.string.editor_undo_cd),
                                             tint = if (markupStrokes.isNotEmpty()) Color.White else Color.Gray
                                         )
@@ -1007,7 +1007,7 @@ fun PhotoEditorScreen(
                                         }
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Default.Delete,
+                                            imageVector = Icons.Rounded.Delete,
                                             contentDescription = stringResource(R.string.editor_clear_all_cd),
                                             tint = if (markupStrokes.isNotEmpty()) MaterialTheme.colorScheme.error else Color.Gray
                                         )
@@ -1027,13 +1027,13 @@ fun PhotoEditorScreen(
                 NavigationBarItem(
                     selected = selectedTab == EditorTab.ROTATE,
                     onClick = { selectedTab = EditorTab.ROTATE },
-                    icon = { Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = stringResource(R.string.editor_tab_rotate)) },
+                    icon = { Icon(Icons.AutoMirrored.Rounded.RotateRight, contentDescription = stringResource(R.string.editor_tab_rotate)) },
                     label = { Text(stringResource(R.string.editor_tab_rotate)) }
                 )
                 NavigationBarItem(
                     selected = selectedTab == EditorTab.FLIP,
                     onClick = { selectedTab = EditorTab.FLIP },
-                    icon = { Icon(Icons.Default.Flip, contentDescription = stringResource(R.string.editor_tab_flip)) },
+                    icon = { Icon(Icons.Rounded.Flip, contentDescription = stringResource(R.string.editor_tab_flip)) },
                     label = { Text(stringResource(R.string.editor_tab_flip)) }
                 )
                 NavigationBarItem(
@@ -1042,19 +1042,19 @@ fun PhotoEditorScreen(
                         selectedTab = EditorTab.CROP
                         isCropApplied = false
                     },
-                    icon = { Icon(Icons.Default.Crop, contentDescription = stringResource(R.string.editor_tab_crop)) },
+                    icon = { Icon(Icons.Rounded.Crop, contentDescription = stringResource(R.string.editor_tab_crop)) },
                     label = { Text(stringResource(R.string.editor_tab_crop)) }
                 )
                 NavigationBarItem(
                     selected = selectedTab == EditorTab.TUNING,
                     onClick = { selectedTab = EditorTab.TUNING },
-                    icon = { Icon(Icons.Default.Tune, contentDescription = stringResource(R.string.editor_tab_tune_cd)) },
+                    icon = { Icon(Icons.Rounded.Tune, contentDescription = stringResource(R.string.editor_tab_tune_cd)) },
                     label = { Text(stringResource(R.string.editor_tab_tuning)) }
                 )
                 NavigationBarItem(
                     selected = selectedTab == EditorTab.MARKUP,
                     onClick = { selectedTab = EditorTab.MARKUP },
-                    icon = { Icon(Icons.Default.Brush, contentDescription = stringResource(R.string.editor_tab_markup)) },
+                    icon = { Icon(Icons.Rounded.Brush, contentDescription = stringResource(R.string.editor_tab_markup)) },
                     label = { Text(stringResource(R.string.editor_tab_markup)) }
                 )
             }

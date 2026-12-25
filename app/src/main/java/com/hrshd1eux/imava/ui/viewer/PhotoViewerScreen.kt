@@ -46,50 +46,52 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.filled.Compress
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.RestoreFromTrash
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.WifiTethering
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.DriveFileRenameOutline
-import androidx.compose.material.icons.filled.Style
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.automirrored.filled.DriveFileMove
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.Wallpaper
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.Audiotrack
-import androidx.compose.material.icons.filled.ContentCut
-import androidx.compose.material.icons.filled.AspectRatio
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Print
-import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.rounded.Compress
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.RestoreFromTrash
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.WifiTethering
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.DriveFileRenameOutline
+import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material.icons.rounded.PhotoAlbum
+import androidx.compose.material.icons.rounded.Audiotrack
+import androidx.compose.material.icons.rounded.ContentCut
+import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.PrivacyTip
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Slideshow
 import android.content.pm.ActivityInfo
 import androidx.media3.ui.AspectRatioFrameLayout
 import com.hrshd1eux.imava.core.util.FormatUtils
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.Crop
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.Crop
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.ui.unit.sp
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.filled.MovieFilter
-import androidx.compose.material.icons.filled.TextFields
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.rounded.MovieFilter
+import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.DropdownMenu
@@ -121,7 +123,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material.icons.filled.Photo
+import androidx.compose.material.icons.rounded.Photo
 import androidx.compose.ui.res.stringResource
 import com.hrshd1eux.imava.R
 import androidx.compose.runtime.Composable
@@ -603,7 +605,7 @@ fun PhotoViewerScreen(
                         }
                     }
                 ) {
-                    Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = Color.White)
+                    Icon(imageVector = Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = Color.White)
                 }
 
                 if (isGuestModeLocked) {
@@ -619,7 +621,7 @@ fun PhotoViewerScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = Icons.Default.PushPin,
+                                imageVector = Icons.Rounded.PushPin,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onErrorContainer,
                                 modifier = Modifier.size(14.dp)
@@ -685,7 +687,7 @@ fun PhotoViewerScreen(
                             }
                         }
                     ) {
-                        Icon(imageVector = Icons.Default.MovieFilter, contentDescription = stringResource(R.string.viewer_motion_tools_cd), tint = Color.White)
+                        Icon(imageVector = Icons.Rounded.MovieFilter, contentDescription = stringResource(R.string.viewer_motion_tools_cd), tint = Color.White)
                     }
                 }
 
@@ -703,14 +705,14 @@ fun PhotoViewerScreen(
                             }
                         }
                     }) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.VolumeOff, contentDescription = stringResource(R.string.viewer_mute_video_cd), tint = Color.White)
+                        Icon(imageVector = Icons.AutoMirrored.Rounded.VolumeOff, contentDescription = stringResource(R.string.viewer_mute_video_cd), tint = Color.White)
                     }
                 }
 
 
                 if (!currentItem.isVideo) {
                     IconButton(onClick = { showOcrSheet = true }) {
-                        Icon(imageVector = Icons.Default.TextFields, contentDescription = stringResource(R.string.viewer_scan_ocr_cd), tint = Color.White)
+                        Icon(imageVector = Icons.Rounded.TextFields, contentDescription = stringResource(R.string.viewer_scan_ocr_cd), tint = Color.White)
                     }
                 }
 
@@ -722,7 +724,7 @@ fun PhotoViewerScreen(
                     }
                 }) {
                     Icon(
-                        imageVector = Icons.Default.Info,
+                        imageVector = Icons.Rounded.Info,
                         contentDescription = stringResource(R.string.info),
                         tint = if (isWideScreen && showSideInspector) MaterialTheme.colorScheme.primary else Color.White
                     )
@@ -730,7 +732,7 @@ fun PhotoViewerScreen(
 
                 Box {
                     IconButton(onClick = { showMoreMenu = true }) {
-                        Icon(imageVector = Icons.Default.MoreVert, contentDescription = stringResource(R.string.viewer_more_options_cd), tint = Color.White)
+                        Icon(imageVector = Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.viewer_more_options_cd), tint = Color.White)
                     }
 
                     DropdownMenu(
@@ -741,7 +743,7 @@ fun PhotoViewerScreen(
 
                         DropdownMenuItem(
                             text = { Text(if (isGuestModeLocked) stringResource(R.string.viewer_menu_unlock_guest) else stringResource(R.string.viewer_menu_pin_guest)) },
-                            leadingIcon = { Icon(Icons.Default.PushPin, contentDescription = null) },
+                            leadingIcon = { Icon(Icons.Rounded.PushPin, contentDescription = null) },
                             onClick = {
                                 showMoreMenu = false
                                 if (isGuestModeLocked) {
@@ -760,7 +762,7 @@ fun PhotoViewerScreen(
                             text = { Text(stringResource(R.string.action_rename)) },
                             leadingIcon = {
                                 Icon(
-                                    imageVector = Icons.Default.Edit,
+                                    imageVector = Icons.Rounded.Edit,
                                     contentDescription = null
                                 )
                             },
@@ -775,7 +777,7 @@ fun PhotoViewerScreen(
                             text = { Text(stringResource(R.string.viewer_menu_tags)) },
                             leadingIcon = {
                                 Icon(
-                                    imageVector = Icons.Default.Style,
+                                    imageVector = Icons.Rounded.Style,
                                     contentDescription = null
                                 )
                             },
@@ -794,7 +796,7 @@ fun PhotoViewerScreen(
                                 text = { Text(stringResource(R.string.viewer_menu_scan_ocr)) },
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = Icons.Default.TextFields,
+                                        imageVector = Icons.Rounded.TextFields,
                                         contentDescription = null
                                     )
                                 },
@@ -810,7 +812,7 @@ fun PhotoViewerScreen(
                                 text = { Text(if (item.isHidden) stringResource(R.string.viewer_menu_unhide_vault) else stringResource(R.string.viewer_menu_move_vault)) },
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = if (item.isHidden) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                        imageVector = if (item.isHidden) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
                                         contentDescription = null
                                     )
                                 },
@@ -831,7 +833,7 @@ fun PhotoViewerScreen(
 
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.viewer_menu_start_slideshow)) },
-                            leadingIcon = { Icon(Icons.Default.PlayArrow, contentDescription = null) },
+                            leadingIcon = { Icon(Icons.Rounded.Slideshow, contentDescription = null) },
                             onClick = {
                                 showMoreMenu = false
                                 isSlideshowActive = true
@@ -841,7 +843,7 @@ fun PhotoViewerScreen(
                         if (!item.isHidden) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.viewer_menu_set_wallpaper)) },
-                                leadingIcon = { Icon(Icons.Default.Wallpaper, contentDescription = null) },
+                                leadingIcon = { Icon(Icons.Rounded.Wallpaper, contentDescription = null) },
                                 onClick = {
                                     showMoreMenu = false
                                     showWallpaperDialog = true
@@ -850,7 +852,7 @@ fun PhotoViewerScreen(
 
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.viewer_menu_set_album_cover)) },
-                                leadingIcon = { Icon(Icons.Default.Album, contentDescription = null) },
+                                leadingIcon = { Icon(Icons.Rounded.PhotoAlbum, contentDescription = null) },
                                 onClick = {
                                     showMoreMenu = false
                                     showAlbumCoverChooserDialog = true
@@ -861,7 +863,7 @@ fun PhotoViewerScreen(
                         if (item is com.hrshd1eux.imava.data.model.MediaItem.Photo && !item.isHidden) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.viewer_menu_save_clean_copy)) },
-                                leadingIcon = { Icon(Icons.Default.Security, contentDescription = null) },
+                                leadingIcon = { Icon(Icons.Rounded.PrivacyTip, contentDescription = null) },
                                 onClick = {
                                     showMoreMenu = false
                                     viewModel.exportCleanCopy(context, item)
@@ -870,7 +872,7 @@ fun PhotoViewerScreen(
 
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.viewer_menu_print_photo)) },
-                                leadingIcon = { Icon(Icons.Default.Print, contentDescription = null) },
+                                leadingIcon = { Icon(Icons.Rounded.Print, contentDescription = null) },
                                 onClick = {
                                     showMoreMenu = false
                                     scope.launch {
@@ -883,7 +885,7 @@ fun PhotoViewerScreen(
                         if (item is com.hrshd1eux.imava.data.model.MediaItem.Video) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.viewer_menu_extract_audio)) },
-                                leadingIcon = { Icon(Icons.Default.Audiotrack, contentDescription = null) },
+                                leadingIcon = { Icon(Icons.Rounded.Audiotrack, contentDescription = null) },
                                 onClick = {
                                     showMoreMenu = false
                                     scope.launch {
@@ -903,7 +905,7 @@ fun PhotoViewerScreen(
 
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.viewer_menu_trim_gif)) },
-                                leadingIcon = { Icon(Icons.Default.ContentCut, contentDescription = null) },
+                                leadingIcon = { Icon(Icons.Rounded.ContentCut, contentDescription = null) },
                                 onClick = {
                                     showMoreMenu = false
                                     showVideoTrimDialog = true
@@ -912,7 +914,7 @@ fun PhotoViewerScreen(
 
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.viewer_menu_mute_copy)) },
-                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.VolumeOff, contentDescription = null) },
+                                leadingIcon = { Icon(Icons.AutoMirrored.Rounded.VolumeOff, contentDescription = null) },
                                 onClick = {
                                     showMoreMenu = false
                                     scope.launch {
@@ -936,7 +938,7 @@ fun PhotoViewerScreen(
                             }
                             DropdownMenuItem(
                                 text = { Text(aspectLabel) },
-                                leadingIcon = { Icon(Icons.Default.AspectRatio, contentDescription = null) },
+                                leadingIcon = { Icon(Icons.Rounded.AspectRatio, contentDescription = null) },
                                 onClick = {
                                     videoResizeMode = when (videoResizeMode) {
                                         AspectRatioFrameLayout.RESIZE_MODE_FIT -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
@@ -951,7 +953,7 @@ fun PhotoViewerScreen(
                         if (item is com.hrshd1eux.imava.data.model.MediaItem.Photo) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.viewer_menu_compress_image)) },
-                                leadingIcon = { Icon(Icons.Default.Compress, contentDescription = null) },
+                                leadingIcon = { Icon(Icons.Rounded.Compress, contentDescription = null) },
                                 onClick = {
                                     showMoreMenu = false
                                     showCompressDialog = true
@@ -961,7 +963,7 @@ fun PhotoViewerScreen(
                             if (isMotionPhoto) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.viewer_menu_motion_tools)) },
-                                    leadingIcon = { Icon(Icons.Default.MovieFilter, contentDescription = null) },
+                                    leadingIcon = { Icon(Icons.Rounded.MovieFilter, contentDescription = null) },
                                     onClick = {
                                         showMoreMenu = false
                                         scope.launch {
@@ -981,7 +983,7 @@ fun PhotoViewerScreen(
                             if (item.mimeType.contains("gif", ignoreCase = true) || item.mimeType.contains("webp", ignoreCase = true)) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.viewer_menu_save_frame)) },
-                                    leadingIcon = { Icon(Icons.Default.Photo, contentDescription = null) },
+                                    leadingIcon = { Icon(Icons.Rounded.Photo, contentDescription = null) },
                                     onClick = {
                                         showMoreMenu = false
                                         scope.launch(Dispatchers.IO) {
@@ -1049,7 +1051,7 @@ fun PhotoViewerScreen(
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.PushPin, contentDescription = null, tint = Color.White)
+                            Icon(Icons.Rounded.PushPin, contentDescription = null, tint = Color.White)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = stringResource(R.string.viewer_pinned_banner_unlock),
@@ -1065,7 +1067,7 @@ fun PhotoViewerScreen(
                             showRestoreConfirmDialog = true
                         }) {
                             Icon(
-                                imageVector = Icons.Default.RestoreFromTrash,
+                                imageVector = Icons.Rounded.RestoreFromTrash,
                                 contentDescription = stringResource(R.string.action_restore),
                                 tint = Color.White
                             )
@@ -1076,7 +1078,7 @@ fun PhotoViewerScreen(
                             showDeletePermanentlyConfirmDialog = true
                         }) {
                             Icon(
-                                imageVector = Icons.Default.DeleteForever,
+                                imageVector = Icons.Rounded.DeleteForever,
                                 contentDescription = stringResource(R.string.delete_permanently),
                                 tint = Color.Red
                             )
@@ -1088,7 +1090,7 @@ fun PhotoViewerScreen(
                             viewModel.toggleFavorite(item)
                         }) {
                             Icon(
-                                imageVector = if (item.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                imageVector = if (item.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                                 contentDescription = stringResource(R.string.action_favorite),
                                 tint = if (item.isFavorite) Color.Red else Color.White
                             )
@@ -1099,7 +1101,7 @@ fun PhotoViewerScreen(
                                 com.hrshd1eux.imava.core.util.HapticUtil.performClick(context)
                                 viewModel.editingMediaItem = item
                             }) {
-                                Icon(imageVector = Icons.Default.Edit, contentDescription = stringResource(R.string.action_edit), tint = Color.White)
+                                Icon(imageVector = Icons.Rounded.Edit, contentDescription = stringResource(R.string.action_edit), tint = Color.White)
                             }
                         }
 
@@ -1107,7 +1109,7 @@ fun PhotoViewerScreen(
                             com.hrshd1eux.imava.core.util.HapticUtil.performClick(context)
                             showShareDialog = true
                         }) {
-                            Icon(imageVector = Icons.Default.Share, contentDescription = stringResource(R.string.action_share), tint = Color.White)
+                            Icon(imageVector = Icons.Rounded.Share, contentDescription = stringResource(R.string.action_share), tint = Color.White)
                         }
 
                         if (item.isHidden) {
@@ -1119,14 +1121,14 @@ fun PhotoViewerScreen(
                                 viewModel.activeMediaItem = nextItem
                                 viewModel.toggleHidden(context, item, nextItem)
                             }) {
-                                Icon(imageVector = Icons.Default.Visibility, contentDescription = stringResource(R.string.action_unhide), tint = Color.White)
+                                Icon(imageVector = Icons.Rounded.Visibility, contentDescription = stringResource(R.string.action_unhide), tint = Color.White)
                             }
                         } else {
                             IconButton(onClick = {
                                 com.hrshd1eux.imava.core.util.HapticUtil.performClick(context)
                                 showMoveToAlbumDialog = true
                             }) {
-                                Icon(imageVector = Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = stringResource(R.string.move_to_album), tint = Color.White)
+                                Icon(imageVector = Icons.AutoMirrored.Rounded.DriveFileMove, contentDescription = stringResource(R.string.move_to_album), tint = Color.White)
                             }
                         }
 
@@ -1138,7 +1140,7 @@ fun PhotoViewerScreen(
                                 showDeleteConfirmDialog = true
                             }
                         }) {
-                            Icon(imageVector = Icons.Default.Delete, contentDescription = stringResource(R.string.action_delete), tint = Color.White)
+                            Icon(imageVector = Icons.Rounded.Delete, contentDescription = stringResource(R.string.action_delete), tint = Color.White)
                         }
                     }
                 }
@@ -1170,7 +1172,7 @@ fun PhotoViewerScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             IconButton(onClick = { showSideInspector = false }) {
-                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.viewer_close_inspector_cd))
+                                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.viewer_close_inspector_cd))
                             }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
@@ -1277,7 +1279,7 @@ fun PhotoViewerScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.WifiTethering,
+                                        imageVector = Icons.Rounded.WifiTethering,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(24.dp)
@@ -1392,7 +1394,7 @@ fun PhotoViewerScreen(
             val item = mediaItems.getOrNull(pagerState.currentPage) ?: activeItem
             AlertDialog(
                 onDismissRequest = { showRestoreConfirmDialog = false },
-                icon = { Icon(Icons.Default.RestoreFromTrash, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                icon = { Icon(Icons.Rounded.RestoreFromTrash, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                 title = { Text(stringResource(R.string.viewer_restore_single_title)) },
                 text = { Text(stringResource(R.string.viewer_restore_single_message)) },
                 confirmButton = {
@@ -1474,7 +1476,7 @@ fun PhotoViewerScreen(
                 onDismissRequest = { showRenameDialog = false },
                 icon = {
                     Icon(
-                        imageVector = Icons.Default.DriveFileRenameOutline,
+                        imageVector = Icons.Rounded.DriveFileRenameOutline,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(32.dp)
@@ -1551,7 +1553,7 @@ fun PhotoViewerScreen(
                                             modifier = Modifier.size(24.dp)
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Default.Clear,
+                                                imageVector = Icons.Rounded.Clear,
                                                 contentDescription = stringResource(R.string.viewer_clear_cd),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
@@ -1614,7 +1616,7 @@ fun PhotoViewerScreen(
             val buckets by viewModel.buckets.collectAsState()
             AlertDialog(
                 onDismissRequest = { showAlbumCoverChooserDialog = false },
-                icon = { Icon(Icons.Default.Album, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                icon = { Icon(Icons.Rounded.PhotoAlbum, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                 title = { Text(stringResource(R.string.viewer_set_album_cover_title)) },
                 text = {
                     Column(modifier = Modifier.fillMaxWidth()) {
@@ -1645,7 +1647,7 @@ fun PhotoViewerScreen(
                                         modifier = Modifier.padding(12.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(Icons.Default.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        Icon(Icons.Rounded.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                         Spacer(modifier = Modifier.width(12.dp))
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(bucket.name, style = MaterialTheme.typography.titleSmall)
@@ -1705,7 +1707,7 @@ fun PhotoViewerScreen(
                 onDismissRequest = { showVaultConfirmDialog = false },
                 icon = {
                     Icon(
-                        imageVector = Icons.Default.Lock,
+                        imageVector = Icons.Rounded.Lock,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -1768,7 +1770,7 @@ fun PhotoViewerScreen(
             val item = mediaItems.getOrNull(pagerState.currentPage) ?: activeItem
             AlertDialog(
                 onDismissRequest = { showVaultSetupRequiredDialog = false },
-                icon = { Icon(Icons.Default.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                icon = { Icon(Icons.Rounded.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                 title = { Text(stringResource(R.string.vault_setup_required_title)) },
                 text = {
                     Text(stringResource(R.string.viewer_vault_setup_single_message))
@@ -1831,7 +1833,7 @@ fun PhotoViewerScreen(
 
             AlertDialog(
                 onDismissRequest = { if (!isCompressing) showCompressDialog = false },
-                icon = { Icon(Icons.Default.Compress, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                icon = { Icon(Icons.Rounded.Compress, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                 title = { Text(stringResource(R.string.viewer_compress_dialog_title), style = MaterialTheme.typography.titleLarge) },
                 text = {
                     Column(
@@ -1991,7 +1993,7 @@ fun PhotoViewerScreen(
                 onDismissRequest = { showSetAsDialog = false },
                 icon = {
                     Icon(
-                        imageVector = Icons.Default.Wallpaper,
+                        imageVector = Icons.Rounded.Wallpaper,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(32.dp)
@@ -2008,7 +2010,7 @@ fun PhotoViewerScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                Icon(Icons.Default.Wallpaper, contentDescription = null)
+                                Icon(Icons.Rounded.Wallpaper, contentDescription = null)
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Text(stringResource(R.string.viewer_wallpaper_option))
                             }
@@ -2024,7 +2026,7 @@ fun PhotoViewerScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                Icon(Icons.Default.Photo, contentDescription = null)
+                                Icon(Icons.Rounded.Photo, contentDescription = null)
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Text(stringResource(R.string.viewer_contact_photo_option))
                             }
@@ -2131,7 +2133,7 @@ fun PhotoViewerScreen(
                                         horizontalAlignment = Alignment.CenterHorizontally
                                     ) {
                                         Icon(
-                                            Icons.Default.Lock,
+                                            Icons.Rounded.Lock,
                                             contentDescription = null,
                                             tint = Color.White.copy(alpha = 0.9f),
                                             modifier = Modifier.size(24.dp)
@@ -2325,7 +2327,7 @@ fun PhotoViewerScreen(
                                 .clip(CircleShape)
                                 .background(Color.Black.copy(alpha = 0.5f))
                         ) {
-                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_close), tint = Color.White)
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close), tint = Color.White)
                         }
 
                         IconButton(
@@ -2339,7 +2341,7 @@ fun PhotoViewerScreen(
                                 .clip(CircleShape)
                                 .background(Color.Black.copy(alpha = 0.5f))
                         ) {
-                            Icon(Icons.Default.Tune, contentDescription = stringResource(R.string.viewer_wallpaper_settings_cd), tint = Color.White)
+                            Icon(Icons.Rounded.Tune, contentDescription = stringResource(R.string.viewer_wallpaper_settings_cd), tint = Color.White)
                         }
                     }
 

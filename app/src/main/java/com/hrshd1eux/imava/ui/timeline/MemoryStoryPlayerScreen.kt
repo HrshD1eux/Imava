@@ -24,9 +24,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -311,7 +311,7 @@ fun MemoryStoryPlayerScreen(
                             .background(Color.Black.copy(alpha = 0.45f), shape = CircleShape)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Close,
+                            imageVector = Icons.Rounded.Close,
                             contentDescription = stringResource(R.string.memory_close_story),
                             tint = Color.White,
                             modifier = Modifier.size(20.dp)
@@ -352,7 +352,7 @@ fun MemoryStoryPlayerScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Fullscreen,
+                            imageVector = Icons.Rounded.Fullscreen,
                             contentDescription = stringResource(R.string.memory_open_in_viewer),
                             tint = Color.White,
                             modifier = Modifier.size(20.dp)
@@ -379,7 +379,7 @@ fun MemoryStoryPlayerScreen(
                         .background(Color.Black.copy(alpha = 0.55f), shape = CircleShape)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Share,
+                        imageVector = Icons.Rounded.Share,
                         contentDescription = stringResource(R.string.action_share),
                         tint = Color.White,
                         modifier = Modifier.size(20.dp)

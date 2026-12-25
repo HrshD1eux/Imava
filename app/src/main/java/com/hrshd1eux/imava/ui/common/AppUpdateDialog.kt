@@ -22,13 +22,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.OpenInBrowser
-import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.OpenInBrowser
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -89,7 +89,7 @@ fun AppUpdateDialog(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Default.SystemUpdate,
+                            imageVector = Icons.Rounded.SystemUpdate,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(24.dp)
@@ -295,7 +295,7 @@ fun AppUpdateDialog(
                             shape = RoundedCornerShape(10.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.OpenInBrowser,
+                                imageVector = Icons.Rounded.OpenInBrowser,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -344,7 +344,7 @@ fun AppUpdateDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Default.SystemUpdate,
+                    imageVector = Icons.Rounded.SystemUpdate,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(26.dp)
@@ -361,7 +361,7 @@ fun AppUpdateDialog(
                     modifier = Modifier.size(32.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        imageVector = Icons.Rounded.Close,
                         contentDescription = stringResource(R.string.action_cancel),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -432,7 +432,7 @@ fun AppUpdateDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Download,
+                                imageVector = Icons.Rounded.Download,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.size(16.dp)
@@ -473,7 +473,7 @@ fun AppUpdateDialog(
                                 modifier = Modifier.weight(1f)
                             )
                             Icon(
-                                imageVector = if (isNotesExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                imageVector = if (isNotesExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
                                 contentDescription = if (isNotesExpanded) stringResource(R.string.action_collapse) else stringResource(R.string.action_expand),
                                 tint = MaterialTheme.colorScheme.primary
                             )
@@ -516,7 +516,7 @@ fun AppUpdateDialog(
                             shape = RoundedCornerShape(10.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.CloudDownload,
+                                imageVector = Icons.Rounded.CloudDownload,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -542,7 +542,7 @@ fun AppUpdateDialog(
                             shape = RoundedCornerShape(10.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.OpenInBrowser,
+                                imageVector = Icons.Rounded.OpenInBrowser,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -565,7 +565,7 @@ fun AppUpdateDialog(
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Download,
+                    imageVector = Icons.Rounded.Download,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )

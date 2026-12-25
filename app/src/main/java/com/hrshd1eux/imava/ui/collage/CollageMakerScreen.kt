@@ -30,15 +30,15 @@ import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Hexagon
-import androidx.compose.material.icons.filled.PanoramaFishEye
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Square
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Circle
+import androidx.compose.material.icons.rounded.CropSquare
+import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.Diamond
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Hexagon
+import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -193,7 +193,7 @@ fun CollageMakerScreen(
                 title = { Text(stringResource(R.string.collage_maker_title_fmt, imageUris.size)) },
                 navigationIcon = {
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
@@ -232,7 +232,7 @@ fun CollageMakerScreen(
                         if (isSaving) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                         } else {
-                            Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(stringResource(R.string.action_save))
                         }
@@ -333,7 +333,7 @@ fun CollageMakerScreen(
                                 HapticUtil.performSelection(context)
                             }
                         ) {
-                            Icon(Icons.Default.Dashboard, contentDescription = stringResource(R.string.collage_change_layout_cd))
+                            Icon(Icons.Rounded.Dashboard, contentDescription = stringResource(R.string.collage_change_layout_cd))
                         }
 
                         Surface(
@@ -376,12 +376,12 @@ fun CollageMakerScreen(
                                 label = { Text(name) },
                                 leadingIcon = {
                                     when (shape) {
-                                        CollageMakerUtil.CollageShape.ROUNDED -> Icon(Icons.Default.Square, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        CollageMakerUtil.CollageShape.CIRCLE -> Icon(Icons.Default.PanoramaFishEye, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        CollageMakerUtil.CollageShape.DIAMOND -> Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        CollageMakerUtil.CollageShape.HEXAGON -> Icon(Icons.Default.Hexagon, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        CollageMakerUtil.CollageShape.HEART -> Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        CollageMakerUtil.CollageShape.STAR -> Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        CollageMakerUtil.CollageShape.ROUNDED -> Icon(Icons.Rounded.CropSquare, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        CollageMakerUtil.CollageShape.CIRCLE -> Icon(Icons.Rounded.Circle, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        CollageMakerUtil.CollageShape.DIAMOND -> Icon(Icons.Rounded.Diamond, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        CollageMakerUtil.CollageShape.HEXAGON -> Icon(Icons.Rounded.Hexagon, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        CollageMakerUtil.CollageShape.HEART -> Icon(Icons.Rounded.Favorite, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        CollageMakerUtil.CollageShape.STAR -> Icon(Icons.Rounded.Star, contentDescription = null, modifier = Modifier.size(16.dp))
                                     }
                                 }
                             )

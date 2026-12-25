@@ -17,9 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Gif
-import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Gif
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -182,7 +182,7 @@ fun MotionPhotoExportDialog(
                     enabled = !isProcessing && previewBitmap != null,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Default.CameraAlt, contentDescription = null)
+                    Icon(Icons.Rounded.CameraAlt, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(stringResource(R.string.motion_save_frame_btn))
                 }
@@ -209,7 +209,7 @@ fun MotionPhotoExportDialog(
                         enabled = !isProcessing,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Icon(Icons.Default.Gif, contentDescription = null)
+                        Icon(Icons.Rounded.Gif, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(stringResource(R.string.motion_export_gif_btn))
                     }
@@ -233,7 +233,7 @@ fun MotionPhotoExportDialog(
                         enabled = !isProcessing,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Icon(Icons.Default.Movie, contentDescription = null)
+                        Icon(Icons.Rounded.Movie, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(stringResource(R.string.motion_export_mp4_btn))
                     }

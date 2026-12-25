@@ -25,14 +25,14 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -319,7 +319,7 @@ fun VaultUnlockDialog(
                         navigationIcon = {
                             IconButton(onClick = onDismiss) {
                                 Icon(
-                                    imageVector = Icons.Default.Close,
+                                    imageVector = Icons.Rounded.Close,
                                     contentDescription = stringResource(R.string.action_cancel)
                                 )
                             }
@@ -365,7 +365,7 @@ fun VaultUnlockDialog(
                                         }
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Default.Fingerprint,
+                                            imageVector = Icons.Rounded.Fingerprint,
                                             contentDescription = null,
                                             modifier = Modifier.size(18.dp),
                                             tint = MaterialTheme.colorScheme.primary
@@ -458,7 +458,7 @@ fun VaultUnlockDialog(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        imageVector = Icons.Default.Lock,
+                                        imageVector = Icons.Rounded.Lock,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(34.dp)
@@ -498,7 +498,7 @@ fun VaultUnlockDialog(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Default.Warning,
+                                            imageVector = Icons.Rounded.Warning,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.error,
                                             modifier = Modifier.size(24.dp)
@@ -525,7 +525,7 @@ fun VaultUnlockDialog(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Default.Warning,
+                                            imageVector = Icons.Rounded.Warning,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.error,
                                             modifier = Modifier.size(20.dp)
@@ -581,7 +581,7 @@ fun VaultUnlockDialog(
                                     trailingIcon = {
                                         IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
                                             Icon(
-                                                imageVector = if (isPasswordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                                imageVector = if (isPasswordVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                                                 contentDescription = null
                                             )
                                         }
@@ -614,7 +614,7 @@ fun VaultUnlockDialog(
                                         .fillMaxWidth()
                                         .height(50.dp)
                                 ) {
-                                    Icon(Icons.Default.LockOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.LockOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         text = stringResource(R.string.action_unlock),
@@ -664,7 +664,7 @@ fun VaultUnlockDialog(
                                         .fillMaxWidth()
                                         .height(50.dp)
                                 ) {
-                                    Icon(Icons.Default.LockOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.LockOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         text = stringResource(R.string.action_unlock),
@@ -688,7 +688,7 @@ fun VaultUnlockDialog(
                                     Column(modifier = Modifier.padding(16.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Icon(
-                                                imageVector = Icons.Default.Security,
+                                                imageVector = Icons.Rounded.Security,
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.size(24.dp)
@@ -822,7 +822,7 @@ fun VaultUnlockDialog(
                                         trailingIcon = {
                                             IconButton(onClick = { isSetupPassVisible = !isSetupPassVisible }) {
                                                 Icon(
-                                                    imageVector = if (isSetupPassVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                                    imageVector = if (isSetupPassVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                                                     contentDescription = null
                                                 )
                                             }
@@ -843,7 +843,7 @@ fun VaultUnlockDialog(
                                         trailingIcon = {
                                             IconButton(onClick = { isConfirmPassVisible = !isConfirmPassVisible }) {
                                                 Icon(
-                                                    imageVector = if (isConfirmPassVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                                    imageVector = if (isConfirmPassVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                                                     contentDescription = null
                                                 )
                                             }
@@ -928,7 +928,7 @@ fun VaultUnlockDialog(
                                             verticalAlignment = Alignment.CenterVertically,
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
-                                            Icon(Icons.Default.Fingerprint, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                            Icon(Icons.Rounded.Fingerprint, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                             Spacer(modifier = Modifier.width(12.dp))
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(stringResource(R.string.vault_unlock_use_bio_btn), style = MaterialTheme.typography.titleSmall)
@@ -950,7 +950,7 @@ fun VaultUnlockDialog(
                                             verticalAlignment = Alignment.CenterVertically,
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
-                                            Icon(Icons.Default.VisibilityOff, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                            Icon(Icons.Rounded.VisibilityOff, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                             Spacer(modifier = Modifier.width(12.dp))
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(stringResource(R.string.vault_stealth_mode_title), style = MaterialTheme.typography.titleSmall)
@@ -986,7 +986,7 @@ fun VaultUnlockDialog(
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier.fillMaxWidth().height(50.dp)
                                 ) {
-                                    Icon(Icons.Default.LockOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.LockOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         text = stringResource(R.string.vault_unlock_finish_btn),

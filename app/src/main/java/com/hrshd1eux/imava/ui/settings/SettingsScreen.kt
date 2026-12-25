@@ -3,20 +3,23 @@ package com.hrshd1eux.imava.ui.settings
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.BugReport
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Gavel
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.ui.draw.shadow
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material.icons.filled.SdCard
+import androidx.compose.material.icons.rounded.SdCard
+import androidx.compose.material.icons.automirrored.rounded.ManageSearch
+import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -36,26 +39,26 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Dns
-import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material.icons.filled.Vibration
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -121,7 +124,7 @@ fun SettingsScreen(
     ) {
 
         item {
-            SettingsCategoryHeader(title = stringResource(R.string.settings_language), icon = Icons.Default.Language)
+            SettingsCategoryHeader(title = stringResource(R.string.settings_language), icon = Icons.Rounded.Language)
 
             var showLanguageDialog by remember { mutableStateOf(false) }
             val currentTag = remember(context) { LocaleHelper.getSavedLanguageTag(context) }
@@ -167,7 +170,7 @@ fun SettingsScreen(
                         )
                     }
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
@@ -191,7 +194,7 @@ fun SettingsScreen(
         }
 
         item {
-            SettingsCategoryHeader(title = stringResource(R.string.settings_customization), icon = Icons.Default.Palette)
+            SettingsCategoryHeader(title = stringResource(R.string.settings_customization), icon = Icons.Rounded.Palette)
             
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
@@ -294,7 +297,7 @@ fun SettingsScreen(
 
 
         item {
-            SettingsCategoryHeader(title = stringResource(R.string.settings_grid_title), icon = Icons.Default.GridView)
+            SettingsCategoryHeader(title = stringResource(R.string.settings_grid_title), icon = Icons.Rounded.GridView)
 
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
@@ -374,7 +377,7 @@ fun SettingsScreen(
             val galleryPrefs = remember(context) { context.getSharedPreferences("gallery_prefs", Context.MODE_PRIVATE) }
             var hapticsEnabled by remember { mutableStateOf(galleryPrefs.getBoolean("haptics_enabled", true)) }
 
-            SettingsCategoryHeader(title = stringResource(R.string.settings_touch_haptics), icon = Icons.Default.Vibration)
+            SettingsCategoryHeader(title = stringResource(R.string.settings_touch_haptics), icon = Icons.Rounded.Vibration)
 
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
@@ -416,7 +419,7 @@ fun SettingsScreen(
         item {
             val webDavConfig = remember(showWebDavDialog) { com.hrshd1eux.imava.data.sync.webdav.WebDavConfigManager.loadConfig(context) }
 
-            SettingsCategoryHeader(title = stringResource(R.string.settings_nas_title), icon = Icons.Default.CloudUpload)
+            SettingsCategoryHeader(title = stringResource(R.string.settings_nas_title), icon = Icons.Rounded.CloudUpload)
 
             Card(
                 shape = RoundedCornerShape(16.dp),
@@ -439,7 +442,7 @@ fun SettingsScreen(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Default.CloudUpload,
+                                imageVector = Icons.Rounded.CloudUpload,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(24.dp)
@@ -468,7 +471,7 @@ fun SettingsScreen(
                     }
 
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                         contentDescription = stringResource(R.string.settings_configure),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
@@ -500,7 +503,7 @@ fun SettingsScreen(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Default.History,
+                                imageVector = Icons.Rounded.History,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.size(24.dp)
@@ -525,7 +528,7 @@ fun SettingsScreen(
                     }
 
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
@@ -545,7 +548,7 @@ fun SettingsScreen(
             var showManageAutoScrubDialog by remember { mutableStateOf(false) }
 
             // 1. Folders & Media Access Group
-            SettingsCategoryHeader(title = stringResource(R.string.settings_folders_access), icon = Icons.Default.Folder)
+            SettingsCategoryHeader(title = stringResource(R.string.settings_folders_access), icon = Icons.Rounded.Folder)
 
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
@@ -570,7 +573,7 @@ fun SettingsScreen(
                         )
                     }
                     Icon(
-                        imageVector = Icons.Default.Folder,
+                        imageVector = Icons.Rounded.Folder,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -597,7 +600,7 @@ fun SettingsScreen(
                         )
                     }
                     Icon(
-                        imageVector = Icons.Default.Security,
+                        imageVector = Icons.Rounded.PrivacyTip,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -672,7 +675,7 @@ fun SettingsScreen(
                         )
                     }
                     Icon(
-                        imageVector = Icons.Default.SdCard,
+                        imageVector = Icons.Rounded.SdCard,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -682,7 +685,7 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // 2. App Lock & Device Privacy Group
-            SettingsCategoryHeader(title = stringResource(R.string.settings_app_lock_group), icon = Icons.Default.Shield)
+            SettingsCategoryHeader(title = stringResource(R.string.settings_app_lock_group), icon = Icons.Rounded.Shield)
 
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
@@ -824,7 +827,7 @@ fun SettingsScreen(
                         )
                     }
                     Icon(
-                        imageVector = Icons.Default.PushPin,
+                        imageVector = Icons.Rounded.PushPin,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -834,7 +837,7 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // 3. Storage Cleaners & Maintenance Group
-            SettingsCategoryHeader(title = stringResource(R.string.settings_storage_cleaners), icon = Icons.Default.Delete)
+            SettingsCategoryHeader(title = stringResource(R.string.settings_storage_cleaners), icon = Icons.Rounded.CleaningServices)
 
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
@@ -1018,7 +1021,7 @@ fun SettingsScreen(
 
 
         item {
-            SettingsCategoryHeader(title = stringResource(R.string.settings_deep_scan_title), icon = Icons.Default.SdCard)
+            SettingsCategoryHeader(title = stringResource(R.string.settings_deep_scan_title), icon = Icons.AutoMirrored.Rounded.ManageSearch)
 
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
@@ -1219,7 +1222,7 @@ fun SettingsScreen(
         }
 
         item {
-            SettingsCategoryHeader(title = stringResource(R.string.settings_backup_restore_title), icon = Icons.Default.Backup)
+            SettingsCategoryHeader(title = stringResource(R.string.settings_backup_restore_title), icon = Icons.Rounded.Backup)
 
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
@@ -1311,7 +1314,7 @@ fun SettingsScreen(
         }
 
         item {
-            SettingsCategoryHeader(title = stringResource(R.string.settings_about_legal), icon = Icons.Default.Info)
+            SettingsCategoryHeader(title = stringResource(R.string.settings_about_legal), icon = Icons.Rounded.Info)
 
             // What's New Card
             Card(
@@ -1335,7 +1338,7 @@ fun SettingsScreen(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Default.AutoAwesome,
+                                imageVector = Icons.Rounded.AutoAwesome,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onTertiaryContainer,
                                 modifier = Modifier.size(24.dp)
@@ -1384,7 +1387,7 @@ fun SettingsScreen(
                     }
 
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
@@ -1417,7 +1420,7 @@ fun SettingsScreen(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Default.Info,
+                                imageVector = Icons.Rounded.Info,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(24.dp)
@@ -1441,7 +1444,7 @@ fun SettingsScreen(
                     }
 
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
@@ -1522,7 +1525,7 @@ private fun LanguageSelectionDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = Icons.Default.Language,
+                    imageVector = Icons.Rounded.Language,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary
                 )

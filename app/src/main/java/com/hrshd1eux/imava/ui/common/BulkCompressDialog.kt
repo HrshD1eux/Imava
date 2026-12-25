@@ -17,7 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Compress
+import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -78,7 +78,7 @@ fun BulkCompressDialog(
         shape = RoundedCornerShape(20.dp),
         icon = {
             Icon(
-                imageVector = Icons.Default.Compress,
+                imageVector = Icons.Rounded.Compress,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(28.dp)

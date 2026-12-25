@@ -4,10 +4,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.RestoreFromTrash
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.WifiTethering
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.RestoreFromTrash
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -115,7 +115,7 @@ fun SelectionShareDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = Icons.Default.WifiTethering,
+                                imageVector = Icons.Rounded.WifiTethering,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(24.dp)
@@ -162,7 +162,7 @@ fun VaultPreConfirmDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        icon = { Icon(Icons.Rounded.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
         title = { Text(stringResource(R.string.vault_hide_dialog_title)) },
         text = {
             Column {
@@ -198,7 +198,7 @@ fun VaultSetupRequiredDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Default.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        icon = { Icon(Icons.Rounded.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
         title = { Text(stringResource(R.string.vault_setup_required_title)) },
         text = {
             Text(stringResource(R.string.vault_setup_required_message))
@@ -227,9 +227,14 @@ fun SelectionRestoreConfirmDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Default.RestoreFromTrash, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        icon = { Icon(Icons.Rounded.RestoreFromTrash, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
         title = { Text(stringResource(R.string.restore_items_confirm_title)) },
-        text = { Text(stringResource(R.string.restore_items_confirm_message, count)) },
+        text = {
+            Text(
+                if (count == 1) stringResource(R.string.restore_items_confirm_one)
+                else stringResource(R.string.restore_items_confirm_message, count)
+            )
+        },
         confirmButton = {
             Button(onClick = onConfirm) {
                 Text(stringResource(R.string.action_restore))
@@ -255,7 +260,12 @@ fun SelectionDeleteConfirmDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.trash_items_confirm_title)) },
-        text = { Text(stringResource(R.string.trash_items_confirm_message, count)) },
+        text = {
+            Text(
+                if (count == 1) stringResource(R.string.trash_items_confirm_one)
+                else stringResource(R.string.trash_items_confirm_message, count)
+            )
+        },
         confirmButton = {
             Button(
                 onClick = onConfirm,
@@ -284,7 +294,12 @@ fun SelectionDeletePermanentlyConfirmDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.delete_permanently_confirm_title)) },
-        text = { Text(stringResource(R.string.delete_permanently_confirm_message, count)) },
+        text = {
+            Text(
+                if (count == 1) stringResource(R.string.delete_permanently_confirm_one)
+                else stringResource(R.string.delete_permanently_confirm_message, count)
+            )
+        },
         confirmButton = {
             Button(
                 onClick = onConfirm,

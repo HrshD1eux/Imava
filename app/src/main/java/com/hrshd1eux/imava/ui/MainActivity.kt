@@ -45,7 +45,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material.icons.filled.Compress
+import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -55,58 +55,62 @@ import com.hrshd1eux.imava.ui.common.AppUpdateDialog
 import com.hrshd1eux.imava.core.util.AppUpdateManager
 import com.hrshd1eux.imava.core.util.AppUpdateDownloadState
 import com.hrshd1eux.imava.core.util.UpdateInfo
-import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.rounded.SystemUpdate
 import com.hrshd1eux.imava.ui.common.BulkCompressDialog
 import com.hrshd1eux.imava.ui.common.BulkTagDialog
 import com.hrshd1eux.imava.ui.common.DescriptiveIconButton
-import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SwapVert
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.RestoreFromTrash
+import androidx.compose.material.icons.automirrored.rounded.Label
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.PhotoAlbum
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.RestoreFromTrash
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material.icons.filled.Photo
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.Slideshow
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.CropSquare
-import androidx.compose.material.icons.filled.ViewStream
-import androidx.compose.material.icons.automirrored.filled.DriveFileMove
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.PrivacyTip
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.outlined.PhotoAlbum
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.DateRange
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.Slideshow
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.CropSquare
+import androidx.compose.material.icons.rounded.ViewStream
+import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.Print
-import androidx.compose.material.icons.filled.WifiTethering
-import androidx.compose.material.icons.filled.Compare
-import androidx.compose.material.icons.filled.RotateRight
-import androidx.compose.material.icons.automirrored.filled.RotateRight
-import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.Deselect
-import androidx.compose.material.icons.filled.DriveFileRenameOutline
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.PictureAsPdf
+import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.WifiTethering
+import androidx.compose.material.icons.rounded.Compare
+import androidx.compose.material.icons.rounded.RotateRight
+import androidx.compose.material.icons.automirrored.rounded.RotateRight
+import androidx.compose.material.icons.rounded.SelectAll
+import androidx.compose.material.icons.rounded.Deselect
+import androidx.compose.material.icons.rounded.DriveFileRenameOutline
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Sync
 import com.hrshd1eux.imava.ui.common.ScrubAlbumDialog
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
@@ -144,8 +148,8 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.animation.core.tween
 import android.content.pm.ActivityInfo
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -740,7 +744,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                         navigationIcon = {
                             IconButton(onClick = { selectionState.clear() }) {
                                 Icon(
-                                    imageVector = Icons.Default.Close,
+                                    imageVector = Icons.Rounded.Close,
                                     contentDescription = stringResource(R.string.action_exit_selection)
                                 )
                             }
@@ -751,7 +755,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                     onClick = { showImavaDropDialog = true }
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.WifiTethering,
+                                        imageVector = Icons.Rounded.WifiTethering,
                                         contentDescription = stringResource(R.string.settings_wifi_drop),
                                         tint = MaterialTheme.colorScheme.primary
                                     )
@@ -767,7 +771,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                 }
                             ) {
                                 Icon(
-                                    imageVector = if (isAllSelected) Icons.Default.Deselect else Icons.Default.SelectAll,
+                                    imageVector = if (isAllSelected) Icons.Rounded.Deselect else Icons.Rounded.SelectAll,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -835,14 +839,14 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                 viewModel.currentScreen = Screen.Albums
                             }
                         }) {
-                            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.nav_all_media))
+                            Icon(imageVector = Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.nav_all_media))
                         }
                     } else if (viewModel.currentBucketId != null && currentScreen == Screen.Photos) {
                         IconButton(onClick = { 
                             viewModel.selectBucket(null, null) 
                             viewModel.currentScreen = Screen.Albums
                         }) {
-                            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.nav_all_media))
+                            Icon(imageVector = Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.nav_all_media))
                         }
                     }
                 },
@@ -854,7 +858,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                             description = if (viewModel.gridStyle == GridStyle.SQUARE) stringResource(R.string.toolbar_grid_square_desc) else stringResource(R.string.toolbar_grid_adaptive_desc)
                         ) {
                             Icon(
-                                imageVector = if (viewModel.gridStyle == GridStyle.SQUARE) Icons.Default.CropSquare else Icons.Default.GridView,
+                                imageVector = if (viewModel.gridStyle == GridStyle.SQUARE) Icons.Rounded.CropSquare else Icons.Rounded.GridView,
                                 contentDescription = stringResource(R.string.toolbar_toggle_grid_style)
                             )
                         }
@@ -865,7 +869,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                             description = if (viewModel.sortOrder == SortOrder.NEWEST_FIRST) stringResource(R.string.toolbar_sort_newest_desc) else stringResource(R.string.toolbar_sort_oldest_desc)
                         ) {
                             Icon(
-                                imageVector = androidx.compose.material.icons.Icons.Default.SwapVert,
+                                imageVector = androidx.compose.material.icons.Icons.Rounded.SwapVert,
                                 contentDescription = if (viewModel.sortOrder == SortOrder.NEWEST_FIRST) stringResource(R.string.sort_newest_first) else stringResource(R.string.sort_oldest_first),
                                 tint = if (viewModel.sortOrder == SortOrder.OLDEST_FIRST) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                             )
@@ -877,7 +881,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                             description = if (viewModel.sortMode == TimelineSortMode.DATE_GROUPED) stringResource(R.string.toolbar_view_grouped_desc) else stringResource(R.string.toolbar_view_stream_desc)
                         ) {
                             Icon(
-                                imageVector = if (viewModel.sortMode == TimelineSortMode.DATE_GROUPED) Icons.Default.DateRange else Icons.Default.ViewStream,
+                                imageVector = if (viewModel.sortMode == TimelineSortMode.DATE_GROUPED) Icons.Rounded.DateRange else Icons.Rounded.ViewStream,
                                 contentDescription = stringResource(R.string.toolbar_toggle_sort_mode)
                             )
                         }
@@ -895,7 +899,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                 description = stringResource(R.string.wifi_drop_toolbar_desc)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.WifiTethering,
+                                    imageVector = Icons.Rounded.WifiTethering,
                                     contentDescription = stringResource(R.string.settings_wifi_drop)
                                 )
                             }
@@ -907,7 +911,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
 
                             IconButton(onClick = { showEmptyTrashConfirm = true }) {
                                 Icon(
-                                    imageVector = Icons.Default.DeleteForever,
+                                    imageVector = Icons.Rounded.DeleteForever,
                                     contentDescription = stringResource(R.string.empty_trash),
                                     tint = MaterialTheme.colorScheme.error
                                 )
@@ -916,7 +920,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                             if (showEmptyTrashConfirm) {
                                 AlertDialog(
                                     onDismissRequest = { showEmptyTrashConfirm = false },
-                                    icon = { Icon(Icons.Default.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                                    icon = { Icon(Icons.Rounded.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                                     title = { Text(stringResource(R.string.album_empty_trash_title)) },
                                     text = { Text(stringResource(R.string.album_empty_trash_desc)) },
                                     confirmButton = {
@@ -944,7 +948,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
 
                             IconButton(onClick = { showVaultMenu = true }) {
                                 Icon(
-                                    imageVector = Icons.Default.MoreVert,
+                                    imageVector = Icons.Rounded.MoreVert,
                                     contentDescription = stringResource(R.string.vault_security_options)
                                 )
                             }
@@ -964,7 +968,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                             Text(stringResource(R.string.lock_vault_now_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                     },
-                                    leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                                    leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                                     onClick = {
                                         showVaultMenu = false
                                         viewModel.lockVault(context)
@@ -980,7 +984,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                             Text(stringResource(R.string.vault_security_settings_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                     },
-                                    leadingIcon = { Icon(Icons.Default.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                                    leadingIcon = { Icon(Icons.Rounded.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                                     onClick = {
                                         showVaultMenu = false
                                         viewModel.currentScreen = Screen.VaultSettings
@@ -997,7 +1001,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
 
                             IconButton(onClick = { showAlbumMenu = true }) {
                                 Icon(
-                                    imageVector = Icons.Default.MoreVert,
+                                    imageVector = Icons.Rounded.MoreVert,
                                     contentDescription = stringResource(R.string.album_options)
                                 )
                             }
@@ -1008,7 +1012,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                             ) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.scrub_album_title)) },
-                                    leadingIcon = { Icon(Icons.Default.Security, contentDescription = null) },
+                                    leadingIcon = { Icon(Icons.Rounded.PrivacyTip, contentDescription = null) },
                                     onClick = {
                                         showAlbumMenu = false
                                         showScrubCurrentAlbumDialog = true
@@ -1016,7 +1020,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                 )
                                 DropdownMenuItem(
                                     text = { Text(if (isAutoScrub) stringResource(R.string.auto_scrub_enabled_menu) else stringResource(R.string.auto_scrub_disabled_menu)) },
-                                    leadingIcon = { Icon(Icons.Default.Sync, contentDescription = null) },
+                                    leadingIcon = { Icon(Icons.Rounded.Sync, contentDescription = null) },
                                     onClick = {
                                         showAlbumMenu = false
                                         val newState = viewModel.toggleAutoScrubBucket(currentBucketId)
@@ -1071,13 +1075,13 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                             ) {
                                 SelectionActionButton(
                                     modifier = Modifier.weight(1f),
-                                    icon = Icons.Default.RestoreFromTrash,
+                                    icon = Icons.Rounded.RestoreFromTrash,
                                     label = stringResource(R.string.action_restore),
                                     onClick = { showSelectionRestoreConfirmDialog = true }
                                 )
                                 SelectionActionButton(
                                     modifier = Modifier.weight(1f),
-                                    icon = Icons.Default.DeleteForever,
+                                    icon = Icons.Rounded.DeleteForever,
                                     label = stringResource(R.string.delete_forever),
                                     tint = MaterialTheme.colorScheme.error,
                                     onClick = { showSelectionDeletePermanentlyConfirmDialog = true }
@@ -1093,7 +1097,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                             ) {
                                 SelectionActionButton(
                                     modifier = Modifier.weight(1f),
-                                    icon = Icons.Default.Visibility,
+                                    icon = Icons.Rounded.Visibility,
                                     label = stringResource(R.string.action_unhide),
                                     onClick = {
                                         com.hrshd1eux.imava.core.util.HapticUtil.performSelection(context)
@@ -1103,14 +1107,14 @@ fun MainScreenLayout(viewModel: MainViewModel) {
 
                                 SelectionActionButton(
                                     modifier = Modifier.weight(1f),
-                                    icon = Icons.Default.Share,
+                                    icon = Icons.Rounded.Share,
                                     label = stringResource(R.string.action_share),
                                     onClick = { showSelectionShareDialog = true }
                                 )
 
                                 SelectionActionButton(
                                     modifier = Modifier.weight(1f),
-                                    icon = Icons.Default.DeleteForever,
+                                    icon = Icons.Rounded.DeleteForever,
                                     label = stringResource(R.string.action_delete),
                                     tint = MaterialTheme.colorScheme.error,
                                     onClick = { showSelectionDeletePermanentlyConfirmDialog = true }
@@ -1119,7 +1123,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                 Box(modifier = Modifier.weight(1f)) {
                                     SelectionActionButton(
                                         modifier = Modifier.fillMaxWidth(),
-                                        icon = Icons.Default.MoreVert,
+                                        icon = Icons.Rounded.MoreVert,
                                         label = stringResource(R.string.action_more),
                                         onClick = { showSelectionMorePopup = true }
                                     )
@@ -1137,7 +1141,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                                 Text(stringResource(R.string.action_favorite), style = MaterialTheme.typography.bodyMedium)
                                             },
                                             leadingIcon = {
-                                                Icon(Icons.Default.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                                Icon(Icons.Rounded.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                             },
                                             onClick = {
                                                 showSelectionMorePopup = false
@@ -1154,7 +1158,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                                 }
                                             },
                                             leadingIcon = {
-                                                Icon(Icons.AutoMirrored.Filled.Label, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                                Icon(Icons.AutoMirrored.Rounded.Label, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                             },
                                             onClick = {
                                                 showSelectionMorePopup = false
@@ -1175,14 +1179,14 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                             ) {
                                 SelectionActionButton(
                                     modifier = Modifier.weight(1f),
-                                    icon = Icons.Default.Share,
+                                    icon = Icons.Rounded.Share,
                                     label = stringResource(R.string.action_share),
                                     onClick = { showSelectionShareDialog = true }
                                 )
 
                                 SelectionActionButton(
                                     modifier = Modifier.weight(1f),
-                                    icon = Icons.Default.Edit,
+                                    icon = Icons.Rounded.Edit,
                                     label = stringResource(R.string.action_edit),
                                     enabled = selectedIds.size == 1,
                                     onClick = {
@@ -1205,7 +1209,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
 
                                 SelectionActionButton(
                                     modifier = Modifier.weight(1f),
-                                    icon = Icons.Default.Delete,
+                                    icon = Icons.Rounded.Delete,
                                     label = stringResource(R.string.action_delete),
                                     tint = MaterialTheme.colorScheme.error,
                                     onClick = { showSelectionDeleteConfirmDialog = true }
@@ -1217,7 +1221,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                 ) {
                                     SelectionActionButton(
                                         modifier = Modifier.fillMaxWidth(),
-                                        icon = Icons.Default.MoreVert,
+                                        icon = Icons.Rounded.MoreVert,
                                         label = stringResource(R.string.action_more),
                                         onClick = { showSelectionMorePopup = true }
                                     )
@@ -1235,7 +1239,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                                 Text(stringResource(R.string.action_favorite), style = MaterialTheme.typography.bodyMedium)
                                             },
                                             leadingIcon = {
-                                                Icon(Icons.Default.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                                Icon(Icons.Rounded.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                             },
                                             onClick = {
                                                 showSelectionMorePopup = false
@@ -1252,7 +1256,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                                 }
                                             },
                                             leadingIcon = {
-                                                Icon(Icons.AutoMirrored.Filled.Label, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                                Icon(Icons.AutoMirrored.Rounded.Label, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                             },
                                             onClick = {
                                                 showSelectionMorePopup = false
@@ -1269,7 +1273,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                                     }
                                                 },
                                                 leadingIcon = {
-                                                    Icon(Icons.Default.Compress, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                                    Icon(Icons.Rounded.Compress, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                                 },
                                                 onClick = {
                                                     showSelectionMorePopup = false
@@ -1285,7 +1289,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                                     }
                                                 },
                                                 leadingIcon = {
-                                                    Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                                    Icon(Icons.AutoMirrored.Rounded.DriveFileMove, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                                 },
                                                 onClick = {
                                                     showSelectionMorePopup = false
@@ -1303,7 +1307,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                                     }
                                                 },
                                                 leadingIcon = {
-                                                    Icon(if (isViewingVault) Icons.Default.Visibility else Icons.Default.VisibilityOff, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                                    Icon(if (isViewingVault) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                                 },
                                                 onClick = {
                                                     showSelectionMorePopup = false
@@ -1325,7 +1329,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                                     }
                                                 },
                                                 leadingIcon = {
-                                                    Icon(Icons.Default.DriveFileRenameOutline, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                                    Icon(Icons.Rounded.DriveFileRenameOutline, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                                 },
                                                 onClick = {
                                                     showSelectionMorePopup = false
@@ -1348,7 +1352,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                                 }
                                             },
                                             leadingIcon = {
-                                                Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                                Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                             },
                                             onClick = {
                                                 showSelectionMorePopup = false
@@ -1379,7 +1383,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                                 }
                                             },
                                             leadingIcon = {
-                                                Icon(Icons.Default.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                                Icon(Icons.Rounded.PrivacyTip, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                             },
                                             onClick = {
                                                 showSelectionMorePopup = false
@@ -1402,7 +1406,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                                 }
                                             },
                                             leadingIcon = {
-                                                Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                                Icon(Icons.AutoMirrored.Rounded.RotateRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                             },
                                             onClick = {
                                                 showSelectionMorePopup = false
@@ -1430,7 +1434,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                                     }
                                                 },
                                                 leadingIcon = {
-                                                    Icon(Icons.Default.Dashboard, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                                    Icon(Icons.Rounded.Dashboard, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                                 },
                                                 enabled = selectedIds.size in 2..9,
                                                 onClick = {
@@ -1456,7 +1460,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                                     }
                                                 },
                                                 leadingIcon = {
-                                                    Icon(Icons.Default.Compare, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                                    Icon(Icons.Rounded.Compare, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                                 },
                                                 enabled = selectedIds.size == 2,
                                                 onClick = {
@@ -1478,7 +1482,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                                     }
                                                 },
                                                 leadingIcon = {
-                                                    Icon(Icons.Default.Slideshow, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                                    Icon(Icons.Rounded.Slideshow, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                                 },
                                                 onClick = {
                                                     showSelectionMorePopup = false
@@ -1500,7 +1504,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                                     }
                                                 },
                                                 leadingIcon = {
-                                                    Icon(Icons.Default.Print, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                                    Icon(Icons.Rounded.Print, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                                 },
                                                 onClick = {
                                                     showSelectionMorePopup = false
@@ -1524,7 +1528,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                                     }
                                                 },
                                                 leadingIcon = {
-                                                    Icon(Icons.Default.AccessTime, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                                    Icon(Icons.Rounded.AccessTime, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                                 },
                                                 onClick = {
                                                     showSelectionMorePopup = false
@@ -1555,7 +1559,13 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                     viewModel.currentScreen = Screen.Photos
                                 }
                             },
-                            icon = { Icon(Icons.Default.Photo, contentDescription = stringResource(R.string.nav_photos)) },
+                            icon = {
+                                val isPhotosTabSelected = currentScreen == Screen.Photos && viewModel.currentBucketId == null && viewModel.currentCategoryName == null
+                                Icon(
+                                    imageVector = if (isPhotosTabSelected) Icons.Rounded.PhotoLibrary else Icons.Outlined.PhotoLibrary,
+                                    contentDescription = stringResource(R.string.nav_photos)
+                                )
+                            },
                             label = { Text(stringResource(R.string.nav_photos)) }
                         )
                         NavigationBarItem(
@@ -1565,7 +1575,12 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                 viewModel.currentScreen = Screen.Albums
                                 viewModel.loadBuckets()
                             },
-                            icon = { Icon(Icons.Default.Album, contentDescription = stringResource(R.string.nav_albums)) },
+                            icon = {
+                                Icon(
+                                    imageVector = if (currentScreen == Screen.Albums) Icons.Rounded.PhotoAlbum else Icons.Outlined.PhotoAlbum,
+                                    contentDescription = stringResource(R.string.nav_albums)
+                                )
+                            },
                             label = { Text(stringResource(R.string.nav_albums)) }
                         )
                         NavigationBarItem(
@@ -1574,7 +1589,12 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                 viewModel.setSearchQuery("")
                                 viewModel.currentScreen = Screen.Settings
                             },
-                            icon = { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.nav_settings)) },
+                            icon = {
+                                Icon(
+                                    imageVector = if (currentScreen == Screen.Settings) Icons.Rounded.Settings else Icons.Outlined.Settings,
+                                    contentDescription = stringResource(R.string.nav_settings)
+                                )
+                            },
                             label = { Text(stringResource(R.string.nav_settings)) }
                         )
                     }
@@ -1711,7 +1731,13 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                         viewModel.currentScreen = Screen.Photos
                                     }
                                 },
-                                icon = { Icon(Icons.Default.Photo, contentDescription = stringResource(R.string.nav_photos)) },
+                                icon = {
+                                    val isPhotosRailSelected = currentScreen == Screen.Photos && viewModel.currentBucketId == null && viewModel.currentCategoryName == null
+                                    Icon(
+                                        imageVector = if (isPhotosRailSelected) Icons.Rounded.PhotoLibrary else Icons.Outlined.PhotoLibrary,
+                                        contentDescription = stringResource(R.string.nav_photos)
+                                    )
+                                },
                                 label = { Text(stringResource(R.string.nav_photos)) }
                             )
                             NavigationRailItem(
@@ -1721,7 +1747,12 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                     viewModel.currentScreen = Screen.Albums
                                     viewModel.loadBuckets()
                                 },
-                                icon = { Icon(Icons.Default.Album, contentDescription = stringResource(R.string.nav_albums)) },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (currentScreen == Screen.Albums) Icons.Rounded.PhotoAlbum else Icons.Outlined.PhotoAlbum,
+                                        contentDescription = stringResource(R.string.nav_albums)
+                                    )
+                                },
                                 label = { Text(stringResource(R.string.nav_albums)) }
                             )
                             NavigationRailItem(
@@ -1730,7 +1761,12 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                     viewModel.setSearchQuery("")
                                     viewModel.currentScreen = Screen.Settings
                                 },
-                                icon = { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.nav_settings)) },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (currentScreen == Screen.Settings) Icons.Rounded.Settings else Icons.Outlined.Settings,
+                                        contentDescription = stringResource(R.string.nav_settings)
+                                    )
+                                },
                                 label = { Text(stringResource(R.string.nav_settings)) }
                             )
                         }
@@ -2135,7 +2171,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                 shape = RoundedCornerShape(24.dp),
                 icon = {
                     Icon(
-                        imageVector = Icons.Default.SystemUpdate,
+                        imageVector = Icons.Rounded.SystemUpdate,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(36.dp)
@@ -2170,7 +2206,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                         },
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Icon(Icons.Default.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(stringResource(R.string.update_install_now))
                     }
@@ -2254,7 +2290,7 @@ fun PermissionFallbackScreen(onRequestPermissions: () -> Unit) {
             verticalArrangement = Arrangement.Center
         ) {
             Icon(
-                imageVector = Icons.Default.Shield,
+                imageVector = Icons.Rounded.Shield,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(72.dp)

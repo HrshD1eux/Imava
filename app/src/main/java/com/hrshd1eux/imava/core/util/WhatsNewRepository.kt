@@ -30,13 +30,13 @@ object WhatsNewRepository {
 
     val CURRENT_VERSION_NAME: String
         get() = try {
-            sanitizeVersion(com.hrshd1eux.imava.BuildConfig.VERSION_NAME).ifBlank { "1.1.139" }
+            sanitizeVersion(com.hrshd1eux.imava.BuildConfig.VERSION_NAME).ifBlank { "1.1.140" }
         } catch (_: Throwable) {
-            "1.1.139"
+            "1.1.140"
         }
 
     fun getReleases(currentVersion: String = CURRENT_VERSION_NAME): List<VersionRelease> {
-        val v0 = sanitizeVersion(currentVersion).ifBlank { "1.1.139" }
+        val v0 = sanitizeVersion(currentVersion).ifBlank { "1.1.140" }
         val v1 = getPreviousVersion(v0, 1)
         val v2 = getPreviousVersion(v0, 2)
 
@@ -77,7 +77,29 @@ object WhatsNewRepository {
         val clean = sanitizeVersion(version)
         val patch = clean.substringAfterLast(".").toIntOrNull() ?: 0
         return when {
-            patch >= 139 -> listOf(
+            patch >= 140 -> listOf(
+                WhatsNewItem(
+                    titleRes = R.string.wn_v140_whatsapp_sharing_title,
+                    descRes = R.string.wn_v140_whatsapp_sharing_desc,
+                    category = WhatsNewCategory.FIXES
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v140_delete_toast_clarity_title,
+                    descRes = R.string.wn_v140_delete_toast_clarity_desc,
+                    category = WhatsNewCategory.FIXES
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v140_rounded_icons_empty_states_title,
+                    descRes = R.string.wn_v140_rounded_icons_empty_states_desc,
+                    category = WhatsNewCategory.FEATURES
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v140_emoji_cleanup_and_tests_title,
+                    descRes = R.string.wn_v140_emoji_cleanup_and_tests_desc,
+                    category = WhatsNewCategory.SECURITY
+                )
+            )
+            patch == 139 -> listOf(
                 WhatsNewItem(
                     titleRes = R.string.wn_v139_nominatim_tap_title,
                     descRes = R.string.wn_v139_nominatim_tap_desc,

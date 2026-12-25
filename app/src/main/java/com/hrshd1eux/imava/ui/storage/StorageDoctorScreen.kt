@@ -26,16 +26,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.BlurOn
-import androidx.compose.material.icons.filled.BurstMode
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CleaningServices
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Screenshot
-import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.BurstMode
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Screenshot
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -127,7 +127,7 @@ fun StorageDoctorScreen(
                 title = { Text(stringResource(R.string.doctor_title)) },
                 navigationIcon = {
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
@@ -140,11 +140,10 @@ fun StorageDoctorScreen(
                                     val itemsToDelete = allMediaItems.filter { it.id in ids }
                                     viewModel.deleteMediaItems(context, itemsToDelete)
                                     selectedItemIds.value = emptySet()
-                                    Toast.makeText(context, context.getString(R.string.doctor_moved_trash_toast_fmt, itemsToDelete.size), Toast.LENGTH_SHORT).show()
                                 }
                             }
                         ) {
-                            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.doctor_trash_selected_cd), tint = MaterialTheme.colorScheme.error)
+                            Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.doctor_trash_selected_cd), tint = MaterialTheme.colorScheme.error)
                         }
                     }
                 },
@@ -185,7 +184,7 @@ fun StorageDoctorScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Default.CleaningServices,
+                            imageVector = Icons.Rounded.CleaningServices,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(36.dp)
@@ -275,7 +274,7 @@ fun StorageDoctorScreen(
                             HapticUtil.performSelection(context)
                         },
                         text = { Text(stringResource(R.string.doctor_large_videos, rep.largeVideos.size)) },
-                        icon = { Icon(Icons.Default.Videocam, contentDescription = null) }
+                        icon = { Icon(Icons.Rounded.Videocam, contentDescription = null) }
                     )
                     Tab(
                         selected = selectedTab == 1,
@@ -284,7 +283,7 @@ fun StorageDoctorScreen(
                             HapticUtil.performSelection(context)
                         },
                         text = { Text(stringResource(R.string.doctor_screenshots, rep.staleScreenshots.size)) },
-                        icon = { Icon(Icons.Default.Screenshot, contentDescription = null) }
+                        icon = { Icon(Icons.Rounded.Screenshot, contentDescription = null) }
                     )
                     Tab(
                         selected = selectedTab == 2,
@@ -293,7 +292,7 @@ fun StorageDoctorScreen(
                             HapticUtil.performSelection(context)
                         },
                         text = { Text(stringResource(R.string.doctor_burst_shots, rep.burstGroups.size)) },
-                        icon = { Icon(Icons.Default.BurstMode, contentDescription = null) }
+                        icon = { Icon(Icons.Rounded.BurstMode, contentDescription = null) }
                     )
                     Tab(
                         selected = selectedTab == 3,
@@ -321,7 +320,7 @@ fun StorageDoctorScreen(
                             }
                         },
                         text = { Text(if (hasScannedBlur) stringResource(R.string.doctor_blurry_photos, blurryPhotosList.size) else stringResource(R.string.doctor_tab_blurry)) },
-                        icon = { Icon(Icons.Default.BlurOn, contentDescription = null) }
+                        icon = { Icon(Icons.Rounded.BlurOn, contentDescription = null) }
                     )
                 }
 
@@ -366,7 +365,7 @@ fun StorageDoctorScreen(
                                                 modifier = Modifier.fillMaxSize()
                                             )
                                             Icon(
-                                                imageVector = Icons.Default.PlayArrow,
+                                                imageVector = Icons.Rounded.PlayArrow,
                                                 contentDescription = null,
                                                 tint = Color.White,
                                                 modifier = Modifier.align(Alignment.Center).size(24.dp)
@@ -393,7 +392,7 @@ fun StorageDoctorScreen(
                                             }
                                         ) {
                                             Icon(
-                                                imageVector = if (isSelected) Icons.Default.CheckCircle else Icons.Default.Delete,
+                                                imageVector = if (isSelected) Icons.Rounded.CheckCircle else Icons.Rounded.Delete,
                                                 contentDescription = null,
                                                 tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                                             )
@@ -457,7 +456,7 @@ fun StorageDoctorScreen(
                                             }
                                         ) {
                                             Icon(
-                                                imageVector = if (isSelected) Icons.Default.CheckCircle else Icons.Default.Delete,
+                                                imageVector = if (isSelected) Icons.Rounded.CheckCircle else Icons.Rounded.Delete,
                                                 contentDescription = null,
                                                 tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                                             )
@@ -505,7 +504,7 @@ fun StorageDoctorScreen(
                                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                                         verticalAlignment = Alignment.CenterVertically
                                                     ) {
-                                                        Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                                                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
                                                         Spacer(modifier = Modifier.width(4.dp))
                                                         Text(stringResource(R.string.doctor_keep_best), style = MaterialTheme.typography.labelSmall, color = Color.White)
                                                     }
@@ -534,7 +533,7 @@ fun StorageDoctorScreen(
                                                                 modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)),
                                                                 contentAlignment = Alignment.Center
                                                             ) {
-                                                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                                                                Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                                             }
                                                         }
                                                     }
@@ -588,7 +587,7 @@ fun StorageDoctorScreen(
                                             horizontalAlignment = Alignment.CenterHorizontally
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Default.BlurOn,
+                                                imageVector = Icons.Rounded.BlurOn,
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.size(48.dp)
@@ -723,7 +722,7 @@ fun StorageDoctorScreen(
                                             }
                                         ) {
                                             Icon(
-                                                imageVector = if (isSelected) Icons.Default.CheckCircle else Icons.Default.Delete,
+                                                imageVector = if (isSelected) Icons.Rounded.CheckCircle else Icons.Rounded.Delete,
                                                 contentDescription = null,
                                                 tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                                             )

@@ -4,17 +4,21 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import com.hrshd1eux.imava.data.model.MediaItem
-import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -24,9 +28,11 @@ class SharingUtilsTest {
 
     private lateinit var mockContext: Context
     private lateinit var tempDir: File
+    private val testDispatcher = UnconfinedTestDispatcher()
 
     @Before
     fun setUp() {
+        Dispatchers.setMain(testDispatcher)
         mockContext = mockk(relaxed = true)
         tempDir = File(System.getProperty("java.io.tmpdir"), "sharing_utils_test_${System.currentTimeMillis()}").apply { mkdirs() }
         every { mockContext.cacheDir } returns tempDir
@@ -37,6 +43,7 @@ class SharingUtilsTest {
 
     @After
     fun tearDown() {
+        Dispatchers.resetMain()
         tempDir.deleteRecursively()
         unmockkAll()
     }
@@ -76,7 +83,68 @@ class SharingUtilsTest {
 
         SharingUtils.shareMedia(mockContext, listOf(videoItem), SharePrivacyMode.STRIP_ALL)
 
-        // Verifies chooser was created and started without creating temporary files or OOM
         verify(atLeast = 1) { Intent.createChooser(any(), any()) }
+        verify(atLeast = 1) { mockChooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        assertTrue(tempDir.listFiles().isNullOrEmpty())
+    }
+
+    @Test
+    fun testNormalizeMimeType_fixesJpgAndInfersFromExtension() {
+        assertEquals("image/jpeg", SharingUtils.normalizeMimeType("image/jpg", "a.jpg"))
+        assertEquals("image/jpeg", SharingUtils.normalizeMimeType("application/octet-stream", "/DCIM/IMG_1.JPG"))
+        assertEquals("image/png", SharingUtils.normalizeMimeType("", "/Pictures/screen.PNG"))
+        assertEquals("image/webp", SharingUtils.normalizeMimeType("image/*", "/Download/sticker.webp"))
+        assertEquals("video/mp4", SharingUtils.normalizeMimeType("*/*", "/Movies/clip.MP4"))
+    }
+
+    @Test
+    fun testResolveShareIntentType_handlesHomogeneousAndMixedBatches() {
+        assertEquals("image/jpeg", SharingUtils.resolveShareIntentType(listOf("image/jpg")))
+        assertEquals("image/jpeg", SharingUtils.resolveShareIntentType(listOf("image/jpeg", "image/jpg")))
+        assertEquals("image/*", SharingUtils.resolveShareIntentType(listOf("image/jpeg", "image/png")))
+        assertEquals("video/*", SharingUtils.resolveShareIntentType(listOf("video/mp4", "video/webm")))
+        assertEquals("*/*", SharingUtils.resolveShareIntentType(listOf("image/jpeg", "video/mp4")))
+    }
+
+    @Test
+    fun testSanitizeShareFileName_lowercasesAndFixesExtensionAndUnsafeChars() {
+        assertEquals(
+            "0_42_My_Photo_1.jpg",
+            SharingUtils.sanitizeShareFileName(0, 42L, "/storage/emulated/0/DCIM/My Photo #1.JPG", "image/jpeg")
+        )
+        assertEquals(
+            "1_99_download.webp",
+            SharingUtils.sanitizeShareFileName(1, 99L, "/storage/emulated/0/Download/download.jpg", "image/webp")
+        )
+        assertEquals(
+            "2_7_noext.png",
+            SharingUtils.sanitizeShareFileName(2, 7L, "/storage/emulated/0/Pictures/noext", "image/png")
+        )
+        assertTrue(SharingUtils.hasLowercaseKnownImageExtension("/DCIM/IMG_1.jpg"))
+        assertFalse(SharingUtils.hasLowercaseKnownImageExtension("/DCIM/IMG_1.JPG"))
+        assertFalse(SharingUtils.hasLowercaseKnownImageExtension("/DCIM/noext"))
+    }
+
+    @Test
+    fun testDetectImageMimeFromHeader_detectsCommonImageFormats() {
+        assertEquals("image/jpeg", SharingUtils.detectImageMimeFromHeader(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte())))
+        assertEquals("image/png", SharingUtils.detectImageMimeFromHeader(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)))
+        assertEquals("image/gif", SharingUtils.detectImageMimeFromHeader("GIF89a".toByteArray(Charsets.US_ASCII)))
+        assertEquals("image/webp", SharingUtils.detectImageMimeFromHeader("RIFF\u0000\u0000\u0000\u0000WEBP".toByteArray(Charsets.ISO_8859_1)))
+        assertEquals("image/heic", SharingUtils.detectImageMimeFromHeader("\u0000\u0000\u0000\u0018ftypheic".toByteArray(Charsets.ISO_8859_1)))
+        assertEquals("image/avif", SharingUtils.detectImageMimeFromHeader("\u0000\u0000\u0000\u0018ftypavif".toByteArray(Charsets.ISO_8859_1)))
+        assertNull(SharingUtils.detectImageMimeFromHeader(byteArrayOf(0x01, 0x02, 0x03, 0x04)))
+    }
+
+    @Test
+    fun testExifWritableMime_onlyAllowsJpegPngWebp() {
+        assertTrue(ExifSanitizerUtil.isExifWritableMime("image/jpeg"))
+        assertTrue(ExifSanitizerUtil.isExifWritableMime("image/jpg"))
+        assertTrue(ExifSanitizerUtil.isExifWritableMime("image/png"))
+        assertTrue(ExifSanitizerUtil.isExifWritableMime("image/webp"))
+        assertFalse(ExifSanitizerUtil.isExifWritableMime("image/gif"))
+        assertFalse(ExifSanitizerUtil.isExifWritableMime("image/heic"))
+        assertFalse(ExifSanitizerUtil.isExifWritableMime("image/x-adobe-dng"))
+        assertFalse(ExifSanitizerUtil.isExifWritableMime("video/mp4"))
     }
 }

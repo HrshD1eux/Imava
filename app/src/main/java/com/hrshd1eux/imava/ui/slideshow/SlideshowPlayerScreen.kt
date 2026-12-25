@@ -27,12 +27,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -211,7 +211,7 @@ fun SlideshowPlayerScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.slideshow_exit_cd), tint = Color.White)
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.slideshow_exit_cd), tint = Color.White)
                 }
 
                 Text(
@@ -228,7 +228,7 @@ fun SlideshowPlayerScreen(
                     }
                 ) {
                     Icon(
-                        Icons.Default.Shuffle,
+                        Icons.Rounded.Shuffle,
                         contentDescription = stringResource(R.string.slideshow_shuffle_cd),
                         tint = if (isShuffled) MaterialTheme.colorScheme.primary else Color.White
                     )
@@ -283,7 +283,7 @@ fun SlideshowPlayerScreen(
                             HapticUtil.performSelection(context)
                         }
                     ) {
-                        Icon(Icons.Default.SkipPrevious, contentDescription = stringResource(R.string.slideshow_prev_cd), tint = Color.White, modifier = Modifier.size(32.dp))
+                        Icon(Icons.Rounded.SkipPrevious, contentDescription = stringResource(R.string.slideshow_prev_cd), tint = Color.White, modifier = Modifier.size(32.dp))
                     }
 
                     Surface(
@@ -298,7 +298,7 @@ fun SlideshowPlayerScreen(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                 contentDescription = stringResource(if (isPlaying) R.string.video_pause_cd else R.string.video_play_action_cd),
                                 tint = Color.White,
                                 modifier = Modifier.size(32.dp)
@@ -312,7 +312,7 @@ fun SlideshowPlayerScreen(
                             HapticUtil.performSelection(context)
                         }
                     ) {
-                        Icon(Icons.Default.SkipNext, contentDescription = stringResource(R.string.slideshow_next_cd), tint = Color.White, modifier = Modifier.size(32.dp))
+                        Icon(Icons.Rounded.SkipNext, contentDescription = stringResource(R.string.slideshow_next_cd), tint = Color.White, modifier = Modifier.size(32.dp))
                     }
                 }
             }

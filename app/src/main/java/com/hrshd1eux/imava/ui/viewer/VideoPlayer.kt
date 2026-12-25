@@ -34,19 +34,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Audiotrack
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.RepeatOne
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Audiotrack
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -423,7 +423,7 @@ fun VideoPlayerContainer(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.PlayArrow,
+                    imageVector = Icons.Rounded.PlayArrow,
                     contentDescription = stringResource(R.string.video_play_cd),
                     tint = Color.White,
                     modifier = Modifier.size(44.dp)
@@ -491,7 +491,7 @@ fun VideoPlayerContainer(
                             modifier = Modifier.size(32.dp)
                         ) {
                             Icon(
-                                imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                 contentDescription = if (isPlaying) stringResource(R.string.video_pause_cd) else stringResource(R.string.video_play_action_cd),
                                 tint = Color.White,
                                 modifier = Modifier.size(20.dp)
@@ -511,7 +511,7 @@ fun VideoPlayerContainer(
                                 modifier = Modifier.size(28.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.SkipPrevious,
+                                    imageVector = Icons.Rounded.SkipPrevious,
                                     contentDescription = stringResource(R.string.video_prev_frame_cd),
                                     tint = Color.White.copy(alpha = 0.9f),
                                     modifier = Modifier.size(16.dp)
@@ -530,7 +530,7 @@ fun VideoPlayerContainer(
                                 modifier = Modifier.size(28.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.SkipNext,
+                                    imageVector = Icons.Rounded.SkipNext,
                                     contentDescription = stringResource(R.string.video_next_frame_cd),
                                     tint = Color.White.copy(alpha = 0.9f),
                                     modifier = Modifier.size(16.dp)
@@ -559,7 +559,7 @@ fun VideoPlayerContainer(
                             modifier = Modifier.size(32.dp)
                         ) {
                             Icon(
-                                imageVector = if (isLooping) Icons.Default.RepeatOne else Icons.Default.Repeat,
+                                imageVector = if (isLooping) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
                                 contentDescription = stringResource(R.string.video_toggle_repeat_cd),
                                 tint = if (isLooping) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.7f),
                                 modifier = Modifier.size(18.dp)
@@ -585,7 +585,7 @@ fun VideoPlayerContainer(
                             modifier = Modifier.size(32.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Subtitles,
+                                imageVector = Icons.Rounded.Subtitles,
                                 contentDescription = stringResource(R.string.video_tracks_cd),
                                 tint = Color.White,
                                 modifier = Modifier.size(18.dp)
@@ -612,7 +612,7 @@ fun VideoPlayerContainer(
                             modifier = Modifier.size(32.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.CameraAlt,
+                                imageVector = Icons.Rounded.CameraAlt,
                                 contentDescription = stringResource(R.string.video_capture_frame_cd),
                                 tint = Color.White,
                                 modifier = Modifier.size(18.dp)
@@ -693,7 +693,7 @@ fun VideoPlayerContainer(
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                                 if (isSel) {
-                                    Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                 }
                             }
                         }
@@ -764,7 +764,7 @@ fun VideoPlayerContainer(
                                     ) {
                                         Text(text = trackName, style = MaterialTheme.typography.bodyMedium)
                                         if (isSelected) {
-                                            Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                            Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                         }
                                     }
                                 }
@@ -803,7 +803,7 @@ fun VideoPlayerContainer(
                             ) {
                                 Text(text = stringResource(R.string.video_off_disabled), style = MaterialTheme.typography.bodyMedium)
                                 if (isNoneSelected) {
-                                    Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                 }
                             }
                         }
@@ -837,7 +837,7 @@ fun VideoPlayerContainer(
                                 ) {
                                     Text(text = trackName, style = MaterialTheme.typography.bodyMedium)
                                     if (isSelected) {
-                                        Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     }
                                 }
                             }
