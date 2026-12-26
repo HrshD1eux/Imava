@@ -73,15 +73,13 @@ object VaultCacheManager {
 
     fun clearCache(context: Context) {
         try {
-            val baseCacheDir = context.cacheDir ?: return
+            val baseCacheDir = context.cacheDir?.takeIf { !it.path.isNullOrBlank() } ?: return
             val cacheDir = File(baseCacheDir, "vault_cache")
             if (cacheDir.exists()) {
                 cacheDir.deleteRecursively()
             }
-            val sharedDir = File(baseCacheDir, "shared_images")
-            if (sharedDir.exists()) {
-                sharedDir.deleteRecursively()
-            }
+            // Note: Do NOT delete shared_images here; SharingUtils launches an external chooser/app
+            // which fires ON_STOP while the target app still needs to read the FileProvider URI.
             baseCacheDir.listFiles { _, name -> name.startsWith("decrypted_") }?.forEach {
                 it.delete()
             }
@@ -89,6 +87,29 @@ object VaultCacheManager {
                 val imageLoader = coil.Coil.imageLoader(context)
                 imageLoader.memoryCache?.clear()
             } catch (_: Exception) {}
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    /**
+     * Purges staged public/vault share directories. Called on cold startup or vault deletion,
+     * never mid-share during transient ON_STOP transitions.
+     */
+    fun clearShareCache(context: Context) {
+        try {
+            context.cacheDir?.takeIf { !it.path.isNullOrBlank() }?.let { baseCacheDir ->
+                val sharedDir = File(baseCacheDir, "shared_images")
+                if (sharedDir.exists()) {
+                    sharedDir.deleteRecursively()
+                }
+            }
+            context.externalCacheDir?.takeIf { !it.path.isNullOrBlank() }?.let { extCacheDir ->
+                val sharedMediaDir = File(extCacheDir, "shared_media")
+                if (sharedMediaDir.exists()) {
+                    sharedMediaDir.deleteRecursively()
+                }
+            }
         } catch (e: Exception) {
             e.printStackTrace()
         }

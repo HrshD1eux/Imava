@@ -1,6 +1,11 @@
 package com.hrshd1eux.imava.core.util
 
 import android.content.Context
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
+import android.media.MediaMuxer
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Environment
@@ -12,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import java.nio.ByteBuffer
 import java.security.SecureRandom
 import kotlin.math.cos
 import kotlin.math.sin
@@ -323,6 +329,142 @@ object ExifSanitizerUtil {
         }
     }
 
+    private val SANITIZABLE_VIDEO_MIMES = setOf("video/mp4", "video/quicktime", "video/3gpp", "video/m4v")
+    private val ISO6709_REGEX = Regex("^([+-]\\d+(?:\\.\\d+)?)([+-]\\d+(?:\\.\\d+)?)")
+
+    fun isVideoSanitizableMime(mimeType: String?): Boolean {
+        val normalized = mimeType?.trim()?.lowercase() ?: return false
+        return normalized in SANITIZABLE_VIDEO_MIMES
+    }
+
+    internal fun parseIso6709Location(raw: String?): Pair<Double, Double>? {
+        val text = raw?.trim() ?: return null
+        val match = ISO6709_REGEX.find(text) ?: return null
+        val lat = match.groupValues[1].toDoubleOrNull() ?: return null
+        val lon = match.groupValues[2].toDoubleOrNull() ?: return null
+        if (lat !in -90.0..90.0 || lon !in -180.0..180.0) return null
+        return lat to lon
+    }
+
+    internal fun fuzzCoordinates(lat: Double, lon: Double, radiusKm: Double = 2.0): Pair<Double, Double> {
+        val secureRandom = SecureRandom()
+        val angle = secureRandom.nextDouble() * 2 * Math.PI
+        val distance = (radiusKm * 0.7) + (secureRandom.nextDouble() * radiusKm * 0.6) // ~1.4 - 2.6 km
+
+        val deltaLat = (distance * cos(angle)) / 111.32
+        val cosLat = cos(Math.toRadians(lat)).coerceAtLeast(0.01)
+        val deltaLon = (distance * sin(angle)) / (111.32 * cosLat)
+
+        val fuzzedLat = (lat + deltaLat).coerceIn(-89.9, 89.9)
+        val fuzzedLon = (lon + deltaLon).coerceIn(-179.9, 179.9)
+
+        val roundedLat = round(fuzzedLat * 100.0) / 100.0
+        val roundedLon = round(fuzzedLon * 100.0) / 100.0
+        return roundedLat to roundedLon
+    }
+
+    /**
+     * Losslessly remuxes MP4/MOV/3GP video and audio tracks into [destFile] to strip container GPS,
+     * device/camera atoms, and encoder metadata on [SharePrivacyMode.STRIP_ALL], or rewrites
+     * coordinates with a coarse ~2 km offset on [SharePrivacyMode.FUZZ_LOCATION].
+     * Returns false if the container/codec cannot be cleanly remuxed.
+     */
+    fun sanitizeVideo(sourceFile: File, destFile: File, privacyMode: SharePrivacyMode): Boolean {
+        if (privacyMode == SharePrivacyMode.FULL_METADATA) return false
+        if (!sourceFile.exists() || sourceFile.length() == 0L) return false
+
+        val tempOut = File(destFile.parentFile, "${destFile.name}.remux_tmp")
+        val extractor = MediaExtractor()
+        val retriever = MediaMetadataRetriever()
+        var muxer: MediaMuxer? = null
+
+        return try {
+            var rotationStr: String? = null
+            var rawLocation: String? = null
+            try {
+                retriever.setDataSource(sourceFile.absolutePath)
+                rotationStr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)
+                rawLocation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_LOCATION)
+            } catch (_: Exception) {}
+
+            extractor.setDataSource(sourceFile.absolutePath)
+            val muxerInstance = MediaMuxer(tempOut.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            muxer = muxerInstance
+
+            val trackMap = HashMap<Int, Int>()
+            var maxBufferSize = 1024 * 1024
+            var formatRotation: Int? = null
+
+            for (i in 0 until extractor.trackCount) {
+                val format = extractor.getTrackFormat(i)
+                val mime = format.getString(MediaFormat.KEY_MIME) ?: continue
+                if (mime.startsWith("video/") || mime.startsWith("audio/")) {
+                    extractor.selectTrack(i)
+                    trackMap[i] = muxerInstance.addTrack(format)
+                    if (mime.startsWith("video/") && formatRotation == null && format.containsKey(MediaFormat.KEY_ROTATION)) {
+                        formatRotation = format.getInteger(MediaFormat.KEY_ROTATION)
+                    }
+                    if (format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) {
+                        maxBufferSize = maxOf(maxBufferSize, format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE))
+                    }
+                }
+            }
+
+            if (trackMap.isEmpty()) return false
+
+            muxerInstance.setOrientationHint(VideoTrimmer.parseRotationDegrees(rotationStr, formatRotation))
+            if (privacyMode == SharePrivacyMode.FUZZ_LOCATION) {
+                parseIso6709Location(rawLocation)?.let { (lat, lon) ->
+                    val (fLat, fLon) = fuzzCoordinates(lat, lon)
+                    muxerInstance.setLocation(fLat.toFloat(), fLon.toFloat())
+                }
+            }
+
+            muxerInstance.start()
+            val buffer = ByteBuffer.allocateDirect(maxBufferSize)
+            val bufferInfo = MediaCodec.BufferInfo()
+            while (true) {
+                val trackIndex = extractor.sampleTrackIndex
+                if (trackIndex < 0) break
+                val dstTrack = trackMap[trackIndex]
+                if (dstTrack != null) {
+                    val sampleSize = extractor.readSampleData(buffer, 0)
+                    if (sampleSize < 0) break
+                    bufferInfo.size = sampleSize
+                    bufferInfo.presentationTimeUs = extractor.sampleTime.coerceAtLeast(0L)
+                    bufferInfo.flags = if ((extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC) != 0) {
+                        MediaCodec.BUFFER_FLAG_KEY_FRAME
+                    } else {
+                        0
+                    }
+                    bufferInfo.offset = 0
+                    muxerInstance.writeSampleData(dstTrack, buffer, bufferInfo)
+                }
+                extractor.advance()
+            }
+
+            muxerInstance.stop()
+            muxerInstance.release()
+            muxer = null
+
+            if (!tempOut.exists() || tempOut.length() == 0L) return false
+            if (destFile.exists()) destFile.delete()
+            if (!tempOut.renameTo(destFile)) {
+                tempOut.copyTo(destFile, overwrite = true)
+            }
+            destFile.exists() && destFile.length() > 0L
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        } finally {
+            try { muxer?.stop() } catch (_: Exception) {}
+            try { muxer?.release() } catch (_: Exception) {}
+            try { extractor.release() } catch (_: Exception) {}
+            try { retriever.release() } catch (_: Exception) {}
+            if (tempOut.exists()) tempOut.delete()
+        }
+    }
+
     /**
      * Obfuscates GPS coordinates by adding a coarse random offset (~1.4–2.6 km)
      * and rounding to 2 decimal places (~1.1 km block), while obliterating micro-timestamps,
@@ -335,20 +477,7 @@ object ExifSanitizerUtil {
             val latLong = exif.latLong
 
             if (latLong != null && latLong.size >= 2) {
-                val secureRandom = SecureRandom()
-                val angle = secureRandom.nextDouble() * 2 * Math.PI
-                val distance = (radiusKm * 0.7) + (secureRandom.nextDouble() * radiusKm * 0.6) // ~1.4 - 2.6 km
-
-                val deltaLat = (distance * cos(angle)) / 111.32
-                val cosLat = cos(Math.toRadians(latLong[0])).coerceAtLeast(0.01)
-                val deltaLon = (distance * sin(angle)) / (111.32 * cosLat)
-
-                val fuzzedLat = (latLong[0] + deltaLat).coerceIn(-89.9, 89.9)
-                val fuzzedLon = (latLong[1] + deltaLon).coerceIn(-179.9, 179.9)
-
-                val roundedLat = round(fuzzedLat * 100.0) / 100.0
-                val roundedLon = round(fuzzedLon * 100.0) / 100.0
-
+                val (roundedLat, roundedLon) = fuzzCoordinates(latLong[0], latLong[1], radiusKm)
                 exif.setLatLong(roundedLat, roundedLon)
             }
 

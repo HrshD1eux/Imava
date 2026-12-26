@@ -27,9 +27,76 @@ object AppLockManager {
     private var isTrashUnlockedInSession = false
     private val sessionUnlockedBuckets = mutableSetOf<Long>()
     private var lastBackgroundTimestamp = 0L
+    @Volatile private var expectedExternalFlowUntilMs = 0L
+    private const val DEFAULT_EXTERNAL_FLOW_GRACE_MS = 180_000L
+
+    private val prefsCacheLock = Any()
+    @Volatile private var cachedPrefsRef: SharedPreferences? = null
+    @Volatile private var cachedLockedBucketIds: Set<Long>? = null
+    @Volatile private var cachedLockedBucketNames: Set<String>? = null
+    @Volatile private var cachedLockedFolderPaths: Set<String>? = null
+
+    data class LockedBucketSnapshot(
+        val lockedIds: Set<Long>,
+        val lockedNames: Set<String>,
+        val sessionUnlocked: Set<Long>
+    ) {
+        fun isConfiguredLocked(bucketId: Long, bucketName: String? = null): Boolean {
+            return bucketId in lockedIds || (bucketName != null && bucketName.lowercase() in lockedNames)
+        }
+
+        fun isLockedForSession(bucketId: Long, bucketName: String? = null): Boolean {
+            return isConfiguredLocked(bucketId, bucketName) && bucketId !in sessionUnlocked
+        }
+    }
+
+    internal fun clearCacheForTesting() {
+        synchronized(prefsCacheLock) {
+            cachedPrefsRef = null
+            cachedLockedBucketIds = null
+            cachedLockedBucketNames = null
+            cachedLockedFolderPaths = null
+        }
+        expectedExternalFlowUntilMs = 0L
+        lastBackgroundTimestamp = 0L
+    }
+
+    /**
+     * Marks an intentional in-app handoff to a system picker or share chooser so transient
+     * ON_STOP lifecycle transitions do not immediately lock the vault or discard shared URIs.
+     */
+    fun beginExpectedExternalFlow(durationMs: Long = DEFAULT_EXTERNAL_FLOW_GRACE_MS) {
+        expectedExternalFlowUntilMs = System.currentTimeMillis() + durationMs.coerceAtLeast(0L)
+    }
+
+    fun isExpectedExternalFlowActive(nowMs: Long = System.currentTimeMillis()): Boolean {
+        val until = expectedExternalFlowUntilMs
+        return until > 0L && nowMs <= until
+    }
+
+    fun consumeExpectedExternalFlow(nowMs: Long = System.currentTimeMillis()): Boolean {
+        val active = isExpectedExternalFlowActive(nowMs)
+        expectedExternalFlowUntilMs = 0L
+        return active
+    }
+
+    private fun ensureCacheMatchesPrefs(prefs: SharedPreferences) {
+        if (cachedPrefsRef !== prefs) {
+            synchronized(prefsCacheLock) {
+                if (cachedPrefsRef !== prefs) {
+                    cachedPrefsRef = prefs
+                    cachedLockedBucketIds = null
+                    cachedLockedBucketNames = null
+                    cachedLockedFolderPaths = null
+                }
+            }
+        }
+    }
 
     private fun getPrefs(context: Context): SharedPreferences {
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        ensureCacheMatchesPrefs(prefs)
+        return prefs
     }
 
     fun isAppLockEnabled(context: Context): Boolean {
@@ -101,7 +168,11 @@ object AppLockManager {
         notifyLockStateChanged()
     }
 
-    fun onAppResume() {
+    fun onAppResume(bypassLock: Boolean = false) {
+        if (bypassLock || isExpectedExternalFlowActive()) {
+            lastBackgroundTimestamp = 0L
+            return
+        }
         if (lastBackgroundTimestamp > 0L) {
             val elapsed = System.currentTimeMillis() - lastBackgroundTimestamp
             // Re-lock if backgrounded for more than 30 seconds
@@ -211,39 +282,83 @@ object AppLockManager {
         notifyLockStateChanged()
     }
 
+    fun getLockedSnapshot(context: Context): LockedBucketSnapshot {
+        val ids = getLockedBucketIds(context)
+        val names = getLockedBucketNames(context)
+        val unlocked = synchronized(prefsCacheLock) { sessionUnlockedBuckets.toSet() }
+        return LockedBucketSnapshot(ids, names, unlocked)
+    }
+
     fun getActiveLockedBucketIds(context: Context): Set<Long> {
         val locked = getLockedBucketIds(context)
-        return locked.filter { it !in sessionUnlockedBuckets }.toSet()
+        val unlocked = synchronized(prefsCacheLock) { sessionUnlockedBuckets.toSet() }
+        return locked.filter { it !in unlocked }.toSet()
     }
 
     fun getLockedBucketIds(context: Context): Set<Long> {
-        val rawSet = getPrefs(context).getStringSet(KEY_LOCKED_BUCKETS, emptySet()) ?: emptySet()
-        return rawSet.mapNotNull { it.toLongOrNull() }.toSet()
+        val prefs = getPrefs(context)
+        cachedLockedBucketIds?.let { return it }
+        return synchronized(prefsCacheLock) {
+            cachedLockedBucketIds?.let { return it }
+            val rawSet = prefs.getStringSet(KEY_LOCKED_BUCKETS, emptySet()) ?: emptySet()
+            val parsed = rawSet.mapNotNull { it.toLongOrNull() }.toSet()
+            cachedLockedBucketIds = parsed
+            parsed
+        }
     }
 
     fun getLockedBucketNames(context: Context): Set<String> {
-        return getPrefs(context).getStringSet(KEY_LOCKED_NAMES, emptySet()) ?: emptySet()
+        val prefs = getPrefs(context)
+        cachedLockedBucketNames?.let { return it }
+        return synchronized(prefsCacheLock) {
+            cachedLockedBucketNames?.let { return it }
+            val copied = (prefs.getStringSet(KEY_LOCKED_NAMES, emptySet()) ?: emptySet()).toSet()
+            cachedLockedBucketNames = copied
+            copied
+        }
     }
 
     fun getLockedFolderPaths(context: Context): Set<String> {
-        return getPrefs(context).getStringSet(KEY_LOCKED_PATHS, emptySet()) ?: emptySet()
+        val prefs = getPrefs(context)
+        cachedLockedFolderPaths?.let { return it }
+        return synchronized(prefsCacheLock) {
+            cachedLockedFolderPaths?.let { return it }
+            val copied = (prefs.getStringSet(KEY_LOCKED_PATHS, emptySet()) ?: emptySet()).toSet()
+            cachedLockedFolderPaths = copied
+            copied
+        }
     }
 
     private fun saveLockedBucketIds(context: Context, ids: Set<Long>) {
-        getPrefs(context).edit()
-            .putStringSet(KEY_LOCKED_BUCKETS, ids.map { it.toString() }.toSet())
-            .apply()
+        val snapshot = ids.toSet()
+        synchronized(prefsCacheLock) {
+            val prefs = getPrefs(context)
+            prefs.edit()
+                .putStringSet(KEY_LOCKED_BUCKETS, snapshot.map { it.toString() }.toSet())
+                .apply()
+            cachedLockedBucketIds = snapshot
+        }
     }
 
     private fun saveLockedBucketNames(context: Context, names: Set<String>) {
-        getPrefs(context).edit()
-            .putStringSet(KEY_LOCKED_NAMES, names)
-            .apply()
+        val snapshot = names.toSet()
+        synchronized(prefsCacheLock) {
+            val prefs = getPrefs(context)
+            prefs.edit()
+                .putStringSet(KEY_LOCKED_NAMES, snapshot)
+                .apply()
+            cachedLockedBucketNames = snapshot
+        }
     }
 
     private fun saveLockedFolderPaths(context: Context, paths: Set<String>) {
-        getPrefs(context).edit()
-            .putStringSet(KEY_LOCKED_PATHS, paths)
-            .apply()
+        val snapshot = paths.toSet()
+        synchronized(prefsCacheLock) {
+            val prefs = getPrefs(context)
+            prefs.edit()
+                .putStringSet(KEY_LOCKED_PATHS, snapshot)
+                .apply()
+            cachedLockedFolderPaths = snapshot
+        }
     }
 }

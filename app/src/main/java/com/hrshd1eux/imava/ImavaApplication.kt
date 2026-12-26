@@ -23,6 +23,7 @@ class ImavaApplication : Application(), ImageLoaderFactory {
         super.onCreate()
         try {
             com.hrshd1eux.imava.core.util.VaultCacheManager.clearCache(this)
+            com.hrshd1eux.imava.core.util.VaultCacheManager.clearShareCache(this)
         } catch (_: Exception) {}
         try {
             androidx.work.WorkManager.getInstance(this).cancelUniqueWork("TrashAutoPurgeWork")

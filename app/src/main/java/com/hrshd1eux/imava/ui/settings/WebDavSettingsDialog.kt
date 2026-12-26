@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -62,11 +64,13 @@ import androidx.compose.ui.unit.dp
 import androidx.core.os.ConfigurationCompat
 import com.hrshd1eux.imava.R
 import com.hrshd1eux.imava.data.model.MediaItem
+import com.hrshd1eux.imava.data.sync.webdav.UntrustedCertificateException
 import com.hrshd1eux.imava.data.sync.webdav.WebDavClient
 import com.hrshd1eux.imava.data.sync.webdav.WebDavConfig
 import com.hrshd1eux.imava.data.sync.webdav.WebDavConfigManager
 import com.hrshd1eux.imava.data.sync.webdav.WebDavSyncManager
 import kotlinx.coroutines.launch
+import java.net.URI
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -85,6 +89,40 @@ fun WebDavSettingsDialog(
     var testStatusMessage by remember { mutableStateOf<String?>(null) }
     var isTestingConnection by remember { mutableStateOf(false) }
     var isTestSuccessful by remember { mutableStateOf<Boolean?>(null) }
+    var pendingUntrustedCert by remember { mutableStateOf<UntrustedCertificateException?>(null) }
+
+    fun extractHostSafe(url: String): String {
+        return try {
+            URI(url.trim()).host.orEmpty().lowercase(Locale.ROOT)
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
+    fun runConnectionTest(targetConfig: WebDavConfig) {
+        isTestingConnection = true
+        testStatusMessage = null
+        isTestSuccessful = null
+        scope.launch {
+            val result = WebDavClient.testConnection(targetConfig, context)
+            isTestingConnection = false
+            if (result.isSuccess) {
+                isTestSuccessful = true
+                testStatusMessage = result.getOrNull() ?: context.getString(R.string.webdav_connected_ok)
+            } else {
+                val err = result.exceptionOrNull()
+                val untrusted = WebDavClient.findUntrustedCertificateException(err)
+                if (untrusted != null) {
+                    pendingUntrustedCert = untrusted
+                    isTestSuccessful = false
+                    testStatusMessage = context.getString(R.string.webdav_cert_untrusted_msg)
+                } else {
+                    isTestSuccessful = false
+                    testStatusMessage = err?.message ?: context.getString(R.string.webdav_conn_failed)
+                }
+            }
+        }
+    }
 
     val isSyncing by WebDavSyncManager.isSyncing.collectAsState()
     val syncStatusText by WebDavSyncManager.syncStatus.collectAsState()
@@ -138,7 +176,11 @@ fun WebDavSettingsDialog(
                 OutlinedTextField(
                     value = config.serverUrl,
                     onValueChange = {
-                        config = config.copy(serverUrl = it)
+                        val hostChanged = extractHostSafe(it) != extractHostSafe(config.serverUrl)
+                        config = config.copy(
+                            serverUrl = it,
+                            trustedCertSha256 = if (hostChanged) "" else config.trustedCertSha256
+                        )
                         testStatusMessage = null
                         isTestSuccessful = null
                     },
@@ -209,22 +251,7 @@ fun WebDavSettingsDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     OutlinedButton(
-                        onClick = {
-                            isTestingConnection = true
-                            testStatusMessage = null
-                            isTestSuccessful = null
-                            scope.launch {
-                                val result = WebDavClient.testConnection(config, context)
-                                isTestingConnection = false
-                                if (result.isSuccess) {
-                                    isTestSuccessful = true
-                                    testStatusMessage = result.getOrNull() ?: context.getString(R.string.webdav_connected_ok)
-                                } else {
-                                    isTestSuccessful = false
-                                    testStatusMessage = result.exceptionOrNull()?.message ?: context.getString(R.string.webdav_conn_failed)
-                                }
-                            }
-                        },
+                        onClick = { runConnectionTest(config) },
                         enabled = config.isConfigured && !isTestingConnection
                     ) {
                         if (isTestingConnection) {
@@ -236,6 +263,60 @@ fun WebDavSettingsDialog(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(stringResource(R.string.webdav_test_conn))
                         }
+                    }
+                }
+
+                if (config.trustedCertSha256.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = stringResource(R.string.webdav_trusted_cert_fmt, config.trustedCertSha256.take(23)),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            onClick = {
+                                val updated = config.copy(trustedCertSha256 = "")
+                                config = updated
+                                WebDavConfigManager.saveConfig(context, updated)
+                            }
+                        ) {
+                            Text(stringResource(R.string.webdav_cert_reset))
+                        }
+                    }
+                }
+
+                val isRemoteCleartextUrl = config.serverUrl.trim().startsWith("http://", ignoreCase = true) &&
+                    !WebDavClient.isPrivateOrLocalUrl(config.serverUrl)
+                if (isRemoteCleartextUrl || config.allowCleartextHttp) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.webdav_allow_cleartext_http),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            Text(
+                                text = stringResource(R.string.webdav_allow_cleartext_http_desc),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = config.allowCleartextHttp,
+                            onCheckedChange = { config = config.copy(allowCleartextHttp = it) }
+                        )
                     }
                 }
 
@@ -456,4 +537,65 @@ fun WebDavSettingsDialog(
             }
         }
     )
+
+    pendingUntrustedCert?.let { untrusted ->
+        val hostLabel = extractHostSafe(config.serverUrl).ifBlank { config.serverUrl }
+        AlertDialog(
+            onDismissRequest = { pendingUntrustedCert = null },
+            icon = {
+                Icon(
+                    imageVector = Icons.Rounded.Security,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
+            title = { Text(stringResource(R.string.webdav_cert_dialog_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.webdav_cert_dialog_desc_fmt, hostLabel),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    if (untrusted.subject.isNotBlank()) {
+                        Text(
+                            text = untrusted.subject,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.webdav_cert_fingerprint_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    SelectionContainer {
+                        Text(
+                            text = untrusted.fingerprintSha256,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val updated = config.copy(trustedCertSha256 = untrusted.fingerprintSha256)
+                        config = updated
+                        WebDavConfigManager.saveConfig(context, updated)
+                        pendingUntrustedCert = null
+                        runConnectionTest(updated)
+                    }
+                ) {
+                    Text(stringResource(R.string.webdav_cert_trust_btn))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingUntrustedCert = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
 }

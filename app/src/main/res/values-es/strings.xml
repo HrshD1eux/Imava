@@ -1730,4 +1730,25 @@
     <string name="wn_v140_rounded_icons_empty_states_desc">Se corrigió el icono del candado en galería vacía y se actualizaron 43 pantallas a iconos Material Rounded y Outlined más coherentes.</string>
     <string name="wn_v140_emoji_cleanup_and_tests_title">Etiquetas limpias y pruebas al compartir</string>
     <string name="wn_v140_emoji_cleanup_and_tests_desc">Se sustituyeron los emojis redundantes por iconos vectoriales en los 13 idiomas y se añadieron pruebas unitarias para MIME, nombres y EXIF.</string>
+    <string name="webdav_allow_cleartext_http">Permitir HTTP sin cifrar (remoto)</string>
+    <string name="webdav_allow_cleartext_http_desc">Enviar credenciales por HTTP sin cifrar fuera de la red local (no recomendado)</string>
+    <string name="webdav_err_cleartext_remote">HTTP sin cifrar está desactivado para servidores remotos. Usa HTTPS o activa Permitir HTTP sin cifrar.</string>
+    <string name="webdav_trusted_cert_fmt">Certificado autofirmado de confianza: %1$s</string>
+    <string name="webdav_cert_reset">Olvidar</string>
+    <string name="webdav_cert_dialog_title">Verificar certificado del servidor</string>
+    <string name="webdav_cert_dialog_desc_fmt">El servidor en %1$s presentó un certificado TLS no confiable. Confía en él solo si verificas la huella SHA-256:</string>
+    <string name="webdav_cert_fingerprint_label">Huella SHA-256</string>
+    <string name="webdav_cert_trust_btn">Confiar en certificado</string>
+    <string name="webdav_cert_untrusted_msg">El certificado TLS del servidor aún no es de confianza. Pulsa Probar conexión en WebDAV para verificar su huella.</string>
+    <string name="vault_backup_legacy_incompatible">Esta copia antigua está vinculada a la clave de hardware de otro dispositivo y no puede restaurarse aquí. Vuelve a exportarla en el dispositivo original.</string>
+    <string name="share_video_metadata_unsupported_toast">No se pueden eliminar los metadatos de este formato de vídeo; se compartirá el vídeo original.</string>
+    <string name="share_video_privacy_note">Los vídeos MP4/MOV se reempaquetan sin metadatos; los formatos no compatibles (como MKV/WebM) se comparten sin cambios.</string>
+    <string name="wn_v141_vault_backup_and_share_title">Copias Portátiles del Baúl y Compartición Privada</string>
+    <string name="wn_v141_vault_backup_and_share_desc">Las copias del baúl usan ahora el formato portátil IMAVABK2 entre dispositivos, los selectores no bloquean el baúl antes de tiempo y al compartir privadamente se conservan los archivos limpios y se reempaquetan metadatos MP4/MOV.</string>
+    <string name="wn_v141_video_trim_gif_title">Recorte de Vídeo Vertical y GIF Válidos</string>
+    <string name="wn_v141_video_trim_gif_desc">El recorte conserva ahora la orientación y los fotogramas iniciales con clave, y la exportación a GIF usa el codificador LZW GifEncoder.</string>
+    <string name="wn_v141_gestures_and_viewer_title">Gestos Fluidos en Visor, Vídeo y Barra</string>
+    <string name="wn_v141_gestures_and_viewer_desc">Se corrigieron bloqueos al deslizar en diagonal, se añadió zoom al punto táctil con límites, pasos suaves de volumen en vídeo, selección por pulsación larga y barra lateral siempre activa.</string>
+    <string name="wn_v141_webdav_tofu_perf_title">Verificación TLS WebDAV y Rendimiento del Editor</string>
+    <string name="wn_v141_webdav_tofu_perf_desc">Verificación SHA-256 TOFU y bloqueo HTTP remoto en WebDAV, caché en segundo plano para álbumes bloqueados y trazos vectoriales GPU en el editor.</string>
 </resources>

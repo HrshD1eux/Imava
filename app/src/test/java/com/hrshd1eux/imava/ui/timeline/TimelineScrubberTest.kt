@@ -130,4 +130,37 @@ class TimelineScrubberTest {
 
         assertNull(result)
     }
+
+    @Test
+    fun testComputeScrubberDragTarget_mapsTopMidBottomCorrectly() {
+        val top = computeScrubberDragTarget(pointerY = 0f, thumbHeightPx = 100f, trackHeightPx = 1100f, totalCount = 101)
+        assertEquals(0f, top.first, 0.001f)
+        assertEquals(0, top.second)
+
+        val mid = computeScrubberDragTarget(pointerY = 550f, thumbHeightPx = 100f, trackHeightPx = 1100f, totalCount = 101)
+        assertEquals(0.5f, mid.first, 0.001f)
+        assertEquals(50, mid.second)
+
+        val bottom = computeScrubberDragTarget(pointerY = 1200f, thumbHeightPx = 100f, trackHeightPx = 1100f, totalCount = 101)
+        assertEquals(1f, bottom.first, 0.001f)
+        assertEquals(100, bottom.second)
+    }
+
+    @Test
+    fun testCalculateEdgeAutoScrollVelocity_topCenterBottomZones() {
+        // Middle of viewport -> zero scroll
+        assertEquals(0f, calculateEdgeAutoScrollVelocity(500f, 1000f, 100f, 20f), 0.001f)
+
+        // Top edge (y=0) -> full upward negative velocity (-20)
+        assertEquals(-20f, calculateEdgeAutoScrollVelocity(0f, 1000f, 100f, 20f), 0.001f)
+
+        // Halfway in top zone (y=50) -> -10
+        assertEquals(-10f, calculateEdgeAutoScrollVelocity(50f, 1000f, 100f, 20f), 0.001f)
+
+        // Halfway in bottom zone (y=950) -> +10
+        assertEquals(10f, calculateEdgeAutoScrollVelocity(950f, 1000f, 100f, 20f), 0.001f)
+
+        // Bottom edge (y=1000) -> +20
+        assertEquals(20f, calculateEdgeAutoScrollVelocity(1000f, 1000f, 100f, 20f), 0.001f)
+    }
 }

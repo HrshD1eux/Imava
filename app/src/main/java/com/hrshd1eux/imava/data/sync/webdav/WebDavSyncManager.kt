@@ -122,9 +122,14 @@ object WebDavSyncManager {
                 )
 
                 // Pre-ensure root remote directory exists
-                WebDavClient.ensureRemoteDirectory(config, config.remoteDirectory)
+                val rootDirResult = WebDavClient.ensureRemoteDirectory(config, config.remoteDirectory)
+                rootDirResult.exceptionOrNull()?.let { err ->
+                    if (WebDavClient.findUntrustedCertificateException(err) != null || err is CleartextNotAllowedException) {
+                        throw err
+                    }
+                }
 
-                eligibleItems.forEachIndexed { index, item ->
+                for ((index, item) in eligibleItems.withIndex()) {
                     val fileName = File(item.path).name.ifBlank { "media_${item.id}.${if (item.isVideo) "mp4" else "jpg"}" }
                     val folderName = item.bucketName.ifBlank { "Camera" }
                     val remotePath = "${config.remoteDirectory.trim('/')}/$folderName/$fileName"
@@ -152,6 +157,10 @@ object WebDavSyncManager {
                         successCount++
                         WebDavConfigManager.markIdAsSynced(context, item.id)
                     } else {
+                        val err = result.exceptionOrNull()
+                        if (WebDavClient.findUntrustedCertificateException(err) != null || err is CleartextNotAllowedException) {
+                            throw err!!
+                        }
                         failCount++
                     }
                 }
@@ -177,7 +186,15 @@ object WebDavSyncManager {
                 _syncStatus.value = statusText
                 _syncProgressFraction.value = 1f
             } catch (e: Exception) {
-                val errMsg = e.message ?: ""
+                val errMsg = if (WebDavClient.findUntrustedCertificateException(e) != null) {
+                    com.hrshd1eux.imava.core.util.LocaleHelper.getString(
+                        context,
+                        com.hrshd1eux.imava.R.string.webdav_cert_untrusted_msg,
+                        "Server TLS certificate is not trusted yet. Tap Test Connection in WebDAV settings to verify its fingerprint."
+                    )
+                } else {
+                    e.message ?: ""
+                }
                 _syncStatus.value = com.hrshd1eux.imava.core.util.LocaleHelper.getString(
                     context,
                     com.hrshd1eux.imava.R.string.webdav_status_backup_failed_fmt,

@@ -13,10 +13,14 @@ data class WebDavConfig(
     val autoBackupEnabled: Boolean = false,
     val lastBackupTimestamp: Long = 0L,
     val lastBackupCount: Int = 0,
-    val lastBackupStatus: String = "Never synced"
+    val lastBackupStatus: String = "Never synced",
+    val trustedCertSha256: String = "",
+    val allowCleartextHttp: Boolean = false
 ) {
     val isConfigured: Boolean
-        get() = serverUrl.isNotBlank() && (serverUrl.startsWith("http://") || serverUrl.startsWith("https://"))
+        get() = serverUrl.isNotBlank() &&
+            (serverUrl.trim().startsWith("http://", ignoreCase = true) ||
+                serverUrl.trim().startsWith("https://", ignoreCase = true))
 }
 
 object WebDavConfigManager {
@@ -34,6 +38,8 @@ object WebDavConfigManager {
     private const val KEY_LAST_COUNT = "last_count"
     private const val KEY_LAST_STATUS = "last_status"
     private const val KEY_SYNCED_IDS = "synced_media_ids"
+    private const val KEY_TRUSTED_CERT_SHA256 = "trusted_cert_sha256"
+    private const val KEY_ALLOW_CLEARTEXT_HTTP = "allow_cleartext_http"
 
     fun loadConfig(context: Context): WebDavConfig {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -71,7 +77,9 @@ object WebDavConfigManager {
                     context,
                     com.hrshd1eux.imava.R.string.webdav_status_never_synced,
                     "Never synced"
-                )
+                ),
+            trustedCertSha256 = prefs.getString(KEY_TRUSTED_CERT_SHA256, "") ?: "",
+            allowCleartextHttp = prefs.getBoolean(KEY_ALLOW_CLEARTEXT_HTTP, false)
         )
     }
 
@@ -98,6 +106,8 @@ object WebDavConfigManager {
             .putLong(KEY_LAST_TIMESTAMP, config.lastBackupTimestamp)
             .putInt(KEY_LAST_COUNT, config.lastBackupCount)
             .putString(KEY_LAST_STATUS, config.lastBackupStatus)
+            .putString(KEY_TRUSTED_CERT_SHA256, config.trustedCertSha256.trim())
+            .putBoolean(KEY_ALLOW_CLEARTEXT_HTTP, config.allowCleartextHttp)
             .apply()
     }
 

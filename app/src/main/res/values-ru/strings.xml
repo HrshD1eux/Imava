@@ -1729,4 +1729,25 @@
     <string name="wn_v140_rounded_icons_empty_states_desc">Исправлен замок на пустом экране галереи, обновлены 43 экрана на единый стиль Material Rounded и Outlined.</string>
     <string name="wn_v140_emoji_cleanup_and_tests_title">Чистый интерфейс и тесты отправки</string>
     <string name="wn_v140_emoji_cleanup_and_tests_desc">Лишние эмодзи в 13 языках заменены на векторные иконки, добавлены модульные тесты MIME-типов, имён и EXIF.</string>
+    <string name="webdav_allow_cleartext_http">Разрешить открытый HTTP (внешний)</string>
+    <string name="webdav_allow_cleartext_http_desc">Отправлять данные по незашифрованному HTTP вне локальной сети (не рекомендуется)</string>
+    <string name="webdav_err_cleartext_remote">Незашифрованный HTTP отключён для внешних серверов. Используйте HTTPS или разрешите HTTP.</string>
+    <string name="webdav_trusted_cert_fmt">Доверенный самоподписанный сертификат: %1$s</string>
+    <string name="webdav_cert_reset">Забыть</string>
+    <string name="webdav_cert_dialog_title">Проверка сертификата сервера</string>
+    <string name="webdav_cert_dialog_desc_fmt">Сервер %1$s предъявил недоверенный сертификат TLS. Доверяйте ему, только если подтвердите отпечаток SHA-256:</string>
+    <string name="webdav_cert_fingerprint_label">Отпечаток SHA-256</string>
+    <string name="webdav_cert_trust_btn">Доверять сертификату</string>
+    <string name="webdav_cert_untrusted_msg">Сертификат TLS сервера ещё не подтверждён. Нажмите «Проверить подключение» в настройках WebDAV.</string>
+    <string name="vault_backup_legacy_incompatible">Эта устаревшая резервная копия привязана к аппаратному ключу другого устройства и не может быть восстановлена здесь. Повторно экспортируйте её на исходном устройстве.</string>
+    <string name="share_video_metadata_unsupported_toast">Метаданные видео невозможно удалить для этого формата; отправляется исходное видео.</string>
+    <string name="share_video_privacy_note">Видео MP4/MOV перемуксируются без метаданных; неподдерживаемые форматы (например, MKV/WebM) отправляются без изменений.</string>
+    <string name="wn_v141_vault_backup_and_share_title">Переносимые бэкапы сейфа и приватная отправка</string>
+    <string name="wn_v141_vault_backup_and_share_desc">Резервные копии сейфа теперь создаются в переносимом формате IMAVABK2, системный выбор файла больше не блокирует сейф раньше времени, а очищенные копии сохраняются при открытии меню отправки (плюс очистка метаданных MP4/MOV).</string>
+    <string name="wn_v141_video_trim_gif_title">Обрезка вертикальных видео и корректные GIF</string>
+    <string name="wn_v141_video_trim_gif_desc">Обрезанные видео теперь сохраняют ориентацию и начальные ключевые кадры, а создание GIF использует потоковый LZW-кодер GifEncoder.</string>
+    <string name="wn_v141_gestures_and_viewer_title">Плавные жесты, зум и полоса прокрутки</string>
+    <string name="wn_v141_gestures_and_viewer_desc">Устранены зависания при диагональном свайпе, добавлены зум к точке касания и инерция, плавная громкость в плеере, выделение перетаскиванием после долгого нажатия и постоянно активный скраббер.</string>
+    <string name="wn_v141_webdav_tofu_perf_title">Проверка TLS WebDAV и ускорение редактора</string>
+    <string name="wn_v141_webdav_tofu_perf_desc">Добавлена проверка SHA-256 TOFU и блокировка удалённого HTTP для WebDAV, фоновое кэширование блокировок альбомов и GPU-отрисовка разметки в редакторе.</string>
 </resources>

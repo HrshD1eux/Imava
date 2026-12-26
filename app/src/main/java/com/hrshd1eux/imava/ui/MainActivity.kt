@@ -336,8 +336,13 @@ class MainActivity : FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
+        val expectedExternalReturn = try {
+            com.hrshd1eux.imava.core.util.AppLockManager.consumeExpectedExternalFlow()
+        } catch (_: Exception) {
+            false
+        }
         try {
-            com.hrshd1eux.imava.core.util.AppLockManager.onAppResume()
+            com.hrshd1eux.imava.core.util.AppLockManager.onAppResume(bypassLock = expectedExternalReturn)
             if (com.hrshd1eux.imava.core.util.AppLockManager.isAppLockEnabled(this) &&
                 !com.hrshd1eux.imava.core.util.AppLockManager.isAppUnlockedForSession()
             ) {
@@ -350,7 +355,7 @@ class MainActivity : FragmentActivity() {
         } catch (e: Exception) {
             e.printStackTrace()
         }
-        viewModel.onAppForegrounded(this)
+        viewModel.onAppForegrounded(this, bypassGrace = expectedExternalReturn)
         val previouslyHadPermissions = hasPermissionsState.value
         checkPermissions()
         if (!previouslyHadPermissions && hasPermissionsState.value) {
@@ -589,7 +594,9 @@ fun MainScreenLayout(viewModel: MainViewModel) {
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP || event == Lifecycle.Event.ON_DESTROY) {
+            if (event == Lifecycle.Event.ON_DESTROY ||
+                (event == Lifecycle.Event.ON_STOP && !com.hrshd1eux.imava.core.util.AppLockManager.isExpectedExternalFlowActive())
+            ) {
                 viewModel.lockVault(context)
             } else if (event == Lifecycle.Event.ON_RESUME) {
                 viewModel.triggerAutoScrub()
@@ -1953,9 +1960,16 @@ fun MainScreenLayout(viewModel: MainViewModel) {
         }
     }
 
+    val shareVisibleItems by viewModel.visibleMediaItems.collectAsState()
+    val hasSelectedVideos = remember(showSelectionShareDialog, selectionState.selectedIds, shareVisibleItems) {
+        showSelectionShareDialog && shareVisibleItems.any {
+            it.id in selectionState.selectedIds && it is com.hrshd1eux.imava.data.model.MediaItem.Video
+        }
+    }
     com.hrshd1eux.imava.ui.selection.SelectionShareDialog(
         show = showSelectionShareDialog,
         isViewingVault = viewModel.currentCategoryName == "Hidden Vault",
+        hasVideos = hasSelectedVideos,
         onDismiss = { showSelectionShareDialog = false },
         onConfirmShare = { mode ->
             showSelectionShareDialog = false

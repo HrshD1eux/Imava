@@ -212,7 +212,7 @@ Imava operates on a strict **zero-telemetry, offline-first** security model. Eve
 | `MANAGE_EXTERNAL_STORAGE` | API 30+ (Android 11) | Direct filesystem traversal for Deep Media Scan (`.nomedia`, dual/cloned spaces, chat media), lossless in-place EXIF rotation, and physical sector file shredding. |
 | `ACCESS_MEDIA_LOCATION` | API 29+ (Android 10) | Accesses embedded GPS coordinates in EXIF headers to populate the photo map and detail sheets. |
 | `USE_BIOMETRIC` / `USE_FINGERPRINT` | API 23+ (Android 6) | Hardware-backed biometric prompts for Hidden Vault, locked albums, and Trash lock. |
-| `INTERNET` / `ACCESS_NETWORK_STATE` / `ACCESS_WIFI_STATE` / `CHANGE_WIFI_MULTICAST_STATE` | API 1+ | Restricted strictly to local Wi-Fi P2P Drop (`http://192.168.x.x`), local WebDAV NAS sync, and in-app GitHub update checks. Media never leaves your local network. |
+| `INTERNET` / `ACCESS_NETWORK_STATE` / `ACCESS_WIFI_STATE` | API 1+ | Used strictly for user-initiated local Wi-Fi P2P Drop (`http://192.168.x.x`), opt-in WebDAV/NAS backup (with TLS TOFU cert verification and LAN-scoped cleartext guard), optional on-tap OCR model download, tap-only OpenStreetMap fallback, and in-app GitHub updates (`github` flavor only). |
 | `REQUEST_INSTALL_PACKAGES` | API 26+ (Android 8) | Enables in-app APK installation for direct GitHub updates (`github` flavor only; omitted from `fdroid` builds). |
 | `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_DATA_SYNC` | API 28+ (Android 9) | Maintains active Wi-Fi Drop and WebDAV sync transfers when the screen is locked or app minimized. |
 | `POST_NOTIFICATIONS` | API 33+ (Android 13) | Displays progress notifications during background WebDAV backups and active Wi-Fi Drop file transfers. |

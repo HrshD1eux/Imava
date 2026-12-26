@@ -182,6 +182,16 @@ object SharingUtils {
         }
     }
 
+    private fun copyStreamBounded(input: java.io.InputStream, output: java.io.OutputStream) {
+        val buf = ByteArray(64 * 1024)
+        while (true) {
+            val read = input.read(buf)
+            // Treat 0 bytes read (non-standard, e.g. relaxed test mocks) as EOF to prevent spin loops
+            if (read <= 0) break
+            output.write(buf, 0, read)
+        }
+    }
+
     private fun readHeader(file: File): ByteArray {
         return try {
             FileInputStream(file).use { input ->
@@ -240,20 +250,28 @@ object SharingUtils {
         }
 
         var sharedFolderCache: File? = null
+        var hasUnstrippedVideoWarning = false
+
+        fun getOrCreateShareFolder(targetBaseDir: File): File {
+            return sharedFolderCache ?: File(
+                File(
+                    targetBaseDir,
+                    if (targetBaseDir == context.cacheDir) "shared_images" else "shared_media"
+                ).apply { mkdirs() },
+                "share_${System.currentTimeMillis()}"
+            ).apply { mkdirs() }.also { sharedFolderCache = it }
+        }
 
         val resolvedEntries = items.mapIndexedNotNull { index, item ->
             try {
                 val declaredMime = normalizeMimeType(item.mimeType, item.path)
-                val isImage = declaredMime.startsWith("image/") || item.mimeType.contains("image", ignoreCase = true)
-                val needsExifSanitization = isImage && privacyMode != SharePrivacyMode.FULL_METADATA
+                val isVideo = declaredMime.startsWith("video/") || item is MediaItem.Video || item.mimeType.contains("video", ignoreCase = true)
+                val isImage = !isVideo && (declaredMime.startsWith("image/") || item.mimeType.contains("image", ignoreCase = true))
+                val wantsSanitization = privacyMode != SharePrivacyMode.FULL_METADATA
 
-                // 1. FAST ZERO-COPY DIRECT URI:
-                // For public videos and public photos not requiring EXIF stripping.
-                // Prefer MediaStore content:// URIs so WhatsApp/targets get consistent MIME types
-                // and read grants even for SD-card or uppercase-.JPG files.
-                if (!item.isHidden && !needsExifSanitization) {
+                fun resolveDirectUri(): Pair<Uri, String>? {
                     if (item.uri != Uri.EMPTY && item.uri.scheme == "content") {
-                        return@mapIndexedNotNull item.uri to declaredMime
+                        return item.uri to declaredMime
                     }
                     val originalFile = File(item.path)
                     val extensionSafe = !isImage || hasLowercaseKnownImageExtension(item.path)
@@ -264,26 +282,77 @@ object SharingUtils {
                                 "${context.packageName}.fileprovider",
                                 originalFile
                             )
-                            return@mapIndexedNotNull fpUri to declaredMime
+                            return fpUri to declaredMime
                         } catch (_: Exception) {}
                     }
+                    return null
                 }
 
-                // 2. VAULT DECRYPTION, EXIF SANITIZATION, OR EXTENSION/URI NORMALIZATION:
-                // Use externalCacheDir for vault items (larger quota for decrypted 4K videos).
-                val targetBaseDir = if (item.isHidden) {
+                // 1. FAST ZERO-COPY DIRECT URI for unmodified public media
+                if (!item.isHidden && !wantsSanitization) {
+                    resolveDirectUri()?.let { return@mapIndexedNotNull it }
+                }
+
+                // 2. VIDEO SANITIZATION (MP4/MOV/3GP lossless remux; honest warning & direct fallback if unsupported)
+                if (isVideo && wantsSanitization && !item.isHidden) {
+                    if (ExifSanitizerUtil.isVideoSanitizableMime(declaredMime)) {
+                        val targetBaseDir = context.externalCacheDir ?: context.cacheDir
+                        val directSource = File(item.path).takeIf { it.exists() && it.canRead() && it.length() > 0L }
+                        var tempStage: File? = null
+                        val sourceForRemux = directSource ?: run {
+                            val folder = getOrCreateShareFolder(targetBaseDir)
+                            val tmp = File(folder, "${index}_${item.id}_video_stage.tmp")
+                            val inStream = openInputStreamForItem(context, item)
+                            if (inStream != null) {
+                                inStream.use { input ->
+                                    FileOutputStream(tmp).use { output ->
+                                        copyStreamBounded(input, output)
+                                        output.flush()
+                                    }
+                                }
+                                if (tmp.exists() && tmp.length() > 0L) {
+                                    tempStage = tmp
+                                    tmp
+                                } else {
+                                    tmp.delete()
+                                    null
+                                }
+                            } else {
+                                null
+                            }
+                        }
+
+                        if (sourceForRemux != null) {
+                            val folder = getOrCreateShareFolder(targetBaseDir)
+                            val cleanName = sanitizeShareFileName(index, item.id, item.path, "video/mp4")
+                            val sanitizedFile = File(folder, cleanName)
+                            val remuxOk = ExifSanitizerUtil.sanitizeVideo(sourceForRemux, sanitizedFile, privacyMode)
+                            tempStage?.delete()
+                            if (remuxOk && sanitizedFile.exists() && sanitizedFile.length() > 0L) {
+                                val fpUri = FileProvider.getUriForFile(
+                                    context,
+                                    "${context.packageName}.fileprovider",
+                                    sanitizedFile
+                                )
+                                return@mapIndexedNotNull fpUri to "video/mp4"
+                            } else {
+                                sanitizedFile.delete()
+                            }
+                        }
+                    }
+
+                    hasUnstrippedVideoWarning = true
+                    resolveDirectUri()?.let { return@mapIndexedNotNull it }
+                }
+
+                // 3. VAULT DECRYPTION, EXIF SANITIZATION, OR EXTENSION/URI NORMALIZATION:
+                // Use externalCacheDir for vault/video items (larger quota for 4K media).
+                val targetBaseDir = if (item.isHidden || isVideo) {
                     context.externalCacheDir ?: context.cacheDir
                 } else {
                     context.cacheDir
                 }
-                val parentFolder = File(
-                    targetBaseDir,
-                    if (targetBaseDir == context.cacheDir) "shared_images" else "shared_media"
-                ).apply { mkdirs() }
-                val sharedFolder = sharedFolderCache
-                    ?: File(parentFolder, "share_${System.currentTimeMillis()}").apply { mkdirs() }.also {
-                        sharedFolderCache = it
-                    }
+                val sharedFolder = getOrCreateShareFolder(targetBaseDir)
 
                 val stagingFile = File(sharedFolder, "${index}_${item.id}_staging.tmp")
                 val inputStream = openInputStreamForItem(context, item) ?: return@mapIndexedNotNull null
@@ -294,7 +363,7 @@ object SharingUtils {
                             // Do NOT fall back to copying encrypted/partial bytes if GCM decrypt fails.
                             VaultCrypto.decrypt(input, output)
                         } else {
-                            input.copyTo(output, bufferSize = 64 * 1024)
+                            copyStreamBounded(input, output)
                         }
                         output.flush()
                     }
@@ -305,7 +374,26 @@ object SharingUtils {
                     return@mapIndexedNotNull null
                 }
 
-                val detectedMime = detectImageMimeFromHeader(readHeader(stagingFile))
+                if (isVideo && wantsSanitization) {
+                    if (ExifSanitizerUtil.isVideoSanitizableMime(declaredMime)) {
+                        val cleanName = sanitizeShareFileName(index, item.id, item.path, "video/mp4")
+                        val sanitizedFile = File(sharedFolder, cleanName)
+                        if (ExifSanitizerUtil.sanitizeVideo(stagingFile, sanitizedFile, privacyMode)) {
+                            stagingFile.delete()
+                            val fpUri = FileProvider.getUriForFile(
+                                context,
+                                "${context.packageName}.fileprovider",
+                                sanitizedFile
+                            )
+                            return@mapIndexedNotNull fpUri to "video/mp4"
+                        } else {
+                            sanitizedFile.delete()
+                        }
+                    }
+                    hasUnstrippedVideoWarning = true
+                }
+
+                val detectedMime = if (isImage) detectImageMimeFromHeader(readHeader(stagingFile)) else null
                 val effectiveMime = detectedMime ?: declaredMime
 
                 val finalName = sanitizeShareFileName(index, item.id, item.path, effectiveMime)
@@ -313,7 +401,7 @@ object SharingUtils {
                 if (targetFile.exists()) targetFile.delete()
                 val shareFile = if (stagingFile.renameTo(targetFile)) targetFile else stagingFile
 
-                if ((isImage || effectiveMime.startsWith("image/")) && ExifSanitizerUtil.isExifWritableMime(effectiveMime)) {
+                if (isImage && ExifSanitizerUtil.isExifWritableMime(effectiveMime)) {
                     when (privacyMode) {
                         SharePrivacyMode.STRIP_ALL -> ExifSanitizerUtil.stripMetadata(shareFile)
                         SharePrivacyMode.FUZZ_LOCATION -> ExifSanitizerUtil.fuzzLocation(shareFile)
@@ -335,6 +423,16 @@ object SharingUtils {
             } catch (e: Throwable) {
                 e.printStackTrace()
                 null
+            }
+        }
+
+        // Remove empty staging dir when all items resolved to direct URIs or failed
+        sharedFolderCache?.let { dir ->
+            if (dir.exists() && dir.listFiles().isNullOrEmpty()) {
+                dir.deleteRecursively()
+                dir.parentFile?.let { parent ->
+                    if (parent.listFiles().isNullOrEmpty()) parent.delete()
+                }
             }
         }
 
@@ -387,6 +485,20 @@ object SharingUtils {
 
         withContext(Dispatchers.Main) {
             try {
+                if (hasUnstrippedVideoWarning) {
+                    try {
+                        Toast.makeText(
+                            context,
+                            LocaleHelper.getString(
+                                context,
+                                R.string.share_video_metadata_unsupported_toast,
+                                "Video metadata cannot be stripped for this format; sharing original video."
+                            ),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    } catch (_: Exception) {}
+                }
+                AppLockManager.beginExpectedExternalFlow()
                 context.startActivity(chooser)
             } catch (e: Throwable) {
                 e.printStackTrace()

@@ -38,11 +38,13 @@ class GifEncoder {
 
     fun addFrame(bitmap: Bitmap): Boolean {
         val stream = out ?: return false
+        if (bitmap.width <= 0 || bitmap.height <= 0) return false
         try {
             width = bitmap.width
             height = bitmap.height
 
             val pixels = IntArray(width * height)
+            if (pixels.isEmpty()) return false
             bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
 
             // Quantize to 256 colors
@@ -77,7 +79,7 @@ class GifEncoder {
             stream.write(0xF9) // Graphic Control Label
             stream.write(4)    // Block Size
             stream.write(0)    // Packed fields (no transparency, don't dispose)
-            writeShort(delayMs / 10) // Delay time in hundredths of a second
+            writeShort((delayMs / 10).coerceAtLeast(2)) // Delay time in hundredths of a second
             stream.write(0)    // Transparent Color Index
             stream.write(0)    // Block Terminator
 
@@ -236,12 +238,14 @@ class GifEncoder {
                     prefixTable[h] = prefix.toShort()
                     suffixTable[h] = suffix.toByte()
                     codeTable[h] = nextCode.toShort()
-                    nextCode++
 
+                    // Expand bit width AFTER emitting the code whose insertion assigned 2^codeSize,
+                    // keeping bit-width transitions synchronized with standard GIF/libgif decoders.
                     if (nextCode > codeMask && codeSize < 12) {
                         codeSize++
                         codeMask = (1 shl codeSize) - 1
                     }
+                    nextCode++
                 } else {
                     writeBits(clearCode)
                     prefixTable.fill(-1)

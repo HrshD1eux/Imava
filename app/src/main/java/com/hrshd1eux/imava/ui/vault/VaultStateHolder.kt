@@ -59,8 +59,16 @@ class VaultStateHolder {
         }
     }
 
-    fun onAppForegrounded(context: Context) {
-        if (!_isVaultUnlocked.value || backgroundTimestamp == 0L) return
+    fun onAppForegrounded(context: Context, bypassGrace: Boolean = false) {
+        if (!_isVaultUnlocked.value) {
+            backgroundTimestamp = 0L
+            return
+        }
+        if (bypassGrace) {
+            backgroundTimestamp = 0L
+            return
+        }
+        if (backgroundTimestamp == 0L) return
 
         val prefs = context.getSharedPreferences("vault_prefs", Context.MODE_PRIVATE)
         val timeoutMs = prefs.getLong("vault_autolock_timeout", 0L)

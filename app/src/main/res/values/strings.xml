@@ -1730,4 +1730,25 @@
     <string name="wn_v140_rounded_icons_empty_states_desc">Fixed the empty gallery padlock icon with context-aware state icons and upgraded 43 UI screens to cohesive Material Rounded and Outlined icons.</string>
     <string name="wn_v140_emoji_cleanup_and_tests_title">Clean UI Labels &amp; Sharing Tests</string>
     <string name="wn_v140_emoji_cleanup_and_tests_desc">Replaced redundant inline UI emojis with native vector icons across 13 languages and added unit tests covering MIME, extension, and EXIF safety.</string>
+    <string name="webdav_allow_cleartext_http">Allow Unencrypted HTTP (Remote)</string>
+    <string name="webdav_allow_cleartext_http_desc">Send credentials over plain HTTP for non-LAN hosts (not recommended)</string>
+    <string name="webdav_err_cleartext_remote">Unencrypted HTTP is disabled for remote servers. Use HTTPS or enable Allow Unencrypted HTTP.</string>
+    <string name="webdav_trusted_cert_fmt">Trusted self-signed cert: %1$s</string>
+    <string name="webdav_cert_reset">Forget</string>
+    <string name="webdav_cert_dialog_title">Verify Server Certificate</string>
+    <string name="webdav_cert_dialog_desc_fmt">The server at %1$s presented an untrusted TLS certificate. Trust it only if you verify the SHA-256 fingerprint below:</string>
+    <string name="webdav_cert_fingerprint_label">SHA-256 Fingerprint</string>
+    <string name="webdav_cert_trust_btn">Trust Certificate</string>
+    <string name="webdav_cert_untrusted_msg">Server TLS certificate is not trusted yet. Tap Test Connection in WebDAV settings to verify its fingerprint.</string>
+    <string name="vault_backup_legacy_incompatible">This legacy backup is bound to another device\'s hardware key and cannot be restored here. Re-export on the original device.</string>
+    <string name="share_video_metadata_unsupported_toast">Video metadata cannot be stripped for this format; sharing original video.</string>
+    <string name="share_video_privacy_note">MP4/MOV videos are remuxed cleanly without metadata; unsupported formats (such as MKV/WebM) share unmodified.</string>
+    <string name="wn_v141_vault_backup_and_share_title">Portable Vault Backups &amp; Private Sharing</string>
+    <string name="wn_v141_vault_backup_and_share_desc">Vault backups now stream in portable cross-device IMAVABK2 containers, SAF pickers no longer trigger premature locks, and private sharing preserves staged files across background transitions while remuxing MP4/MOV video metadata.</string>
+    <string name="wn_v141_video_trim_gif_title">Portrait Video Trim &amp; Valid GIF Exports</string>
+    <string name="wn_v141_video_trim_gif_desc">Trimmed videos now preserve rotation tags and keyframe-anchored opening frames, and GIF conversion uses compact streaming LZW encoding via GifEncoder.</string>
+    <string name="wn_v141_gestures_and_viewer_title">Smoother Viewer Swipes, Zoom &amp; Scrubber</string>
+    <string name="wn_v141_gestures_and_viewer_desc">Fixed diagonal swipe stalls, added focal-point zoom/fling bounds clamping, added accumulated video volume steps and center dismiss, switched selection drag to long-press, and made the right-edge timeline scrubber always responsive.</string>
+    <string name="wn_v141_webdav_tofu_perf_title">WebDAV TLS Pinning &amp; Editor Efficiency</string>
+    <string name="wn_v141_webdav_tofu_perf_desc">Added WebDAV SHA-256 TOFU certificate verification with remote cleartext blocking, scoped network security rules, cached album lock checks on background threads, and GPU vector markup strokes in the Photo Editor.</string>
 </resources>

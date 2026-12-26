@@ -15,8 +15,12 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -103,6 +107,24 @@ fun formatVideoTime(ms: Long): String {
     } else {
         String.format(locale, "%02d:%02d", minutes, seconds)
     }
+}
+
+/**
+ * Accumulates vertical drag deltas across move events and converts whole threshold
+ * crossings into discrete volume step changes (+ raise, - lower), returning `(steps, remainderPx)`.
+ */
+internal fun accumulateVolumeSteps(
+    accumulatedDeltaPx: Float,
+    dragDeltaY: Float,
+    stepThresholdPx: Float
+): Pair<Int, Float> {
+    if (stepThresholdPx <= 0f || !dragDeltaY.isFinite()) {
+        return 0 to accumulatedDeltaPx
+    }
+    val updated = accumulatedDeltaPx - dragDeltaY
+    val steps = (updated / stepThresholdPx).toInt()
+    val remainder = updated - (steps * stepThresholdPx)
+    return steps to remainder
 }
 
 @OptIn(UnstableApi::class)
@@ -260,9 +282,12 @@ fun VideoPlayerContainer(
         }
     }
 
-    // High frequency position sync
-    LaunchedEffect(exoPlayer) {
+    // Position sync: high frequency only when chrome overlay is visible or seeking
+    LaunchedEffect(exoPlayer, showChrome, isPlaying, pendingSeekTargetMs) {
         val player = exoPlayer ?: return@LaunchedEffect
+        if (!showChrome && pendingSeekTargetMs == null) {
+            return@LaunchedEffect
+        }
         while (isActive) {
             isPlaying = player.isPlaying
             val target = pendingSeekTargetMs
@@ -283,7 +308,29 @@ fun VideoPlayerContainer(
             if (dur > 0L) {
                 duration = dur
             }
-            delay(50)
+            delay(if (isPlaying || pendingSeekTargetMs != null) 50L else 250L)
+        }
+    }
+
+    LaunchedEffect(exoPlayer) {
+        val player = exoPlayer ?: return@LaunchedEffect
+        val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(playing: Boolean) {
+                isPlaying = playing
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                val dur = player.duration
+                if (dur > 0L) duration = dur
+            }
+        }
+        player.addListener(listener)
+        isPlaying = player.isPlaying
+        if (player.duration > 0L) duration = player.duration
+        try {
+            kotlinx.coroutines.awaitCancellation()
+        } finally {
+            player.removeListener(listener)
         }
     }
 
@@ -308,7 +355,7 @@ fun VideoPlayerContainer(
                     onDoubleTap = { offset ->
                         exoPlayer?.let { player ->
                             val width = size.width
-                            val basePos = pendingSeekTargetMs ?: currentPosition
+                            val basePos = (pendingSeekTargetMs ?: player.currentPosition).coerceAtLeast(0L)
                             if (offset.x < width / 2) {
                                 // Rewind 5 seconds
                                 val newPos = (basePos - 5000L).coerceAtLeast(0L)
@@ -348,31 +395,81 @@ fun VideoPlayerContainer(
                 )
             }
             .pointerInput(Unit) {
-                detectVerticalDragGestures { change, dragAmount ->
-                    change.consume()
-                    val width = size.width
-                    val isLeftSide = change.position.x < width / 2f
-                    if (isLeftSide) {
-                        // Left side vertical drag: Adjust Brightness
-                        val delta = -dragAmount / 600f
-                        val newBrightness = (currentBrightness + delta).coerceIn(0.01f, 1f)
-                        currentBrightness = newBrightness
-                        context.findActivity()?.window?.let { window ->
-                            val lp = window.attributes
-                            lp.screenBrightness = newBrightness
-                            window.attributes = lp
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val width = size.width.toFloat().coerceAtLeast(1f)
+                    val isLeftBrightnessZone = down.position.x < width * 0.35f
+                    val isRightVolumeZone = down.position.x > width * 0.65f
+                    // Leave center third vertical drags unconsumed so viewer swipe-to-dismiss stays responsive.
+                    if (!isLeftBrightnessZone && !isRightVolumeZone) {
+                        return@awaitEachGesture
+                    }
+
+                    val downPos = down.position
+                    val touchSlop = viewConfiguration.touchSlop
+                    val volumeStepPx = 28.dp.toPx()
+                    var volumeAccumulatorPx = 0f
+                    var isDraggingControl = false
+
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Main)
+                        val pressed = event.changes.filter { it.pressed }
+                        if (pressed.isEmpty() || pressed.size > 1) {
+                            break
                         }
-                        gestureOverlayText = context.getString(R.string.video_gesture_brightness_fmt, (newBrightness * 100).toInt())
-                    } else {
-                        // Right side vertical drag: Adjust Media Volume
-                        if (dragAmount < -10f) {
-                            audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
-                        } else if (dragAmount > 10f) {
-                            audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)
+                        val primary = pressed.first()
+                        if (!isDraggingControl) {
+                            if (event.changes.any { it.isConsumed }) {
+                                break
+                            }
+                            val totalDelta = primary.position - downPos
+                            if (totalDelta.getDistance() > touchSlop) {
+                                if (abs(totalDelta.y) > abs(totalDelta.x) * 1.25f) {
+                                    isDraggingControl = true
+                                    primary.consume()
+                                } else {
+                                    break
+                                }
+                            }
                         }
-                        val updatedVol = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
-                        val volPct = (updatedVol.toFloat() / maxVolume * 100).toInt()
-                        gestureOverlayText = if (updatedVol == 0) context.getString(R.string.video_gesture_volume_muted) else context.getString(R.string.video_gesture_volume_fmt, volPct)
+
+                        if (isDraggingControl) {
+                            val dragAmount = primary.positionChange().y
+                            if (primary.positionChanged()) {
+                                primary.consume()
+                            }
+                            if (isLeftBrightnessZone) {
+                                val rangePx = (size.height.toFloat() * 0.65f).coerceAtLeast(300f)
+                                val delta = -dragAmount / rangePx
+                                val newBrightness = (currentBrightness + delta).coerceIn(0.01f, 1f)
+                                currentBrightness = newBrightness
+                                context.findActivity()?.window?.let { window ->
+                                    val lp = window.attributes
+                                    lp.screenBrightness = newBrightness
+                                    window.attributes = lp
+                                }
+                                gestureOverlayText = context.getString(R.string.video_gesture_brightness_fmt, (newBrightness * 100).toInt())
+                            } else {
+                                val (steps, remainder) = accumulateVolumeSteps(
+                                    accumulatedDeltaPx = volumeAccumulatorPx,
+                                    dragDeltaY = dragAmount,
+                                    stepThresholdPx = volumeStepPx
+                                )
+                                volumeAccumulatorPx = remainder
+                                if (steps > 0) {
+                                    repeat(steps.coerceAtMost(maxVolume)) {
+                                        audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
+                                    }
+                                } else if (steps < 0) {
+                                    repeat((-steps).coerceAtMost(maxVolume)) {
+                                        audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)
+                                    }
+                                }
+                                val updatedVol = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                                val volPct = (updatedVol.toFloat() / maxVolume * 100).toInt()
+                                gestureOverlayText = if (updatedVol == 0) context.getString(R.string.video_gesture_volume_muted) else context.getString(R.string.video_gesture_volume_fmt, volPct)
+                            }
+                        }
                     }
                 }
             }

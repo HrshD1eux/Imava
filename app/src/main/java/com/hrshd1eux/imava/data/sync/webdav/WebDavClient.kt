@@ -6,18 +6,25 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Credentials
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import okio.BufferedSink
 import okio.source
+import java.io.IOException
 import java.io.InputStream
+import java.net.URI
+import java.security.KeyStore
+import java.security.MessageDigest
 import java.security.SecureRandom
+import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLHandshakeException
 import javax.net.ssl.TrustManager
+import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 
 data class RemoteFileInfo(
@@ -26,34 +33,163 @@ data class RemoteFileInfo(
     val etag: String? = null
 )
 
+class UntrustedCertificateException(
+    val fingerprintSha256: String,
+    val subject: String,
+    val issuer: String,
+    cause: Throwable? = null
+) : SSLHandshakeException("Untrusted TLS certificate ($fingerprintSha256)") {
+    init {
+        if (cause != null) initCause(cause)
+    }
+}
+
+class CleartextNotAllowedException(
+    message: String
+) : IOException(message)
+
 object WebDavClient {
 
-    private fun createClient(trustAllCertificates: Boolean = true): OkHttpClient {
+    internal fun computeSha256Fingerprint(cert: X509Certificate): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(cert.encoded)
+        return digest.joinToString(":") { b -> "%02X".format(b) }
+    }
+
+    internal fun normalizeFingerprint(fingerprint: String): String {
+        return fingerprint.trim()
+            .replace(":", "")
+            .replace(" ", "")
+            .uppercase(java.util.Locale.ROOT)
+    }
+
+    internal fun isPrivateOrLocalUrl(rawUrl: String): Boolean {
+        val host = try {
+            URI(rawUrl.trim()).host?.trim('[', ']')?.lowercase(java.util.Locale.ROOT)
+        } catch (_: Exception) {
+            null
+        } ?: return false
+
+        if (host == "localhost" || host == "::1") return true
+        if (host.endsWith(".local") || host.endsWith(".lan") || host.endsWith(".home") || host.endsWith(".internal")) {
+            return true
+        }
+
+        val octets = host.split('.')
+        if (octets.size == 4) {
+            val a = octets[0].toIntOrNull()
+            val b = octets[1].toIntOrNull()
+            val c = octets[2].toIntOrNull()
+            val d = octets[3].toIntOrNull()
+            if (a != null && b != null && c != null && d != null &&
+                a in 0..255 && b in 0..255 && c in 0..255 && d in 0..255
+            ) {
+                return when {
+                    a == 127 -> true // Loopback
+                    a == 10 -> true // RFC 1918
+                    a == 192 && b == 168 -> true // RFC 1918
+                    a == 172 && b in 16..31 -> true // RFC 1918
+                    a == 169 && b == 254 -> true // Link-local
+                    a == 100 && b in 64..127 -> true // CGNAT / Tailscale
+                    else -> false
+                }
+            }
+        }
+        return false
+    }
+
+    internal fun validateTransportSecurity(config: WebDavConfig, context: Context? = null) {
+        val trimmed = config.serverUrl.trim()
+        if (trimmed.startsWith("http://", ignoreCase = true) &&
+            !isPrivateOrLocalUrl(trimmed) &&
+            !config.allowCleartextHttp
+        ) {
+            val msg = com.hrshd1eux.imava.core.util.LocaleHelper.getString(
+                context,
+                com.hrshd1eux.imava.R.string.webdav_err_cleartext_remote,
+                "Unencrypted HTTP is disabled for remote servers. Use HTTPS or enable Allow Unencrypted HTTP."
+            )
+            throw CleartextNotAllowedException(msg)
+        }
+    }
+
+    internal fun systemDefaultTrustManager(): X509TrustManager {
+        val tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+        tmf.init(null as KeyStore?)
+        return tmf.trustManagers.filterIsInstance<X509TrustManager>().firstOrNull()
+            ?: throw IllegalStateException("No default X509TrustManager found")
+    }
+
+    internal fun createTofuTrustManager(
+        systemTm: X509TrustManager,
+        pinnedFingerprint: String
+    ): X509TrustManager {
+        val normalizedPin = normalizeFingerprint(pinnedFingerprint)
+        return object : X509TrustManager {
+            override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {
+                systemTm.checkClientTrusted(chain, authType)
+            }
+
+            override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
+                try {
+                    systemTm.checkServerTrusted(chain, authType)
+                } catch (ce: CertificateException) {
+                    val leaf = chain?.firstOrNull() ?: throw ce
+                    val fingerprint = computeSha256Fingerprint(leaf)
+                    if (normalizedPin.isNotBlank() &&
+                        normalizeFingerprint(fingerprint) == normalizedPin
+                    ) {
+                        return
+                    }
+                    throw UntrustedCertificateException(
+                        fingerprintSha256 = fingerprint,
+                        subject = leaf.subjectX500Principal?.name.orEmpty(),
+                        issuer = leaf.issuerX500Principal?.name.orEmpty(),
+                        cause = ce
+                    )
+                }
+            }
+
+            override fun getAcceptedIssuers(): Array<X509Certificate> = systemTm.acceptedIssuers
+        }
+    }
+
+    fun findUntrustedCertificateException(throwable: Throwable?): UntrustedCertificateException? {
+        var cursor: Throwable? = throwable
+        while (cursor != null) {
+            if (cursor is UntrustedCertificateException) return cursor
+            cursor = cursor.cause
+        }
+        return null
+    }
+
+    internal fun createClient(
+        config: WebDavConfig,
+        systemTm: X509TrustManager = systemDefaultTrustManager()
+    ): OkHttpClient {
         val builder = OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .writeTimeout(60, TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
 
-        if (trustAllCertificates) {
-            try {
-                val trustAllCerts = arrayOf<TrustManager>(object : X509TrustManager {
-                    override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {}
-                    override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {}
-                    override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
-                })
-                val sslContext = SSLContext.getInstance("SSL")
-                sslContext.init(null, trustAllCerts, SecureRandom())
-                builder.sslSocketFactory(sslContext.socketFactory, trustAllCerts[0] as X509TrustManager)
-                builder.hostnameVerifier { _, _ -> true }
-            } catch (_: Exception) {}
+        val normalizedPin = normalizeFingerprint(config.trustedCertSha256)
+        val tofuTrustManager = createTofuTrustManager(systemTm, normalizedPin)
+        val sslContext = SSLContext.getInstance("TLS")
+        sslContext.init(null, arrayOf<TrustManager>(tofuTrustManager), SecureRandom())
+        builder.sslSocketFactory(sslContext.socketFactory, tofuTrustManager)
+
+        if (normalizedPin.isNotBlank()) {
+            builder.hostnameVerifier { _, session ->
+                val peerCert = session.peerCertificates.firstOrNull() as? X509Certificate
+                peerCert != null && normalizeFingerprint(computeSha256Fingerprint(peerCert)) == normalizedPin
+            }
         }
 
         return builder.build()
     }
 
     fun buildUrl(baseUrl: String, path: String): String {
-        val cleanBase = baseUrl.trimEnd('/')
+        val cleanBase = baseUrl.trim().trimEnd('/')
         val cleanPath = path.trim().trim('/')
         if (cleanPath.isEmpty()) return cleanBase
         val encodedSegments = cleanPath.split("/").joinToString("/") { segment ->
@@ -73,7 +209,9 @@ object WebDavClient {
                 return@withContext Result.failure(IllegalArgumentException(msg))
             }
 
-            val client = createClient()
+            validateTransportSecurity(config, context)
+
+            val client = createClient(config)
             val url = buildUrl(config.serverUrl, "")
             val requestBuilder = Request.Builder().url(url)
 
@@ -146,13 +284,14 @@ object WebDavClient {
                 }
             }
         } catch (e: Exception) {
-            return@withContext Result.failure(e)
+            return@withContext Result.failure(findUntrustedCertificateException(e) ?: e)
         }
     }
 
     suspend fun ensureRemoteDirectory(config: WebDavConfig, relativeDirPath: String): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val client = createClient()
+            validateTransportSecurity(config)
+            val client = createClient(config)
             val parts = relativeDirPath.split("/").map { it.trim() }.filter { it.isNotEmpty() }
             var currentPath = ""
 
@@ -180,7 +319,7 @@ object WebDavClient {
             }
             Result.success(Unit)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.failure(findUntrustedCertificateException(e) ?: e)
         }
     }
 
@@ -190,7 +329,8 @@ object WebDavClient {
 
     suspend fun getRemoteFileInfo(config: WebDavConfig, relativeFilePath: String): RemoteFileInfo = withContext(Dispatchers.IO) {
         try {
-            val client = createClient()
+            validateTransportSecurity(config)
+            val client = createClient(config)
             val url = buildUrl(config.serverUrl, relativeFilePath)
             val requestBuilder = Request.Builder().url(url).head()
             if (config.username.isNotBlank() || config.password.isNotBlank()) {
@@ -206,7 +346,10 @@ object WebDavClient {
                     RemoteFileInfo(exists = false)
                 }
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            val untrusted = findUntrustedCertificateException(e)
+            if (untrusted != null) throw untrusted
+            if (e is CleartextNotAllowedException) throw e
             RemoteFileInfo(exists = false)
         }
     }
@@ -218,7 +361,8 @@ object WebDavClient {
         overwrite: Boolean = true
     ): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val client = createClient()
+            validateTransportSecurity(config)
+            val client = createClient(config)
             val sourceUrl = buildUrl(config.serverUrl, sourceRelativePath)
             val destUrl = buildUrl(config.serverUrl, destRelativePath)
 
@@ -241,7 +385,7 @@ object WebDavClient {
                 }
             }
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.failure(findUntrustedCertificateException(e) ?: e)
         }
     }
 
@@ -250,7 +394,8 @@ object WebDavClient {
         relativePath: String
     ): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val client = createClient()
+            validateTransportSecurity(config)
+            val client = createClient(config)
             val url = buildUrl(config.serverUrl, relativePath)
 
             val requestBuilder = Request.Builder()
@@ -270,7 +415,7 @@ object WebDavClient {
                 }
             }
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.failure(findUntrustedCertificateException(e) ?: e)
         }
     }
 
@@ -285,7 +430,8 @@ object WebDavClient {
         val cleanRemotePath = remoteRelativePath.trim().trimStart('/')
         val tempRelativePath = "$cleanRemotePath.imava_tmp"
         try {
-            val client = createClient()
+            validateTransportSecurity(config, context)
+            val client = createClient(config)
 
             // 1. Check if identical file already exists on remote NAS (avoid redundant re-upload)
             val existingInfo = getRemoteFileInfo(config, cleanRemotePath)
@@ -297,7 +443,8 @@ object WebDavClient {
             val lastSlash = cleanRemotePath.lastIndexOf('/')
             if (lastSlash > 0) {
                 val dir = cleanRemotePath.substring(0, lastSlash)
-                ensureRemoteDirectory(config, dir)
+                val dirResult = ensureRemoteDirectory(config, dir)
+                if (dirResult.isFailure) return@withContext dirResult
             }
 
             // 3. Atomic upload: write to temporary file first (.imava_tmp)
@@ -328,13 +475,17 @@ object WebDavClient {
             }
 
             val response = client.newCall(requestBuilder.build()).execute()
-            val uploadSuccess = response.use { resp ->
-                resp.isSuccessful || resp.code in 200..299 || resp.code == 201 || resp.code == 204
+            val (uploadSuccess, respCode, respMessage) = response.use { resp ->
+                Triple(
+                    resp.isSuccessful || resp.code in 200..299 || resp.code == 201 || resp.code == 204,
+                    resp.code,
+                    resp.message
+                )
             }
 
             if (!uploadSuccess) {
                 deleteRemoteFile(config, tempRelativePath)
-                return@withContext Result.failure(Exception("Upload failed to temp destination HTTP ${response.code}: ${response.message}"))
+                return@withContext Result.failure(Exception("Upload failed to temp destination HTTP $respCode: $respMessage"))
             }
 
             // 4. Atomic rename via WebDAV MOVE to finalize
@@ -352,10 +503,13 @@ object WebDavClient {
 
             Result.success(Unit)
         } catch (e: Exception) {
-            try {
-                deleteRemoteFile(config, tempRelativePath)
-            } catch (_: Exception) {}
-            Result.failure(e)
+            val mapped = findUntrustedCertificateException(e) ?: e
+            if (mapped !is UntrustedCertificateException && mapped !is CleartextNotAllowedException) {
+                try {
+                    deleteRemoteFile(config, tempRelativePath)
+                } catch (_: Exception) {}
+            }
+            Result.failure(mapped)
         }
     }
 
@@ -368,7 +522,8 @@ object WebDavClient {
         totalBytes: Long
     ): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val client = createClient()
+            validateTransportSecurity(config, context)
+            val client = createClient(config)
             val url = buildUrl(config.serverUrl, remoteRelativePath)
             val requestBody = object : RequestBody() {
                 override fun contentType() = (mimeType.ifBlank { "application/octet-stream" }).toMediaTypeOrNull()
@@ -396,7 +551,7 @@ object WebDavClient {
                 }
             }
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.failure(findUntrustedCertificateException(e) ?: e)
         }
     }
 }

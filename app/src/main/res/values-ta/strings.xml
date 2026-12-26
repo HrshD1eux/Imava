@@ -1729,4 +1729,25 @@
     <string name="wn_v140_rounded_icons_empty_states_desc">காலி கேலரியின் பூட்டுச் சின்னம் மாற்றப்பட்டு 43 UI திரைகள் Material Rounded மற்றும் Outlined சின்னங்களுக்கு மேம்படுத்தப்பட்டன.</string>
     <string name="wn_v140_emoji_cleanup_and_tests_title">தெளிவான உரைகள் &amp; பகிர்வு சோதனைகள்</string>
     <string name="wn_v140_emoji_cleanup_and_tests_desc">13 மொழிகளிலும் தேவையற்ற எமோஜிகள் நீக்கப்பட்டு வெக்டர் சின்னங்களும் MIME, EXIF பாதுகாப்புக்கான அலகு சோதனைகளும் சேர்க்கப்பட்டன.</string>
+    <string name="webdav_allow_cleartext_http">மறைகுறியாக்கப்படாத HTTP ஐ அனுமதி (ரிமோட்)</string>
+    <string name="webdav_allow_cleartext_http_desc">LAN அல்லாத சர்வர்களுக்கு சாதாரண HTTP வழியே விவரங்களை அனுப்பவும் (பரிந்துரைக்கப்படவில்லை)</string>
+    <string name="webdav_err_cleartext_remote">ரிமோட் சர்வர்களுக்கு சாதாரண HTTP முடக்கப்பட்டுள்ளது. HTTPS பயன்படுத்தவும் அல்லது அனுமதியை இயக்கவும்.</string>
+    <string name="webdav_trusted_cert_fmt">நம்பகமான சுய-கையொப்ப சான்றிதழ்: %1$s</string>
+    <string name="webdav_cert_reset">மறந்திடு</string>
+    <string name="webdav_cert_dialog_title">சர்வர் சான்றிதழை சரிபார்க்கவும்</string>
+    <string name="webdav_cert_dialog_desc_fmt">%1$s சர்வர் நம்பகமற்ற TLS சான்றிதழை வழங்கியது. கீழே உள்ள SHA-256 கைரேகையை உறுதிசெய்த பின்னரே நம்பவும்:</string>
+    <string name="webdav_cert_fingerprint_label">SHA-256 கைரேகை</string>
+    <string name="webdav_cert_trust_btn">சான்றிதழை நம்பு</string>
+    <string name="webdav_cert_untrusted_msg">சர்வர் TLS சான்றிதழ் இன்னும் சரிபார்க்கப்படவில்லை. WebDAV அமைப்புகளில் இணைப்பை சோதிக்கவும்.</string>
+    <string name="vault_backup_legacy_incompatible">இந்த பழைய காப்புப்பிரதி மற்றொரு சாதனத்தின் வன்பொருள் விசையுடன் இணைக்கப்பட்டுள்ளது; இங்கே மீட்டெடுக்க முடியாது. அசல் சாதனத்தில் மீண்டும் ஏற்றுமதி செய்யவும்.</string>
+    <string name="share_video_metadata_unsupported_toast">இந்த வடிவமைப்பிற்கான வீடியோ மெட்டாடேட்டாவை அகற்ற முடியாது; அசல் வீடியோ பகிரப்படுகிறது.</string>
+    <string name="share_video_privacy_note">MP4/MOV வீடியோக்கள் மெட்டாடேட்டா இன்றி ரீமக்ஸ் செய்யப்படுகின்றன; ஆதரிக்கப்படாத வடிவங்கள் (MKV/WebM போன்றவை) மாற்றமின்றி பகிரப்படும்.</string>
+    <string name="wn_v141_vault_backup_and_share_title">பரிமாற்றக்கூடிய வால்ட் காப்பு மற்றும் தனிப்பட்ட பகிர்வு</string>
+    <string name="wn_v141_vault_backup_and_share_desc">வால்ட் காப்புப்பிரதிகள் இப்போது சாதனங்களுக்கு இடையே இயங்கும் IMAVABK2 வடிவத்தில் சேமிக்கப்படுகின்றன, கோப்பு தேர்வி வால்ட்டை முன்கூட்டியே பூட்டாது, மேலும் தனிப்பட்ட பகிர்வு MP4/MOV வீடியோ மெட்டாடேட்டாவையும் நீக்குகிறது.</string>
+    <string name="wn_v141_video_trim_gif_title">நெடுக்கை வீடியோ வெட்டு &amp; சரியான GIF ஏற்றுமதி</string>
+    <string name="wn_v141_video_trim_gif_desc">வெட்டப்பட்ட வீடியோக்கள் சுழற்சி மற்றும் தொடக்க ஃபிரேம்களைத் தக்கவைக்கின்றன; GIF உருவாக்கம் GifEncoder LZW மூலம் இயங்குகிறது.</string>
+    <string name="wn_v141_gestures_and_viewer_title">மென்மையான ஸ்வைப், ஜூம் மற்றும் ஸ்க்ரப்பர்</string>
+    <string name="wn_v141_gestures_and_viewer_desc">சாய்வு ஸ்வைப் தடங்கல் நீக்கப்பட்டது, விரல்-மைய ஜூம்/ஃபிளிங், மென்மையான வீடியோ ஒலிப் படிகள், நீண்ட அழுத்தத் தேர்வு மற்றும் எப்போதும் இயங்கும் ஸ்க்ரப்பர் சேர்க்கப்பட்டன.</string>
+    <string name="wn_v141_webdav_tofu_perf_title">WebDAV TLS சரிபார்ப்பு &amp; எடிட்டர் வேகம்</string>
+    <string name="wn_v141_webdav_tofu_perf_desc">WebDAV SHA-256 சான்றிதழ் சரிபார்ப்பு, தொலைநிலை HTTP தடுப்பு, பின்னணி பூட்டு கேஷிங் மற்றும் புகைப்பட எடிட்டரில் GPU வெக்டர் வரைவு சேர்க்கப்பட்டன.</string>
 </resources>

@@ -69,7 +69,7 @@
 | **ExoPlayer Video Engine** | `VideoPlayer.kt` | Hardware-accelerated video player with audio track switching, loop playback toggle, timeline scrubber, and aspect ratio modes (**Fit**, **Fill**, **Zoom**). |
 | **Lossless Video Muter** | `VideoMuterUtil.kt` | Strips audio channels losslessly using `MediaExtractor` + `MediaMuxer` without re-encoding video frames, outputting a silent copy in seconds. |
 | **Hardware Audio Extractor** | `AudioExtractor.kt` | Demuxes audio streams from videos and saves them as standalone `.m4a` music files in `Music/Imava_Audio`. |
-| **Lossless Video Trimmer & GIF Maker** | `VideoTrimDialog.kt`, `GifEncoder.kt` | Frame-accurate video trimming with start/end slider controls, and 1-tap conversion of video clips into animated GIFs. |
+| **Lossless Video Trimmer & GIF Maker** | `VideoTrimDialog.kt`, `VideoTrimmer.kt`, `GifEncoder.kt` | Keyframe-anchored lossless MP4 trimming (preserving orientation) with start/end slider controls, and 1-tap conversion of video clips into animated GIFs. |
 | **In-Place Motion Photo Player** | `PhotoViewerScreen.kt` | Automatically identifies embedded Google/Samsung micro-videos in JPEGs. Renders an interactive floating `[ Motion 🎞️ ]` pill; tapping it instantly transitions the photo into a looping video playback (`Playing ⏸️`) directly inside the viewer. |
 | **Motion Photo Toolset (Scrub/MP4/GIF)** | `MotionPhotoUtil.kt`, `MotionPhotoExportDialog.kt` | Frame-by-frame scrub slider over the embedded micro-video, with 1-tap exports as a standalone `.mp4` video or animated `.gif`. |
 

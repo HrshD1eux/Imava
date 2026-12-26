@@ -15,14 +15,23 @@ import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.ByteBuffer
 
 object VideoTrimmer {
 
-    private const val BUFFER_SIZE = 1024 * 1024 // 1 MB buffer
+    private const val DEFAULT_BUFFER_SIZE = 1024 * 1024 // 1 MB minimum buffer
+
+    internal fun computeRebasedPtsUs(sampleTimeUs: Long, anchorTimeUs: Long): Long {
+        return (sampleTimeUs - anchorTimeUs).coerceAtLeast(0L)
+    }
+
+    internal fun parseRotationDegrees(metadataRotation: String?, formatRotation: Int?): Int {
+        val parsed = metadataRotation?.trim()?.toIntOrNull() ?: formatRotation ?: 0
+        val normalized = ((parsed % 360) + 360) % 360
+        return if (normalized in setOf(0, 90, 180, 270)) normalized else 0
+    }
 
     suspend fun trimVideo(
         context: Context,
@@ -31,42 +40,71 @@ object VideoTrimmer {
         endMs: Long
     ): Uri? = withContext(Dispatchers.IO) {
         val extractor = MediaExtractor()
+        val retriever = MediaMetadataRetriever()
         var muxer: MediaMuxer? = null
         val tempOutputFile = File(context.cacheDir, "trim_${System.currentTimeMillis()}.mp4")
+        var pfd: android.os.ParcelFileDescriptor? = null
 
         try {
-            val pfd = context.contentResolver.openFileDescriptor(inputUri, "r") ?: return@withContext null
+            pfd = context.contentResolver.openFileDescriptor(inputUri, "r") ?: return@withContext null
             extractor.setDataSource(pfd.fileDescriptor)
 
+            var rotationStr: String? = null
+            try {
+                retriever.setDataSource(pfd.fileDescriptor)
+                rotationStr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)
+            } catch (_: Exception) {}
+
             val trackCount = extractor.trackCount
-            muxer = MediaMuxer(tempOutputFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            val muxerInstance = MediaMuxer(tempOutputFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            muxer = muxerInstance
 
             val trackIndexMap = HashMap<Int, Int>()
+            var videoTrackIndex = -1
+            var audioTrackIndex = -1
+            var maxBufferSize = DEFAULT_BUFFER_SIZE
+            var formatRotation: Int? = null
+
             for (i in 0 until trackCount) {
                 val format = extractor.getTrackFormat(i)
                 val mime = format.getString(MediaFormat.KEY_MIME) ?: continue
                 if (mime.startsWith("video/") || mime.startsWith("audio/")) {
                     extractor.selectTrack(i)
-                    val dstIndex = muxer.addTrack(format)
+                    val dstIndex = muxerInstance.addTrack(format)
                     trackIndexMap[i] = dstIndex
+                    if (mime.startsWith("video/") && videoTrackIndex == -1) {
+                        videoTrackIndex = i
+                        if (format.containsKey(MediaFormat.KEY_ROTATION)) {
+                            formatRotation = format.getInteger(MediaFormat.KEY_ROTATION)
+                        }
+                    } else if (mime.startsWith("audio/") && audioTrackIndex == -1) {
+                        audioTrackIndex = i
+                    }
+                    if (format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) {
+                        maxBufferSize = maxOf(maxBufferSize, format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE))
+                    }
                 }
             }
 
             if (trackIndexMap.isEmpty()) {
-                pfd.close()
                 return@withContext null
             }
 
-            muxer.start()
+            muxerInstance.setOrientationHint(parseRotationDegrees(rotationStr, formatRotation))
+            muxerInstance.start()
 
-            val startUs = startMs * 1000L
-            val endUs = endMs * 1000L
+            val startUs = startMs.coerceAtLeast(0L) * 1000L
+            val endUs = maxOf(endMs * 1000L, startUs + 100_000L)
 
-            // Seek to start keyframe
+            // Seek to the keyframe at or immediately before startUs so frame 0 has a valid I-frame reference
             extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
 
-            val buffer = ByteBuffer.allocateDirect(BUFFER_SIZE)
+            val buffer = ByteBuffer.allocateDirect(maxBufferSize)
             val bufferInfo = MediaCodec.BufferInfo()
+
+            var anchorTimeUs: Long? = null
+            var videoPastEnd = (videoTrackIndex == -1)
+            var audioPastEnd = (audioTrackIndex == -1)
 
             while (true) {
                 val trackIndex = extractor.sampleTrackIndex
@@ -74,39 +112,69 @@ object VideoTrimmer {
 
                 val dstTrackIndex = trackIndexMap[trackIndex]
                 if (dstTrackIndex != null) {
-                    bufferInfo.size = extractor.readSampleData(buffer, 0)
-                    if (bufferInfo.size < 0) break
+                    val sampleTimeUs = extractor.sampleTime
+                    if (sampleTimeUs < 0L) break
 
-                    bufferInfo.presentationTimeUs = extractor.sampleTime
-                    if (bufferInfo.presentationTimeUs > endUs) {
-                        break
+                    val sampleFlags = extractor.sampleFlags
+                    if (anchorTimeUs == null) {
+                        // Do not drop the preceding keyframe when startUs sits between keyframes;
+                        // anchor output PTS at the keyframe itself so initial seconds are never blank.
+                        val isVideoKeyframe = (videoTrackIndex == -1) ||
+                            (trackIndex == videoTrackIndex && (sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC) != 0)
+                        if (!isVideoKeyframe) {
+                            extractor.advance()
+                            continue
+                        }
+                        anchorTimeUs = sampleTimeUs
                     }
 
-                    if (bufferInfo.presentationTimeUs >= startUs) {
-                        bufferInfo.flags = extractor.sampleFlags
+                    val baseUs = anchorTimeUs
+                    if (sampleTimeUs > endUs) {
+                        if (trackIndex == videoTrackIndex) videoPastEnd = true
+                        if (trackIndex == audioTrackIndex) audioPastEnd = true
+                        if (videoPastEnd && audioPastEnd) break
+                        extractor.advance()
+                        continue
+                    }
+
+                    if (sampleTimeUs >= baseUs) {
+                        val size = extractor.readSampleData(buffer, 0)
+                        if (size < 0) break
+                        bufferInfo.size = size
+                        bufferInfo.presentationTimeUs = computeRebasedPtsUs(sampleTimeUs, baseUs)
+                        bufferInfo.flags = if ((sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC) != 0) {
+                            MediaCodec.BUFFER_FLAG_KEY_FRAME
+                        } else {
+                            0
+                        }
                         bufferInfo.offset = 0
-                        muxer.writeSampleData(dstTrackIndex, buffer, bufferInfo)
+                        muxerInstance.writeSampleData(dstTrackIndex, buffer, bufferInfo)
                     }
                 }
                 extractor.advance()
             }
 
-            muxer.stop()
-            muxer.release()
-            muxer = null
-            extractor.release()
-            pfd.close()
+            if (anchorTimeUs == null) {
+                return@withContext null
+            }
 
-            // Save to public storage (Movies/Trimmed)
+            muxerInstance.stop()
+            muxerInstance.release()
+            muxer = null
+
             val finalUri = saveVideoToMediaStore(context, tempOutputFile)
             tempOutputFile.delete()
             return@withContext finalUri
         } catch (e: Exception) {
             e.printStackTrace()
+            return@withContext null
+        } finally {
+            try { muxer?.stop() } catch (_: Exception) {}
             try { muxer?.release() } catch (_: Exception) {}
             try { extractor.release() } catch (_: Exception) {}
-            tempOutputFile.delete()
-            return@withContext null
+            try { retriever.release() } catch (_: Exception) {}
+            try { pfd?.close() } catch (_: Exception) {}
+            if (tempOutputFile.exists()) tempOutputFile.delete()
         }
     }
 
@@ -120,52 +188,72 @@ object VideoTrimmer {
     ): Uri? = withContext(Dispatchers.IO) {
         val retriever = MediaMetadataRetriever()
         val tempGifFile = File(context.cacheDir, "gif_${System.currentTimeMillis()}.gif")
+        var pfd: android.os.ParcelFileDescriptor? = null
 
         try {
-            val pfd = context.contentResolver.openFileDescriptor(inputUri, "r") ?: return@withContext null
+            pfd = context.contentResolver.openFileDescriptor(inputUri, "r") ?: return@withContext null
             retriever.setDataSource(pfd.fileDescriptor)
 
             val durationMs = (endMs - startMs).coerceAtLeast(100L)
-            val frameIntervalMs = (1000L / fps).coerceAtLeast(50L)
-            val frameCount = (durationMs / frameIntervalMs).toInt().coerceIn(1, 100)
+            val safeFps = fps.coerceIn(1, 24)
+            val frameIntervalMs = (1000L / safeFps).coerceAtLeast(40L)
+            val frameCount = (durationMs / frameIntervalMs).toInt().coerceIn(2, 100)
 
-            val frames = ArrayList<Bitmap>()
-            for (i in 0 until frameCount) {
-                val timeUs = (startMs + (i * frameIntervalMs)) * 1000L
-                val frame = retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                if (frame != null) {
-                    val scaled = if (frame.width > targetWidth) {
+            var addedFrames = 0
+            FileOutputStream(tempGifFile).use { output ->
+                val encoder = GifEncoder().apply {
+                    setDelay(frameIntervalMs.toInt())
+                    setRepeat(0)
+                }
+                if (!encoder.start(output)) {
+                    return@withContext null
+                }
+
+                for (i in 0 until frameCount) {
+                    val timeUs = (startMs.coerceAtLeast(0L) + (i * frameIntervalMs)) * 1000L
+                    val frame = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                        retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST)
+                            ?: retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    } else {
+                        retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    } ?: continue
+
+                    val scaled = if (frame.width > targetWidth && frame.width > 0) {
                         val ratio = targetWidth.toFloat() / frame.width.toFloat()
-                        val targetHeight = (frame.height * ratio).toInt()
+                        val targetHeight = (frame.height * ratio).toInt().coerceAtLeast(1)
                         Bitmap.createScaledBitmap(frame, targetWidth, targetHeight, true)
                     } else {
                         frame
                     }
-                    frames.add(scaled)
+
+                    if (encoder.addFrame(scaled)) {
+                        addedFrames++
+                    }
+                    if (scaled !== frame) {
+                        scaled.recycle()
+                    }
+                    frame.recycle()
+                }
+
+                if (addedFrames == 0 || !encoder.finish()) {
+                    return@withContext null
                 }
             }
-            retriever.release()
-            pfd.close()
 
-            if (frames.isEmpty()) return@withContext null
-
-            // Encode frames to GIF
-            FileOutputStream(tempGifFile).use { output ->
-                encodeGif(frames, output, frameIntervalMs.toInt())
+            if (!tempGifFile.exists() || tempGifFile.length() == 0L) {
+                return@withContext null
             }
 
-            // Recycle bitmaps
-            frames.forEach { it.recycle() }
-
-            // Save to MediaStore
             val finalUri = saveGifToMediaStore(context, tempGifFile)
             tempGifFile.delete()
             return@withContext finalUri
         } catch (e: Exception) {
             e.printStackTrace()
-            try { retriever.release() } catch (_: Exception) {}
-            tempGifFile.delete()
             return@withContext null
+        } finally {
+            try { retriever.release() } catch (_: Exception) {}
+            try { pfd?.close() } catch (_: Exception) {}
+            if (tempGifFile.exists()) tempGifFile.delete()
         }
     }
 
@@ -176,11 +264,20 @@ object VideoTrimmer {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
                 put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
                 put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Trimmed")
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
             val uri = context.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
             if (uri != null) {
-                context.contentResolver.openOutputStream(uri)?.use { out ->
-                    file.inputStream().use { it.copyTo(out) }
+                try {
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        file.inputStream().use { it.copyTo(out) }
+                    }
+                    values.clear()
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+                    context.contentResolver.update(uri, values, null, null)
+                } catch (e: Exception) {
+                    try { context.contentResolver.delete(uri, null, null) } catch (_: Exception) {}
+                    throw e
                 }
             }
             uri
@@ -199,11 +296,20 @@ object VideoTrimmer {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
                 put(MediaStore.MediaColumns.MIME_TYPE, "image/gif")
                 put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/GIFs")
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
             val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
             if (uri != null) {
-                context.contentResolver.openOutputStream(uri)?.use { out ->
-                    file.inputStream().use { it.copyTo(out) }
+                try {
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        file.inputStream().use { it.copyTo(out) }
+                    }
+                    values.clear()
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+                    context.contentResolver.update(uri, values, null, null)
+                } catch (e: Exception) {
+                    try { context.contentResolver.delete(uri, null, null) } catch (_: Exception) {}
+                    throw e
                 }
             }
             uri
@@ -213,115 +319,5 @@ object VideoTrimmer {
             file.copyTo(target, overwrite = true)
             FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", target)
         }
-    }
-
-    private fun encodeGif(bitmaps: List<Bitmap>, output: FileOutputStream, delayMs: Int) {
-        if (bitmaps.isEmpty()) return
-        val first = bitmaps.first()
-        val width = first.width
-        val height = first.height
-
-        // Header: "GIF89a"
-        output.write("GIF89a".toByteArray())
-
-        // Logical Screen Descriptor
-        writeShort(output, width)
-        writeShort(output, height)
-        output.write(0xF7) // GCT flag: 256 colors
-        output.write(0)    // Background Color Index
-        output.write(0)    // Pixel Aspect Ratio
-
-        // Global Color Table (Standard 256 color palette)
-        val palette = generatePalette()
-        output.write(palette)
-
-        // Netscape Application Extension for looping animation
-        output.write(0x21) // Extension Introducer
-        output.write(0xFF) // Application Extension Label
-        output.write(11)   // Block Size
-        output.write("NETSCAPE2.0".toByteArray())
-        output.write(3)    // Sub-block Length
-        output.write(1)    // Loop Sub-block ID
-        writeShort(output, 0) // Loop Count (0 = infinite)
-        output.write(0)    // Block Terminator
-
-        val delayHundredths = (delayMs / 10).coerceAtLeast(2)
-
-        for (bitmap in bitmaps) {
-            // Graphic Control Extension
-            output.write(0x21) // Extension Introducer
-            output.write(0xF9) // Graphic Control Label
-            output.write(4)    // Block Size
-            output.write(0)    // Packed fields (no disposal, no transparency)
-            writeShort(output, delayHundredths)
-            output.write(0)    // Transparent Color Index
-            output.write(0)    // Block Terminator
-
-            // Image Descriptor
-            output.write(0x2C) // Image Separator
-            writeShort(output, 0) // Left
-            writeShort(output, 0) // Top
-            writeShort(output, width)
-            writeShort(output, height)
-            output.write(0)    // Local Color Table Flag (use global)
-
-            // quantize and write pixel data
-            val pixels = IntArray(width * height)
-            bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
-            val indexedPixels = ByteArray(pixels.size)
-            for (i in pixels.indices) {
-                val color = pixels[i]
-                val r = (color shr 16) and 0xFF
-                val g = (color shr 8) and 0xFF
-                val b = color and 0xFF
-                // Map 24-bit RGB (332) to 8-bit palette index
-                indexedPixels[i] = (((r and 0xE0) or ((g and 0xE0) shr 3) or ((b and 0xC0) shr 6))).toByte()
-            }
-
-            // Write LZW data
-            writeLzwData(output, indexedPixels)
-        }
-
-        // GIF Trailer
-        output.write(0x3B)
-    }
-
-    private fun generatePalette(): ByteArray {
-        val palette = ByteArray(256 * 3)
-        for (i in 0 until 256) {
-            val r = (i and 0xE0)
-            val g = (i and 0x1C) shl 3
-            val b = (i and 0x03) shl 6
-            palette[i * 3] = r.toByte()
-            palette[i * 3 + 1] = g.toByte()
-            palette[i * 3 + 2] = b.toByte()
-        }
-        return palette
-    }
-
-    private fun writeLzwData(output: FileOutputStream, pixels: ByteArray) {
-        val minCodeSize = 8
-        output.write(minCodeSize)
-
-        // Write raw uncompressed sub-blocks with clear/end codes
-        val clearCode = 1 shl minCodeSize // 256
-        val eoiCode = clearCode + 1       // 257
-
-        var offset = 0
-        while (offset < pixels.size) {
-            val chunkSize = minOf(254, pixels.size - offset)
-            output.write(chunkSize + 1)
-            output.write(clearCode and 0xFF)
-            output.write(pixels, offset, chunkSize)
-            offset += chunkSize
-        }
-        output.write(1)
-        output.write(eoiCode and 0xFF)
-        output.write(0) // Block Terminator
-    }
-
-    private fun writeShort(output: FileOutputStream, value: Int) {
-        output.write(value and 0xFF)
-        output.write((value shr 8) and 0xFF)
     }
 }

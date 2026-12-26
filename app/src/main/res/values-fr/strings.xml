@@ -1729,4 +1729,25 @@
     <string name="wn_v140_rounded_icons_empty_states_desc">Correction du cadenas sur la galerie vide et passage de 43 écrans aux icônes Material Rounded et Outlined cohérentes.</string>
     <string name="wn_v140_emoji_cleanup_and_tests_title">Libellés épurés et tests de partage</string>
     <string name="wn_v140_emoji_cleanup_and_tests_desc">Remplacement des émojis redondants par des icônes vectorielles dans les 13 langues et ajout de tests unitaires MIME, noms et EXIF.</string>
+    <string name="webdav_allow_cleartext_http">Autoriser HTTP non chiffré (distant)</string>
+    <string name="webdav_allow_cleartext_http_desc">Envoyer les identifiants en HTTP en clair hors réseau local (déconseillé)</string>
+    <string name="webdav_err_cleartext_remote">Le HTTP non chiffré est désactivé pour les serveurs distants. Utilisez HTTPS ou activez cette option.</string>
+    <string name="webdav_trusted_cert_fmt">Certificat auto-signé approuvé : %1$s</string>
+    <string name="webdav_cert_reset">Oublier</string>
+    <string name="webdav_cert_dialog_title">Vérifier le certificat du serveur</string>
+    <string name="webdav_cert_dialog_desc_fmt">Le serveur %1$s a présenté un certificat TLS non approuvé. Approuvez-le uniquement après vérification de l\'empreinte SHA-256 :</string>
+    <string name="webdav_cert_fingerprint_label">Empreinte SHA-256</string>
+    <string name="webdav_cert_trust_btn">Faire confiance</string>
+    <string name="webdav_cert_untrusted_msg">Le certificat TLS du serveur n\'est pas encore approuvé. Touchez Tester la connexion dans WebDAV pour le vérifier.</string>
+    <string name="vault_backup_legacy_incompatible">Cette sauvegarde héritée est liée à la clé matérielle d\'un autre appareil et ne peut pas être restaurée ici. Réexportez-la depuis l\'appareil d\'origine.</string>
+    <string name="share_video_metadata_unsupported_toast">Les métadonnées vidéo ne peuvent pas être supprimées pour ce format ; partage de la vidéo originale.</string>
+    <string name="share_video_privacy_note">Les vidéos MP4/MOV sont remuxées sans métadonnées ; les formats non pris en charge (comme MKV/WebM) sont partagés tels quels.</string>
+    <string name="wn_v141_vault_backup_and_share_title">Sauvegardes Portables du Coffre &amp; Partage Privé</string>
+    <string name="wn_v141_vault_backup_and_share_desc">Les sauvegardes utilisent désormais le format portable IMAVABK2 entre appareils, le sélecteur de fichiers ne verrouille plus le coffre prématurément et le partage privé conserve les fichiers nettoyés tout en remuxant les métadonnées MP4/MOV.</string>
+    <string name="wn_v141_video_trim_gif_title">Découpe Vidéo Portrait &amp; Exports GIF Valides</string>
+    <string name="wn_v141_video_trim_gif_desc">Le rognage vidéo préserve désormais l\'orientation et les premières images clés, et l\'export GIF utilise l\'encodeur LZW GifEncoder.</string>
+    <string name="wn_v141_gestures_and_viewer_title">Gestes Fluides, Zoom &amp; Défilement Rapide</string>
+    <string name="wn_v141_gestures_and_viewer_desc">Correction des blocages en glissement diagonal, zoom centré sur les doigts, volume vidéo fluide, glisser-sélectionner par appui long et barre de défilement latérale toujours active.</string>
+    <string name="wn_v141_webdav_tofu_perf_title">Vérification TLS WebDAV &amp; Performances Éditeur</string>
+    <string name="wn_v141_webdav_tofu_perf_desc">Empreinte SHA-256 TOFU et blocage HTTP distant pour WebDAV, mise en cache en arrière-plan des verrous d\'album et tracés vectoriels GPU dans l\'éditeur photo.</string>
 </resources>

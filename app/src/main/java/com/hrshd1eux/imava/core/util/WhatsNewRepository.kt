@@ -30,13 +30,13 @@ object WhatsNewRepository {
 
     val CURRENT_VERSION_NAME: String
         get() = try {
-            sanitizeVersion(com.hrshd1eux.imava.BuildConfig.VERSION_NAME).ifBlank { "1.1.140" }
+            sanitizeVersion(com.hrshd1eux.imava.BuildConfig.VERSION_NAME).ifBlank { "1.1.141" }
         } catch (_: Throwable) {
-            "1.1.140"
+            "1.1.141"
         }
 
     fun getReleases(currentVersion: String = CURRENT_VERSION_NAME): List<VersionRelease> {
-        val v0 = sanitizeVersion(currentVersion).ifBlank { "1.1.140" }
+        val v0 = sanitizeVersion(currentVersion).ifBlank { "1.1.141" }
         val v1 = getPreviousVersion(v0, 1)
         val v2 = getPreviousVersion(v0, 2)
 
@@ -77,7 +77,29 @@ object WhatsNewRepository {
         val clean = sanitizeVersion(version)
         val patch = clean.substringAfterLast(".").toIntOrNull() ?: 0
         return when {
-            patch >= 140 -> listOf(
+            patch >= 141 -> listOf(
+                WhatsNewItem(
+                    titleRes = R.string.wn_v141_vault_backup_and_share_title,
+                    descRes = R.string.wn_v141_vault_backup_and_share_desc,
+                    category = WhatsNewCategory.SECURITY
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v141_video_trim_gif_title,
+                    descRes = R.string.wn_v141_video_trim_gif_desc,
+                    category = WhatsNewCategory.FIXES
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v141_gestures_and_viewer_title,
+                    descRes = R.string.wn_v141_gestures_and_viewer_desc,
+                    category = WhatsNewCategory.PERFORMANCE
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v141_webdav_tofu_perf_title,
+                    descRes = R.string.wn_v141_webdav_tofu_perf_desc,
+                    category = WhatsNewCategory.STORAGE
+                )
+            )
+            patch == 140 -> listOf(
                 WhatsNewItem(
                     titleRes = R.string.wn_v140_whatsapp_sharing_title,
                     descRes = R.string.wn_v140_whatsapp_sharing_desc,

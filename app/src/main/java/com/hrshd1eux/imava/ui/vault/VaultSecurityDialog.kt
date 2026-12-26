@@ -473,6 +473,7 @@ fun VaultSecurityDialog(
                         .fillMaxWidth()
                         .clickable {
                             val dateStr = java.time.LocalDate.now().toString()
+                            com.hrshd1eux.imava.core.util.AppLockManager.beginExpectedExternalFlow()
                             createDocLauncher.launch("imava_vault_backup_$dateStr.imava")
                         }
                         .padding(vertical = 8.dp),
@@ -504,6 +505,7 @@ fun VaultSecurityDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
+                            com.hrshd1eux.imava.core.util.AppLockManager.beginExpectedExternalFlow()
                             openDocLauncher.launch(arrayOf("application/octet-stream", "*/*"))
                         }
                         .padding(vertical = 8.dp),

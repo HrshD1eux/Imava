@@ -659,7 +659,10 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { sdLauncher.launch(null) }
+                        .clickable {
+                            com.hrshd1eux.imava.core.util.AppLockManager.beginExpectedExternalFlow()
+                            sdLauncher.launch(null)
+                        }
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {

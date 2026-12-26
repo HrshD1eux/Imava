@@ -22,6 +22,7 @@ import com.hrshd1eux.imava.core.util.SharePrivacyMode
 fun SelectionShareDialog(
     show: Boolean,
     isViewingVault: Boolean,
+    hasVideos: Boolean = false,
     onDismiss: () -> Unit,
     onConfirmShare: (SharePrivacyMode) -> Unit,
     onDropClicked: () -> Unit
@@ -93,6 +94,15 @@ fun SelectionShareDialog(
                         Text(stringResource(R.string.share_full_metadata), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
                         Text(stringResource(R.string.share_full_metadata_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                }
+
+                if (hasVideos && privacyMode != SharePrivacyMode.FULL_METADATA) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.share_video_privacy_note),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
 
                 if (!isViewingVault) {

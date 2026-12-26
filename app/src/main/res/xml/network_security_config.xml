@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Lock public app integrations (GitHub updates, Tesseract OCR downloads, Nominatim geocoder) to HTTPS-only -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">github.com</domain>
+        <domain includeSubdomains="true">githubusercontent.com</domain>
+        <domain includeSubdomains="true">openstreetmap.org</domain>
+    </domain-config>
+
+    <!-- Android XML schema cannot wildcard RFC1918 LAN IPs (e.g. 192.168.*); WebDavClient enforces local-only cleartext at app layer. -->
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

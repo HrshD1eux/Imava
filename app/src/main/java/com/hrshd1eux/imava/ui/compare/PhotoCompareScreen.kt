@@ -1,8 +1,8 @@
 package com.hrshd1eux.imava.ui.compare
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,25 +38,58 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.hrshd1eux.imava.R
 import com.hrshd1eux.imava.data.model.MediaItem
+import com.hrshd1eux.imava.ui.viewer.calculateFitPanBounds
+import com.hrshd1eux.imava.ui.viewer.calculateFocalZoomTransform
 
 enum class CompareLayoutMode {
     VERTICAL, HORIZONTAL
+}
+
+private class ComparePaneState(initialAspectRatio: Float) {
+    var scale by mutableFloatStateOf(1f)
+    var offsetX by mutableFloatStateOf(0f)
+    var offsetY by mutableFloatStateOf(0f)
+    var paneSize by mutableStateOf(IntSize.Zero)
+    var contentAspectRatio by mutableFloatStateOf(initialAspectRatio)
+
+    fun reset() {
+        scale = 1f
+        offsetX = 0f
+        offsetY = 0f
+    }
+
+    fun clampOffsets() {
+        val bounds = calculateFitPanBounds(paneSize, contentAspectRatio, scale)
+        offsetX = offsetX.coerceIn(-bounds.x, bounds.x)
+        offsetY = offsetY.coerceIn(-bounds.y, bounds.y)
+    }
+
+    fun syncFrom(other: ComparePaneState) {
+        scale = other.scale
+        val bounds = calculateFitPanBounds(paneSize, contentAspectRatio, scale)
+        offsetX = other.offsetX.coerceIn(-bounds.x, bounds.x)
+        offsetY = other.offsetY.coerceIn(-bounds.y, bounds.y)
+    }
 }
 
 @Composable
@@ -71,17 +103,60 @@ fun PhotoCompareScreen(
     var isSynchronized by remember { mutableStateOf(true) }
     var layoutMode by remember { mutableStateOf(CompareLayoutMode.VERTICAL) }
 
-    var scale1 by remember { mutableFloatStateOf(1f) }
-    var offsetX1 by remember { mutableFloatStateOf(0f) }
-    var offsetY1 by remember { mutableFloatStateOf(0f) }
+    val pane1State = remember(item1.id) {
+        ComparePaneState(if (item1.width > 0 && item1.height > 0) item1.width.toFloat() / item1.height.toFloat() else 0f)
+    }
+    val pane2State = remember(item2.id) {
+        ComparePaneState(if (item2.width > 0 && item2.height > 0) item2.width.toFloat() / item2.height.toFloat() else 0f)
+    }
 
-    var scale2 by remember { mutableFloatStateOf(1f) }
-    var offsetX2 by remember { mutableFloatStateOf(0f) }
-    var offsetY2 by remember { mutableFloatStateOf(0f) }
+    fun applyTransform(primary: ComparePaneState, partner: ComparePaneState, centroid: Offset, pan: Offset, zoom: Float) {
+        val result = calculateFocalZoomTransform(
+            currentScale = primary.scale,
+            currentOffset = Offset(primary.offsetX, primary.offsetY),
+            zoomChange = zoom,
+            panChange = pan,
+            centroid = centroid,
+            layoutSize = primary.paneSize,
+            minScale = 1f,
+            maxScale = 10f,
+            maxBoundsProvider = { s -> calculateFitPanBounds(primary.paneSize, primary.contentAspectRatio, s) }
+        )
+        primary.scale = result.scale
+        primary.offsetX = result.offsetX
+        primary.offsetY = result.offsetY
+        if (isSynchronized) {
+            partner.syncFrom(primary)
+        }
+    }
+
+    fun applyDoubleTap(primary: ComparePaneState, partner: ComparePaneState, tapOffset: Offset) {
+        if (primary.scale > 1.05f) {
+            primary.reset()
+        } else {
+            val result = calculateFocalZoomTransform(
+                currentScale = 1f,
+                currentOffset = Offset.Zero,
+                zoomChange = 3f,
+                panChange = Offset.Zero,
+                centroid = tapOffset,
+                layoutSize = primary.paneSize,
+                minScale = 1f,
+                maxScale = 10f,
+                maxBoundsProvider = { s -> calculateFitPanBounds(primary.paneSize, primary.contentAspectRatio, s) }
+            )
+            primary.scale = result.scale
+            primary.offsetX = result.offsetX
+            primary.offsetY = result.offsetY
+        }
+        if (isSynchronized) {
+            partner.syncFrom(primary)
+        }
+    }
 
     fun resetZoom() {
-        scale1 = 1f; offsetX1 = 0f; offsetY1 = 0f
-        scale2 = 1f; offsetX2 = 0f; offsetY2 = 0f
+        pane1State.reset()
+        pane2State.reset()
     }
 
     BackHandler(onBack = onBack)
@@ -91,106 +166,52 @@ fun PhotoCompareScreen(
             .fillMaxSize()
             .background(Color.Black)
     ) {
+        val pane1Content: @Composable (Modifier) -> Unit = { paneModifier ->
+            Box(modifier = paneModifier) {
+                ComparePane(
+                    item = item1,
+                    state = pane1State,
+                    onTransform = { centroid, pan, zoom -> applyTransform(pane1State, pane2State, centroid, pan, zoom) },
+                    onDoubleTap = { tapOffset -> applyDoubleTap(pane1State, pane2State, tapOffset) },
+                    label = stringResource(R.string.compare_photo_a)
+                )
+            }
+        }
+        val pane2Content: @Composable (Modifier) -> Unit = { paneModifier ->
+            Box(modifier = paneModifier) {
+                ComparePane(
+                    item = item2,
+                    state = pane2State,
+                    onTransform = { centroid, pan, zoom -> applyTransform(pane2State, pane1State, centroid, pan, zoom) },
+                    onDoubleTap = { tapOffset -> applyDoubleTap(pane2State, pane1State, tapOffset) },
+                    label = stringResource(R.string.compare_photo_b)
+                )
+            }
+        }
+
         if (layoutMode == CompareLayoutMode.VERTICAL) {
             Column(modifier = Modifier.fillMaxSize()) {
-                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    ComparePane(
-                        item = item1,
-                        scale = scale1,
-                        offsetX = offsetX1,
-                        offsetY = offsetY1,
-                        onTransform = { zoomChange, panChange ->
-                            scale1 = (scale1 * zoomChange).coerceIn(0.8f, 10f)
-                            offsetX1 += panChange.x
-                            offsetY1 += panChange.y
-                            if (isSynchronized) {
-                                scale2 = scale1
-                                offsetX2 = offsetX1
-                                offsetY2 = offsetY1
-                            }
-                        },
-                        label = stringResource(R.string.compare_photo_a)
-                    )
-                }
-
+                pane1Content(Modifier.weight(1f).fillMaxWidth())
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(2.dp)
                         .background(Color.DarkGray)
                 )
-
-                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    ComparePane(
-                        item = item2,
-                        scale = scale2,
-                        offsetX = offsetX2,
-                        offsetY = offsetY2,
-                        onTransform = { zoomChange, panChange ->
-                            scale2 = (scale2 * zoomChange).coerceIn(0.8f, 10f)
-                            offsetX2 += panChange.x
-                            offsetY2 += panChange.y
-                            if (isSynchronized) {
-                                scale1 = scale2
-                                offsetX1 = offsetX2
-                                offsetY1 = offsetY2
-                            }
-                        },
-                        label = stringResource(R.string.compare_photo_b)
-                    )
-                }
+                pane2Content(Modifier.weight(1f).fillMaxWidth())
             }
         } else {
             Row(modifier = Modifier.fillMaxSize()) {
-                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    ComparePane(
-                        item = item1,
-                        scale = scale1,
-                        offsetX = offsetX1,
-                        offsetY = offsetY1,
-                        onTransform = { zoomChange, panChange ->
-                            scale1 = (scale1 * zoomChange).coerceIn(0.8f, 10f)
-                            offsetX1 += panChange.x
-                            offsetY1 += panChange.y
-                            if (isSynchronized) {
-                                scale2 = scale1
-                                offsetX2 = offsetX1
-                                offsetY2 = offsetY1
-                            }
-                        },
-                        label = stringResource(R.string.compare_photo_a)
-                    )
-                }
-
+                pane1Content(Modifier.weight(1f).fillMaxHeight())
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
                         .width(2.dp)
                         .background(Color.DarkGray)
                 )
-
-                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    ComparePane(
-                        item = item2,
-                        scale = scale2,
-                        offsetX = offsetX2,
-                        offsetY = offsetY2,
-                        onTransform = { zoomChange, panChange ->
-                            scale2 = (scale2 * zoomChange).coerceIn(0.8f, 10f)
-                            offsetX2 += panChange.x
-                            offsetY2 += panChange.y
-                            if (isSynchronized) {
-                                scale1 = scale2
-                                offsetX1 = offsetX2
-                                offsetY1 = offsetY2
-                            }
-                        },
-                        label = stringResource(R.string.compare_photo_b)
-                    )
-                }
+                pane2Content(Modifier.weight(1f).fillMaxHeight())
             }
         }
-
 
         Row(
             modifier = Modifier
@@ -251,7 +272,6 @@ fun PhotoCompareScreen(
             }
         }
 
-
         Surface(
             color = Color.Black.copy(alpha = 0.7f),
             shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
@@ -308,39 +328,55 @@ fun PhotoCompareScreen(
 @Composable
 private fun ComparePane(
     item: MediaItem,
-    scale: Float,
-    offsetX: Float,
-    offsetY: Float,
-    onTransform: (zoomChange: Float, panChange: androidx.compose.ui.geometry.Offset) -> Unit,
+    state: ComparePaneState,
+    onTransform: (centroid: Offset, panChange: Offset, zoomChange: Float) -> Unit,
+    onDoubleTap: (Offset) -> Unit,
     label: String,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val currentOnTransform by rememberUpdatedState(onTransform)
+    val currentOnDoubleTap by rememberUpdatedState(onDoubleTap)
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .clipToBounds()
-            .pointerInput(Unit) {
-                detectTransformGestures { _, pan, zoom, _ ->
-                    onTransform(zoom, pan)
+            .onSizeChanged { newSize ->
+                state.paneSize = newSize
+                state.clampOffsets()
+            }
+            .pointerInput(state) {
+                detectTapGestures(onDoubleTap = { currentOnDoubleTap(it) })
+            }
+            .pointerInput(state) {
+                detectTransformGestures { centroid, pan, zoom, _ ->
+                    currentOnTransform(centroid, pan, zoom)
                 }
             }
     ) {
         AsyncImage(
             model = ImageRequest.Builder(context)
                 .data(item.uri)
-                .crossfade(true)
+                .crossfade(false)
+                .size(2048, 2048)
                 .build(),
             contentDescription = item.path.substringAfterLast('/'),
             contentScale = ContentScale.Fit,
+            onSuccess = { success ->
+                val intrinsic = success.painter.intrinsicSize
+                if (intrinsic.width > 0f && intrinsic.height > 0f) {
+                    state.contentAspectRatio = intrinsic.width / intrinsic.height
+                    state.clampOffsets()
+                }
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer(
-                    scaleX = scale,
-                    scaleY = scale,
-                    translationX = offsetX,
-                    translationY = offsetY
+                    scaleX = state.scale,
+                    scaleY = state.scale,
+                    translationX = state.offsetX,
+                    translationY = state.offsetY
                 )
         )
 

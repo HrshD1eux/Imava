@@ -15,17 +15,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import kotlinx.coroutines.launch
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.drag
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntSize
 import kotlin.math.abs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -86,6 +89,7 @@ import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.ui.unit.sp
@@ -393,28 +397,46 @@ fun PhotoViewerScreen(
     val infoSheetState = rememberModalBottomSheetState()
 
 
-    var dragOffsetY by remember { mutableStateOf(0f) }
-    
-    // Disable drag dismiss if image is zoomed in or guest mode is locked to avoid gestures.
-    val swipeDismissModifier = if (!isCurrentPageZoomed && !isGuestModeLocked) {
-        Modifier.draggable(
-            state = rememberDraggableState { delta ->
-                if (delta > 0 || dragOffsetY > 0) {
-                    dragOffsetY = (dragOffsetY + delta).coerceAtLeast(0f)
-                }
-            },
-            orientation = Orientation.Vertical,
-            onDragStopped = { velocity ->
-                if (dragOffsetY > 220f || velocity > 800f) {
-                    viewModel.activeMediaItem = null
-                } else {
-                    dragOffsetY = 0f
-                }
+    var dragOffsetY by remember { mutableFloatStateOf(0f) }
+    var dismissResetJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    val density = LocalDensity.current
+    val dismissThresholdPx = remember(density) { with(density) { 110.dp.toPx() } }
+
+    // Disable vertical swipe-to-dismiss while zoomed in or guest-pinned.
+    val swipeDismissModifier = Modifier.verticalSwipeToDismiss(
+        enabled = !isCurrentPageZoomed && !isGuestModeLocked,
+        dismissThresholdPx = dismissThresholdPx,
+        onDragStart = {
+            dismissResetJob?.cancel()
+        },
+        onDragDelta = { dy ->
+            if (dy > 0f || dragOffsetY > 0f) {
+                dragOffsetY = (dragOffsetY + dy).coerceAtLeast(0f)
             }
-        )
-    } else {
-        Modifier
-    }
+        },
+        onRelease = { velocityY ->
+            if (dragOffsetY > dismissThresholdPx || velocityY > 900f) {
+                viewModel.activeMediaItem = null
+                if (viewModel.isExternalViewIntent) {
+                    activity?.finish()
+                }
+            } else if (dragOffsetY > 0f) {
+                val startOffset = dragOffsetY
+                dismissResetJob?.cancel()
+                dismissResetJob = scope.launch {
+                    val anim = Animatable(startOffset)
+                    anim.animateTo(
+                        targetValue = 0f,
+                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                    ) {
+                        dragOffsetY = value
+                    }
+                }
+            } else {
+                dragOffsetY = 0f
+            }
+        }
+    )
 
     val containerScale = (1f - (dragOffsetY / 1600f)).coerceIn(0.7f, 1f)
     val containerAlpha = (1f - (dragOffsetY / 800f)).coerceIn(0f, 1f)
@@ -429,12 +451,13 @@ fun PhotoViewerScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
+                    .then(swipeDismissModifier)
             ) {
 
         HorizontalPager(
             state = pagerState,
             key = { page -> mediaItems.getOrNull(page)?.let { "${it.id}_${it.isPending}_${it.size}_${it.path}" } ?: page.toString() },
-            userScrollEnabled = !isCurrentPageZoomed && !isSlideshowActive && !isGuestModeLocked,
+            userScrollEnabled = !isSlideshowActive && !isGuestModeLocked,
             beyondBoundsPageCount = 1,
             pageSpacing = 16.dp,
             modifier = Modifier
@@ -444,25 +467,40 @@ fun PhotoViewerScreen(
                     scaleX = containerScale,
                     scaleY = containerScale
                 )
-                .then(swipeDismissModifier)
         ) { page ->
             val item = mediaItems.getOrNull(page)
             if (item != null) {
-                val imageRequest = remember(item.uri, item.width, item.height, item.isPending, item.size, maxTextureDim) {
+                val displayMaxDim = 2048
+                var isZoomDetailRequested by remember(item.id, item.path) { mutableStateOf(false) }
+                val needsHiResOnZoom = !item.isHidden && (item.width <= 0 || item.height <= 0 || maxOf(item.width, item.height) > displayMaxDim)
+                val useHiResTarget = isZoomDetailRequested && needsHiResOnZoom
+                val fitCacheKey = if (!item.isHidden) "${item.uri}_${item.dateTaken}_viewer_fit" else null
+                val hiResCacheKey = if (!item.isHidden) "${item.uri}_${item.dateTaken}_viewer_hi" else null
+                val thumbCacheKey = if (!item.isHidden) "${item.uri}_${item.dateTaken}" else null
+
+                val imageRequest = remember(item.uri, item.dateTaken, item.width, item.height, item.isPending, item.size, maxTextureDim, useHiResTarget) {
+                    val targetDim = if (useHiResTarget) maxTextureDim else displayMaxDim
                     val builder = coil.request.ImageRequest.Builder(context)
                         .data(item.uri)
-                        .crossfade(true)
+                        .crossfade(false)
                         .diskCachePolicy(coil.request.CachePolicy.ENABLED)
                         .memoryCachePolicy(coil.request.CachePolicy.ENABLED)
-                        .placeholderMemoryCacheKey(item.uri.toString())
                         .allowHardware(true)
                         .error(android.R.drawable.ic_menu_report_image)
                         .fallback(android.R.drawable.ic_menu_report_image)
 
+                    if (useHiResTarget) {
+                        hiResCacheKey?.let { builder.memoryCacheKey(it) }
+                        fitCacheKey?.let { builder.placeholderMemoryCacheKey(it) }
+                    } else {
+                        fitCacheKey?.let { builder.memoryCacheKey(it) }
+                        thumbCacheKey?.let { builder.placeholderMemoryCacheKey(it) }
+                    }
+
                     if (item.width > 0 && item.height > 0) {
                         val maxOriginal = maxOf(item.width, item.height)
-                        if (maxOriginal > maxTextureDim) {
-                            val scale = maxTextureDim.toFloat() / maxOriginal.toFloat()
+                        if (maxOriginal > targetDim) {
+                            val scale = targetDim.toFloat() / maxOriginal.toFloat()
                             val targetW = (item.width * scale).toInt().coerceAtLeast(1)
                             val targetH = (item.height * scale).toInt().coerceAtLeast(1)
                             builder.size(targetW, targetH)
@@ -471,7 +509,7 @@ fun PhotoViewerScreen(
                             builder.size(coil.size.Size.ORIGINAL)
                         }
                     } else {
-                        builder.size(maxTextureDim, maxTextureDim)
+                        builder.size(targetDim, targetDim)
                             .precision(coil.size.Precision.INEXACT)
                     }
                     builder.build()
@@ -530,17 +568,27 @@ fun PhotoViewerScreen(
                                 )
                             }
                         } else {
-                            val pageZoomState = rememberZoomState()
+                            val pageZoomState = rememberZoomState(
+                                initialContentAspectRatio = if (item.width > 0 && item.height > 0) {
+                                    item.width.toFloat() / item.height.toFloat()
+                                } else {
+                                    0f
+                                }
+                            )
 
                             LaunchedEffect(pagerState.settledPage) {
                                 if (page != pagerState.settledPage) {
                                     pageZoomState.reset()
+                                    isZoomDetailRequested = false
                                 }
                             }
 
                             LaunchedEffect(pageZoomState.scale) {
                                 if (page == pagerState.currentPage) {
-                                    isCurrentPageZoomed = pageZoomState.scale > 1.05f
+                                    isCurrentPageZoomed = pageZoomState.scale > 1.01f
+                                    if (pageZoomState.scale > 1.35f) {
+                                        isZoomDetailRequested = true
+                                    }
                                 }
                             }
 
@@ -548,6 +596,10 @@ fun PhotoViewerScreen(
                                 model = imageRequest,
                                 contentDescription = null,
                                 contentScale = ContentScale.Fit,
+                                onSuccess = { success ->
+                                    val intrinsic = success.painter.intrinsicSize
+                                    pageZoomState.updateContentSize(intrinsic.width, intrinsic.height)
+                                },
                                 onError = { viewModel.evictMissingMediaIfAbsent(item) },
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -1257,6 +1309,17 @@ fun PhotoViewerScreen(
                                 Text(stringResource(R.string.share_full_metadata), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
                                 Text(stringResource(R.string.share_full_metadata_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                        }
+
+                        if (item is com.hrshd1eux.imava.data.model.MediaItem.Video &&
+                            sharePrivacyMode != com.hrshd1eux.imava.core.util.SharePrivacyMode.FULL_METADATA
+                        ) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = stringResource(R.string.share_video_privacy_note),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
 
                         if (!item.isHidden) {
@@ -2050,6 +2113,12 @@ fun PhotoViewerScreen(
             var lockHorizontalAxis by remember { mutableStateOf(false) }
             var zoomScale by remember { mutableFloatStateOf(1f) }
             var panOffset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+            var viewportSize by remember { mutableStateOf(IntSize.Zero) }
+            var contentAspectRatio by remember(item.id) {
+                mutableFloatStateOf(
+                    if (item.width > 0 && item.height > 0) item.width.toFloat() / item.height.toFloat() else 0f
+                )
+            }
 
             val previewConfig = LocalConfiguration.current
             val previewLocale = remember(previewConfig) {
@@ -2085,21 +2154,47 @@ fun PhotoViewerScreen(
                         .background(Color.Black)
                 ) {
                     val displayMetrics = context.resources.displayMetrics
-                    val screenW = displayMetrics.widthPixels.toFloat()
-                    val screenH = displayMetrics.heightPixels.toFloat()
+                    val effectiveViewport = if (viewportSize.width > 0 && viewportSize.height > 0) {
+                        viewportSize
+                    } else {
+                        IntSize(
+                            displayMetrics.widthPixels.coerceAtLeast(1),
+                            displayMetrics.heightPixels.coerceAtLeast(1)
+                        )
+                    }
 
-                    // Full-screen interactive wallpaper viewport with bounded & lockable pan/zoom
+                    // Full-screen interactive wallpaper viewport with measured focal pan/zoom
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .pointerInput(lockHorizontalAxis) {
-                                detectTransformGestures { _, pan, zoom, _ ->
-                                    zoomScale = (zoomScale * zoom).coerceIn(1f, 4.5f)
-                                    val maxPanX = (screenW * (zoomScale - 1f)) / 2f
-                                    val maxPanY = (screenH * (zoomScale - 1f)) / 2f
-                                    val newX = if (lockHorizontalAxis) 0f else (panOffset.x + pan.x).coerceIn(-maxPanX, maxPanX)
-                                    val newY = (panOffset.y + pan.y).coerceIn(-maxPanY, maxPanY)
-                                    panOffset = androidx.compose.ui.geometry.Offset(newX, newY)
+                            .onSizeChanged { newSize ->
+                                viewportSize = newSize
+                                val bounds = calculateCropPanBounds(newSize, contentAspectRatio, zoomScale)
+                                panOffset = androidx.compose.ui.geometry.Offset(
+                                    x = if (lockHorizontalAxis) 0f else panOffset.x.coerceIn(-bounds.x, bounds.x),
+                                    y = panOffset.y.coerceIn(-bounds.y, bounds.y)
+                                )
+                            }
+                            .pointerInput(lockHorizontalAxis, effectiveViewport, contentAspectRatio) {
+                                detectTransformGestures { centroid, pan, zoom, _ ->
+                                    val result = calculateFocalZoomTransform(
+                                        currentScale = zoomScale,
+                                        currentOffset = panOffset,
+                                        zoomChange = zoom,
+                                        panChange = if (lockHorizontalAxis) pan.copy(x = 0f) else pan,
+                                        centroid = centroid,
+                                        layoutSize = effectiveViewport,
+                                        minScale = 1f,
+                                        maxScale = 4.5f,
+                                        maxBoundsProvider = { s ->
+                                            calculateCropPanBounds(effectiveViewport, contentAspectRatio, s)
+                                        }
+                                    )
+                                    zoomScale = result.scale
+                                    panOffset = androidx.compose.ui.geometry.Offset(
+                                        x = if (lockHorizontalAxis) 0f else result.offsetX,
+                                        y = result.offsetY
+                                    )
                                 }
                             },
                         contentAlignment = Alignment.Center
@@ -2108,6 +2203,12 @@ fun PhotoViewerScreen(
                             model = item.uri,
                             contentDescription = null,
                             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            onSuccess = { success ->
+                                val intrinsic = success.painter.intrinsicSize
+                                if (intrinsic.width > 0f && intrinsic.height > 0f) {
+                                    contentAspectRatio = intrinsic.width / intrinsic.height
+                                }
+                            },
                             modifier = Modifier
                                 .fillMaxSize()
                                 .graphicsLayer {
@@ -2428,33 +2529,43 @@ fun PhotoViewerScreen(
                                     )
                                 }
                             } else {
+                                fun applyWallpaper(which: Int, successMsgRes: Int) {
+                                    isSettingWallpaper = true
+                                    val bounds = calculateCropPanBounds(effectiveViewport, contentAspectRatio, zoomScale)
+                                    val normPanX = if (lockHorizontalAxis || bounds.x <= 0f) 0f else (panOffset.x / bounds.x).coerceIn(-1f, 1f)
+                                    val normPanY = if (bounds.y <= 0f) 0f else (panOffset.y / bounds.y).coerceIn(-1f, 1f)
+                                    scope.launch {
+                                        val success = com.hrshd1eux.imava.core.util.WallpaperUtil.setWallpaperCropped(
+                                            context = context,
+                                            uri = item.uri,
+                                            zoomScale = zoomScale,
+                                            panOffsetX = normPanX,
+                                            panOffsetY = normPanY,
+                                            viewportWidth = effectiveViewport.width.toFloat(),
+                                            viewportHeight = effectiveViewport.height.toFloat(),
+                                            which = which
+                                        )
+                                        isSettingWallpaper = false
+                                        showWallpaperDialog = false
+                                        if (success) {
+                                            com.hrshd1eux.imava.core.util.HapticUtil.performSuccess(context)
+                                            android.widget.Toast.makeText(context, context.getString(successMsgRes), android.widget.Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            android.widget.Toast.makeText(context, context.getString(R.string.viewer_wallpaper_apply_failed), android.widget.Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                }
+
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Button(
                                         onClick = {
-                                            isSettingWallpaper = true
-                                            scope.launch {
-                                                val success = com.hrshd1eux.imava.core.util.WallpaperUtil.setWallpaperCropped(
-                                                    context = context,
-                                                    uri = item.uri,
-                                                    zoomScale = zoomScale,
-                                                    panOffsetX = (panOffset.x / screenW).coerceIn(-1f, 1f),
-                                                    panOffsetY = (panOffset.y / screenH).coerceIn(-1f, 1f),
-                                                    viewportWidth = screenW,
-                                                    viewportHeight = screenH,
-                                                    which = com.hrshd1eux.imava.core.util.WallpaperUtil.WALLPAPER_HOME
-                                                )
-                                                isSettingWallpaper = false
-                                                showWallpaperDialog = false
-                                                if (success) {
-                                                    com.hrshd1eux.imava.core.util.HapticUtil.performSuccess(context)
-                                                    android.widget.Toast.makeText(context, context.getString(R.string.viewer_wallpaper_home_applied), android.widget.Toast.LENGTH_SHORT).show()
-                                                } else {
-                                                    android.widget.Toast.makeText(context, context.getString(R.string.viewer_wallpaper_apply_failed), android.widget.Toast.LENGTH_SHORT).show()
-                                                }
-                                            }
+                                            applyWallpaper(
+                                                com.hrshd1eux.imava.core.util.WallpaperUtil.WALLPAPER_HOME,
+                                                R.string.viewer_wallpaper_home_applied
+                                            )
                                         },
                                         modifier = Modifier.weight(1f).defaultMinSize(minHeight = 40.dp),
                                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
@@ -2471,27 +2582,10 @@ fun PhotoViewerScreen(
 
                                     Button(
                                         onClick = {
-                                            isSettingWallpaper = true
-                                            scope.launch {
-                                                val success = com.hrshd1eux.imava.core.util.WallpaperUtil.setWallpaperCropped(
-                                                    context = context,
-                                                    uri = item.uri,
-                                                    zoomScale = zoomScale,
-                                                    panOffsetX = (panOffset.x / screenW).coerceIn(-1f, 1f),
-                                                    panOffsetY = (panOffset.y / screenH).coerceIn(-1f, 1f),
-                                                    viewportWidth = screenW,
-                                                    viewportHeight = screenH,
-                                                    which = com.hrshd1eux.imava.core.util.WallpaperUtil.WALLPAPER_LOCK
-                                                )
-                                                isSettingWallpaper = false
-                                                showWallpaperDialog = false
-                                                if (success) {
-                                                    com.hrshd1eux.imava.core.util.HapticUtil.performSuccess(context)
-                                                    android.widget.Toast.makeText(context, context.getString(R.string.viewer_wallpaper_lock_applied), android.widget.Toast.LENGTH_SHORT).show()
-                                                } else {
-                                                    android.widget.Toast.makeText(context, context.getString(R.string.viewer_wallpaper_apply_failed), android.widget.Toast.LENGTH_SHORT).show()
-                                                }
-                                            }
+                                            applyWallpaper(
+                                                com.hrshd1eux.imava.core.util.WallpaperUtil.WALLPAPER_LOCK,
+                                                R.string.viewer_wallpaper_lock_applied
+                                            )
                                         },
                                         modifier = Modifier.weight(1f).defaultMinSize(minHeight = 40.dp),
                                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
@@ -2508,27 +2602,10 @@ fun PhotoViewerScreen(
 
                                     FilledTonalButton(
                                         onClick = {
-                                            isSettingWallpaper = true
-                                            scope.launch {
-                                                val success = com.hrshd1eux.imava.core.util.WallpaperUtil.setWallpaperCropped(
-                                                    context = context,
-                                                    uri = item.uri,
-                                                    zoomScale = zoomScale,
-                                                    panOffsetX = (panOffset.x / screenW).coerceIn(-1f, 1f),
-                                                    panOffsetY = (panOffset.y / screenH).coerceIn(-1f, 1f),
-                                                    viewportWidth = screenW,
-                                                    viewportHeight = screenH,
-                                                    which = com.hrshd1eux.imava.core.util.WallpaperUtil.WALLPAPER_BOTH
-                                                )
-                                                isSettingWallpaper = false
-                                                showWallpaperDialog = false
-                                                if (success) {
-                                                    com.hrshd1eux.imava.core.util.HapticUtil.performSuccess(context)
-                                                    android.widget.Toast.makeText(context, context.getString(R.string.viewer_wallpaper_both_applied), android.widget.Toast.LENGTH_SHORT).show()
-                                                } else {
-                                                    android.widget.Toast.makeText(context, context.getString(R.string.viewer_wallpaper_apply_failed), android.widget.Toast.LENGTH_SHORT).show()
-                                                }
-                                            }
+                                            applyWallpaper(
+                                                com.hrshd1eux.imava.core.util.WallpaperUtil.WALLPAPER_BOTH,
+                                                R.string.viewer_wallpaper_both_applied
+                                            )
                                         },
                                         modifier = Modifier.weight(1f).defaultMinSize(minHeight = 40.dp),
                                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
@@ -2569,6 +2646,74 @@ fun PhotoViewerScreen(
                 baseName = baseName,
                 onDismiss = { showMotionExportDialog = false }
             )
+        }
+    }
+}
+
+/**
+ * Recognizes only downward vertical drags past touch slop when unconsumed by children,
+ * preventing upward or slightly-diagonal horizontal swipes from stalling [HorizontalPager].
+ */
+internal fun Modifier.verticalSwipeToDismiss(
+    enabled: Boolean,
+    dismissThresholdPx: Float,
+    onDragStart: () -> Unit,
+    onDragDelta: (Float) -> Unit,
+    onRelease: (velocityY: Float) -> Unit
+): Modifier = if (!enabled) {
+    this
+} else {
+    this.pointerInput(enabled, dismissThresholdPx) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val downPos = down.position
+            val touchSlop = viewConfiguration.touchSlop
+            val velocityTracker = VelocityTracker()
+            var isDraggingDismiss = false
+
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Main)
+                val pressed = event.changes.filter { it.pressed }
+                if (pressed.isEmpty()) {
+                    if (isDraggingDismiss) {
+                        onRelease(velocityTracker.calculateVelocity().y)
+                    }
+                    break
+                }
+                if (pressed.size > 1) {
+                    if (isDraggingDismiss) {
+                        onRelease(0f)
+                    }
+                    break
+                }
+
+                val primary = pressed.first()
+                if (isDraggingDismiss) {
+                    velocityTracker.addPosition(primary.uptimeMillis, primary.position)
+                    val dy = primary.positionChange().y
+                    if (primary.positionChanged()) {
+                        primary.consume()
+                    }
+                    onDragDelta(dy)
+                } else {
+                    if (event.changes.any { it.isConsumed }) {
+                        break
+                    }
+                    val delta = primary.position - downPos
+                    if (delta.getDistance() > touchSlop) {
+                        if (delta.y > 0f && delta.y > abs(delta.x) * 1.25f) {
+                            isDraggingDismiss = true
+                            onDragStart()
+                            velocityTracker.addPosition(down.uptimeMillis, downPos)
+                            velocityTracker.addPosition(primary.uptimeMillis, primary.position)
+                            primary.consume()
+                            onDragDelta(delta.y)
+                        } else {
+                            break
+                        }
+                    }
+                }
+            }
         }
     }
 }

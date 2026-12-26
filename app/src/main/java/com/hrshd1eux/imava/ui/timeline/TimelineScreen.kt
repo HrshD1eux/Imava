@@ -21,11 +21,13 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -108,6 +110,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
+import kotlin.math.abs
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -212,25 +216,121 @@ fun TimelineScreen(
     }
 
     var previousColumnCount by remember { androidx.compose.runtime.mutableIntStateOf(viewModel.gridColumnCount) }
+    var pendingAnchorKey by remember { mutableStateOf<String?>(null) }
+
+    fun timelineAnchorKeyAt(index: Int): String? {
+        if (index !in 0 until lazyPagingItems.itemCount) return null
+        return when (val item = lazyPagingItems.peek(index)) {
+            is TimelineItem.Header -> "header_${item.title}"
+            is TimelineItem.Media -> "media_${item.item.id}"
+            null -> null
+        }
+    }
+
+    fun firstVisibleAnchorIndex(visibleIndices: List<Int>, fallbackIndex: Int): Int {
+        return visibleIndices.firstOrNull { idx ->
+            timelineAnchorKeyAt(idx)?.startsWith("media_") == true
+        } ?: visibleIndices.firstOrNull() ?: fallbackIndex
+    }
+
+    fun captureFirstVisibleAnchorKey(): String? {
+        val idx = if (viewModel.gridStyle == com.hrshd1eux.imava.ui.GridStyle.NATURAL) {
+            firstVisibleAnchorIndex(
+                staggeredGridState.layoutInfo.visibleItemsInfo.map { it.index },
+                staggeredGridState.firstVisibleItemIndex
+            )
+        } else {
+            firstVisibleAnchorIndex(
+                gridState.layoutInfo.visibleItemsInfo.map { it.index },
+                gridState.firstVisibleItemIndex
+            )
+        }
+        return timelineAnchorKeyAt(idx)
+    }
+
+    fun findTimelineIndexByKey(anchorKey: String): Int? {
+        val count = lazyPagingItems.itemCount
+        for (i in 0 until count) {
+            if (timelineAnchorKeyAt(i) == anchorKey) return i
+        }
+        return null
+    }
 
     LaunchedEffect(viewModel.gridColumnCount) {
         if (previousColumnCount != viewModel.gridColumnCount) {
-            val topIndex = if (viewModel.gridStyle == com.hrshd1eux.imava.ui.GridStyle.NATURAL) {
-                staggeredGridState.firstVisibleItemIndex
-            } else {
-                gridState.firstVisibleItemIndex
-            }
-            val topOffset = if (viewModel.gridStyle == com.hrshd1eux.imava.ui.GridStyle.NATURAL) {
-                staggeredGridState.firstVisibleItemScrollOffset
-            } else {
-                gridState.firstVisibleItemScrollOffset
-            }
+            val topIndex = pendingAnchorKey?.let { findTimelineIndexByKey(it) }
+                ?: if (viewModel.gridStyle == com.hrshd1eux.imava.ui.GridStyle.NATURAL) {
+                    staggeredGridState.firstVisibleItemIndex
+                } else {
+                    gridState.firstVisibleItemIndex
+                }
+            pendingAnchorKey = null
             previousColumnCount = viewModel.gridColumnCount
             if (topIndex > 0) {
                 if (viewModel.gridStyle == com.hrshd1eux.imava.ui.GridStyle.NATURAL) {
-                    staggeredGridState.scrollToItem(topIndex, topOffset)
+                    staggeredGridState.scrollToItem(topIndex, 0)
                 } else {
-                    gridState.scrollToItem(topIndex, topOffset)
+                    gridState.scrollToItem(topIndex, 0)
+                }
+            }
+        }
+    }
+
+    fun findHitTimelineIndex(offset: Offset): Int? {
+        return if (viewModel.gridStyle == com.hrshd1eux.imava.ui.GridStyle.NATURAL) {
+            staggeredGridState.layoutInfo.visibleItemsInfo.firstOrNull { info ->
+                offset.x >= info.offset.x && offset.x <= (info.offset.x + info.size.width) &&
+                    offset.y >= info.offset.y && offset.y <= (info.offset.y + info.size.height)
+            }?.index
+        } else {
+            gridState.layoutInfo.visibleItemsInfo.firstOrNull { info ->
+                offset.x >= info.offset.x && offset.x <= (info.offset.x + info.size.width) &&
+                    offset.y >= info.offset.y && offset.y <= (info.offset.y + info.size.height)
+            }?.index
+        }
+    }
+
+    fun selectMediaAtIndex(hitIndex: Int) {
+        if (hitIndex in 0 until lazyPagingItems.itemCount) {
+            val timelineItem = lazyPagingItems.peek(hitIndex)
+            if (timelineItem is TimelineItem.Media && !selectionState.selectedIds.contains(timelineItem.item.id)) {
+                selectionState.select(timelineItem.item.id)
+                com.hrshd1eux.imava.core.util.HapticUtil.performSelection(context)
+            }
+        }
+    }
+
+    var activeDragPointer by remember { mutableStateOf<Offset?>(null) }
+    val density = LocalDensity.current
+    val autoScrollEdgePx = remember(density) { with(density) { 64.dp.toPx() } }
+    val maxAutoScrollPxPerFrame = remember(density) { with(density) { 14.dp.toPx() } }
+
+    LaunchedEffect(selectionState.inSelectionMode, activeDragPointer != null, viewModel.gridStyle) {
+        if (!selectionState.inSelectionMode || activeDragPointer == null) return@LaunchedEffect
+        while (selectionState.inSelectionMode && activeDragPointer != null) {
+            val pointer = activeDragPointer ?: break
+            val viewportHeight = if (viewModel.gridStyle == com.hrshd1eux.imava.ui.GridStyle.NATURAL) {
+                staggeredGridState.layoutInfo.viewportSize.height.toFloat()
+            } else {
+                gridState.layoutInfo.viewportSize.height.toFloat()
+            }
+            val scrollStep = calculateEdgeAutoScrollVelocity(
+                pointerY = pointer.y,
+                viewportHeight = viewportHeight,
+                edgeThresholdPx = autoScrollEdgePx,
+                maxSpeedPxPerFrame = maxAutoScrollPxPerFrame
+            )
+            withFrameMillis {
+                // Frame paced loop for smooth auto-scroll during drag selection
+            }
+            if (abs(scrollStep) > 0.1f) {
+                val scrolled = if (viewModel.gridStyle == com.hrshd1eux.imava.ui.GridStyle.NATURAL) {
+                    staggeredGridState.scrollBy(scrollStep)
+                } else {
+                    gridState.scrollBy(scrollStep)
+                }
+                if (abs(scrolled) > 0.1f) {
+                    findHitTimelineIndex(pointer)?.let { selectMediaAtIndex(it) }
                 }
             }
         }
@@ -238,48 +338,18 @@ fun TimelineScreen(
 
     val dragSelectionModifier = if (selectionState.inSelectionMode) {
         Modifier.pointerInput(selectionState.inSelectionMode, viewModel.gridStyle) {
-            detectDragGestures(
+            detectDragGesturesAfterLongPress(
                 onDragStart = { offset ->
-                    val hitIndex = if (viewModel.gridStyle == com.hrshd1eux.imava.ui.GridStyle.NATURAL) {
-                        staggeredGridState.layoutInfo.visibleItemsInfo.firstOrNull { info ->
-                            offset.x >= info.offset.x && offset.x <= (info.offset.x + info.size.width) &&
-                            offset.y >= info.offset.y && offset.y <= (info.offset.y + info.size.height)
-                        }?.index
-                    } else {
-                        gridState.layoutInfo.visibleItemsInfo.firstOrNull { info ->
-                            offset.x >= info.offset.x && offset.x <= (info.offset.x + info.size.width) &&
-                            offset.y >= info.offset.y && offset.y <= (info.offset.y + info.size.height)
-                        }?.index
-                    }
-                    if (hitIndex != null && hitIndex in 0 until lazyPagingItems.itemCount) {
-                        val timelineItem = lazyPagingItems.peek(hitIndex)
-                        if (timelineItem is TimelineItem.Media) {
-                            selectionState.select(timelineItem.item.id)
-                            com.hrshd1eux.imava.core.util.HapticUtil.performSelection(context)
-                        }
-                    }
+                    activeDragPointer = offset
+                    findHitTimelineIndex(offset)?.let { selectMediaAtIndex(it) }
                 },
+                onDragEnd = { activeDragPointer = null },
+                onDragCancel = { activeDragPointer = null },
                 onDrag = { change, _ ->
                     change.consume()
                     val offset = change.position
-                    val hitIndex = if (viewModel.gridStyle == com.hrshd1eux.imava.ui.GridStyle.NATURAL) {
-                        staggeredGridState.layoutInfo.visibleItemsInfo.firstOrNull { info ->
-                            offset.x >= info.offset.x && offset.x <= (info.offset.x + info.size.width) &&
-                            offset.y >= info.offset.y && offset.y <= (info.offset.y + info.size.height)
-                        }?.index
-                    } else {
-                        gridState.layoutInfo.visibleItemsInfo.firstOrNull { info ->
-                            offset.x >= info.offset.x && offset.x <= (info.offset.x + info.size.width) &&
-                            offset.y >= info.offset.y && offset.y <= (info.offset.y + info.size.height)
-                        }?.index
-                    }
-                    if (hitIndex != null && hitIndex in 0 until lazyPagingItems.itemCount) {
-                        val timelineItem = lazyPagingItems.peek(hitIndex)
-                        if (timelineItem is TimelineItem.Media && !selectionState.selectedIds.contains(timelineItem.item.id)) {
-                            selectionState.select(timelineItem.item.id)
-                            com.hrshd1eux.imava.core.util.HapticUtil.performSelection(context)
-                        }
-                    }
+                    activeDragPointer = offset
+                    findHitTimelineIndex(offset)?.let { selectMediaAtIndex(it) }
                 }
             )
         }
@@ -295,14 +365,19 @@ fun TimelineScreen(
                     val activePointers = event.changes.filter { it.pressed }
 
                     if (activePointers.size >= 2) {
+                        event.changes.forEach { change ->
+                            if (change.positionChanged()) {
+                                change.consume()
+                            }
+                        }
                         val zoom = event.calculateZoom()
-                        if (kotlin.math.abs(zoom - 1f) > 0.001f) {
-                            event.changes.forEach { it.consume() }
+                        if (abs(zoom - 1f) > 0.001f) {
                             zoomAccumulator *= zoom
 
                             // Spreading fingers (zooming in -> larger photos -> fewer columns)
                             if (zoomAccumulator > 1.25f) {
                                 if (viewModel.gridColumnCount > 1) {
+                                    pendingAnchorKey = captureFirstVisibleAnchorKey()
                                     viewModel.increaseZoom()
                                     com.hrshd1eux.imava.core.util.HapticUtil.performSelection(context)
                                 }
@@ -311,6 +386,7 @@ fun TimelineScreen(
                             // Pinching together (zooming out -> smaller photos -> more columns)
                             else if (zoomAccumulator < 0.80f) {
                                 if (viewModel.gridColumnCount < 6) {
+                                    pendingAnchorKey = captureFirstVisibleAnchorKey()
                                     viewModel.decreaseZoom()
                                     com.hrshd1eux.imava.core.util.HapticUtil.performSelection(context)
                                 }
@@ -606,9 +682,11 @@ fun TimelineScreen(
                                                     viewModel.activeMediaItem = mediaItem
                                                 }
                                             },
-                                            onLongClick = {
-                                                selectionState.toggle(mediaItem.id)
-                                                com.hrshd1eux.imava.core.util.HapticUtil.performLongPress(context)
+                                            onLongClick = if (selectionState.inSelectionMode) null else {
+                                                {
+                                                    selectionState.toggle(mediaItem.id)
+                                                    com.hrshd1eux.imava.core.util.HapticUtil.performLongPress(context)
+                                                }
                                             },
                                             onImageError = {
                                                 viewModel.evictMissingMediaIfAbsent(mediaItem)
@@ -709,9 +787,11 @@ fun TimelineScreen(
                                                     viewModel.activeMediaItem = mediaItem
                                                 }
                                             },
-                                            onLongClick = {
-                                                selectionState.toggle(mediaItem.id)
-                                                com.hrshd1eux.imava.core.util.HapticUtil.performLongPress(context)
+                                            onLongClick = if (selectionState.inSelectionMode) null else {
+                                                {
+                                                    selectionState.toggle(mediaItem.id)
+                                                    com.hrshd1eux.imava.core.util.HapticUtil.performLongPress(context)
+                                                }
                                             },
                                             onImageError = {
                                                 viewModel.evictMissingMediaIfAbsent(mediaItem)
@@ -784,6 +864,7 @@ fun TimelineScreen(
                 onDismiss = { showVaultAddMediaDialog = false },
                 onBrowseExternal = {
                     showVaultAddMediaDialog = false
+                    com.hrshd1eux.imava.core.util.AppLockManager.beginExpectedExternalFlow()
                     externalPickerLauncher.launch(
                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
                     )
@@ -1629,6 +1710,27 @@ fun TimelineHeader(
     }
 }
 
+internal fun calculateEdgeAutoScrollVelocity(
+    pointerY: Float,
+    viewportHeight: Float,
+    edgeThresholdPx: Float,
+    maxSpeedPxPerFrame: Float
+): Float {
+    if (viewportHeight <= 0f || edgeThresholdPx <= 0f || maxSpeedPxPerFrame <= 0f) return 0f
+    return when {
+        pointerY < edgeThresholdPx -> {
+            val strength = ((edgeThresholdPx - pointerY) / edgeThresholdPx).coerceIn(0f, 1f)
+            -maxSpeedPxPerFrame * strength
+        }
+        pointerY > (viewportHeight - edgeThresholdPx) -> {
+            val overflow = pointerY - (viewportHeight - edgeThresholdPx)
+            val strength = (overflow / edgeThresholdPx).coerceIn(0f, 1f)
+            maxSpeedPxPerFrame * strength
+        }
+        else -> 0f
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MediaGridCell(
@@ -1638,7 +1740,7 @@ fun MediaGridCell(
     aspectRatio: Float,
     gridColumnCount: Int = 3,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     onImageError: (() -> Unit)? = null
 ) {

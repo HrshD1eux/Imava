@@ -238,6 +238,20 @@ fun TimelineFloatingDateBadge(
     }
 }
 
+internal fun computeScrubberDragTarget(
+    pointerY: Float,
+    thumbHeightPx: Float,
+    trackHeightPx: Float,
+    totalCount: Int
+): Pair<Float, Int> {
+    if (totalCount <= 1) return 0f to 0
+    val maxTravelPx = (trackHeightPx - thumbHeightPx).coerceAtLeast(1f)
+    val clampedY = (pointerY - (thumbHeightPx / 2f)).coerceIn(0f, maxTravelPx)
+    val progress = (clampedY / maxTravelPx).coerceIn(0f, 1f)
+    val targetIdx = (progress * (totalCount - 1)).toInt().coerceIn(0, totalCount - 1)
+    return progress to targetIdx
+}
+
 /**
  * Interactive, vertical edge-anchored FastScroller.
  * Displays a tactile draggable thumb on the right margin with an attached Month-Year tooltip.
@@ -285,7 +299,7 @@ fun TimelineFastScroller(
     LaunchedEffect(userInteractedTimestamp, isDragging) {
         if (isDragging) {
             isThumbVisible = true
-        } else {
+        } else if (userInteractedTimestamp > 0L) {
             isThumbVisible = true
             delay(2000)
             if (!isDragging && !isScrolling) {
@@ -327,8 +341,7 @@ fun TimelineFastScroller(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxHeight()
-            .width(56.dp)
-            .padding(end = 4.dp, top = 64.dp, bottom = 80.dp),
+            .padding(top = 64.dp, bottom = 80.dp),
         contentAlignment = Alignment.TopEnd
     ) {
         val trackHeightPx = with(density) { maxHeight.toPx() }
@@ -338,82 +351,100 @@ fun TimelineFastScroller(
 
         val thumbOffsetY = (currentScrollProgress * maxTravelPx).roundToInt()
 
-        // Thumb visibility animated
+        // Visual thumb & Month-Year tooltip overlay (non-blocking)
         AnimatedVisibility(
             visible = isThumbVisible || isDragging,
             enter = fadeIn(tween(150)) + scaleIn(initialScale = 0.8f),
-            exit = fadeOut(tween(400)) + scaleOut(targetScale = 0.8f)
+            exit = fadeOut(tween(400)) + scaleOut(targetScale = 0.8f),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(end = 4.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pointerInput(totalCount, trackHeightPx) {
-                        detectVerticalDragGestures(
-                            onDragStart = { offset ->
-                                isDragging = true
-                                val clampedY = (offset.y - (thumbHeightPx / 2f)).coerceIn(0f, maxTravelPx)
-                                dragProgress = clampedY / maxTravelPx
-                                val targetIdx = (dragProgress * (totalCount - 1)).toInt().coerceIn(0, totalCount - 1)
-                                scope.launch {
-                                    staggeredGridState?.scrollToItem(targetIdx)
-                                    gridState?.scrollToItem(targetIdx)
-                                }
-                            },
-                            onDragEnd = { isDragging = false },
-                            onDragCancel = { isDragging = false },
-                            onVerticalDrag = { change, _ ->
-                                change.consume()
-                                val clampedY = (change.position.y - (thumbHeightPx / 2f)).coerceIn(0f, maxTravelPx)
-                                dragProgress = clampedY / maxTravelPx
-                                val targetIdx = (dragProgress * (totalCount - 1)).toInt().coerceIn(0, totalCount - 1)
-                                scope.launch {
-                                    staggeredGridState?.scrollToItem(targetIdx)
-                                    gridState?.scrollToItem(targetIdx)
-                                }
-                            }
+            Row(
+                modifier = Modifier.offset { IntOffset(x = 0, y = thumbOffsetY) },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Date Tooltip Badge (visible while dragging)
+                AnimatedVisibility(
+                    visible = isDragging && !activeDateLabel.isNullOrBlank(),
+                    enter = fadeIn(tween(100)) + scaleIn(initialScale = 0.85f),
+                    exit = fadeOut(tween(200)) + scaleOut(targetScale = 0.85f)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        shadowElevation = 8.dp,
+                        modifier = Modifier.padding(end = 10.dp)
+                    ) {
+                        Text(
+                            text = activeDateLabel.orEmpty(),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            maxLines = 1
                         )
                     }
-            ) {
-                // Draggable Thumb & Attached Popup Pill
-                Row(
-                    modifier = Modifier
-                        .offset { IntOffset(x = 0, y = thumbOffsetY) }
-                        .align(Alignment.TopEnd),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Date Tooltip Badge (visible while dragging)
-                    AnimatedVisibility(
-                        visible = isDragging && !activeDateLabel.isNullOrBlank(),
-                        enter = fadeIn(tween(100)) + scaleIn(initialScale = 0.85f),
-                        exit = fadeOut(tween(200)) + scaleOut(targetScale = 0.85f)
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                            shadowElevation = 8.dp,
-                            modifier = Modifier.padding(end = 10.dp)
-                        ) {
-                            Text(
-                                text = activeDateLabel.orEmpty(),
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                maxLines = 1
-                            )
-                        }
-                    }
-
-                    // Scroller Thumb Pill
-                    Surface(
-                        shape = RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = 4.dp, bottomEnd = 4.dp),
-                        color = if (isDragging) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-                        shadowElevation = if (isDragging) 6.dp else 2.dp,
-                        modifier = Modifier
-                            .height(thumbHeightDp)
-                            .width(if (isDragging) 10.dp else 5.dp)
-                    ) {}
                 }
+
+                // Scroller Thumb Pill
+                Surface(
+                    shape = RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = 4.dp, bottomEnd = 4.dp),
+                    color = if (isDragging) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                    shadowElevation = if (isDragging) 6.dp else 2.dp,
+                    modifier = Modifier
+                        .height(thumbHeightDp)
+                        .width(if (isDragging) 10.dp else 5.dp)
+                ) {}
             }
         }
+
+        // Always-live slim right-edge drag rail so users can grab the scrubber from rest
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .fillMaxHeight()
+                .width(28.dp)
+                .pointerInput(totalCount, trackHeightPx) {
+                    detectVerticalDragGestures(
+                        onDragStart = { offset ->
+                            isDragging = true
+                            userInteractedTimestamp = System.currentTimeMillis()
+                            val (progress, targetIdx) = computeScrubberDragTarget(
+                                pointerY = offset.y,
+                                thumbHeightPx = thumbHeightPx,
+                                trackHeightPx = trackHeightPx,
+                                totalCount = totalCount
+                            )
+                            dragProgress = progress
+                            scope.launch {
+                                staggeredGridState?.scrollToItem(targetIdx)
+                                gridState?.scrollToItem(targetIdx)
+                            }
+                        },
+                        onDragEnd = {
+                            isDragging = false
+                            userInteractedTimestamp = System.currentTimeMillis()
+                        },
+                        onDragCancel = {
+                            isDragging = false
+                            userInteractedTimestamp = System.currentTimeMillis()
+                        },
+                        onVerticalDrag = { change, _ ->
+                            change.consume()
+                            val (progress, targetIdx) = computeScrubberDragTarget(
+                                pointerY = change.position.y,
+                                thumbHeightPx = thumbHeightPx,
+                                trackHeightPx = trackHeightPx,
+                                totalCount = totalCount
+                            )
+                            dragProgress = progress
+                            scope.launch {
+                                staggeredGridState?.scrollToItem(targetIdx)
+                                gridState?.scrollToItem(targetIdx)
+                            }
+                        }
+                    )
+                }
+        )
     }
 }

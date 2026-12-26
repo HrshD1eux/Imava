@@ -1,3 +1,12 @@
+## 🚀 What's New in Imava v1.1.141
+
+* **Cross-Device Vault Backups (`IMAVABK2`) & Picker Lock Guard (`VaultBackupManager`, `AppLockManager`)**: Vault export now prompts for the passphrase first, prevents `ON_STOP` from locking/bouncing the Vault out from under SAF `CreateDocument`/`OpenDocument` pickers, cleans failed empty files, and streams 64 KB AES-256-GCM chunks decrypting `AndroidKeyStore`-locked media on export and re-encrypting on import so backups restore cleanly across devices or reinstalls.
+* **Reliable Private Sharing & Video Metadata Sanitization (`SharingUtils`, `ExifSanitizerUtil`)**: Isolated `shared_images` from `VaultCacheManager.clearCache()` so Android Sharesheet `ON_STOP` no longer deletes sanitized copies before Messaging/WhatsApp reads them, added lossless `MediaExtractor`/`MediaMuxer` metadata removal & coarse GPS fuzzing for MP4/MOV/3GP videos, and surfaced clear warnings for unsupported video containers.
+* **Video Trim & GIF Export Fixes (`VideoTrimmer`, `GifEncoder`)**: Preserved video orientation hints and keyframe-anchored initial frames cleanly when trimming (`trimVideo`), and replaced the broken custom GIF writer with streaming LZW `GifEncoder` encoding.
+* **Viewer Swipe/Zoom Overhaul, WebDAV TLS TOFU & Performance (`Zoomable`, `VideoPlayer`, `TimelineScreen`, `WebDavClient`, `PhotoEditorScreen`)**: Unified viewer gesture arbitration with focal-point pinch/fling zoom and 2048px decode upgrade, accumulated `28dp` video volume drag steps with center dismiss, switched timeline selection drag to long-press with always-live right-edge scrubber, cached `AppLockManager` lookups on background threads, moved editor markup rendering to GPU Compose `Canvas`, and added WebDAV SHA-256 certificate verification + scoped `network_security_config.xml`.
+
+---
+
 ## 🚀 What's New in Imava v1.1.140
 
 * **Reliable WhatsApp & App Media Sharing (`SharingUtils`, `ExifSanitizerUtil`)**: Normalized image/video MIME types (`image/jpg` -> `image/jpeg`, magic-byte header detection), sanitized `FileProvider` filenames/lowercase extensions (including `#` and spaces), preferred `content://` MediaStore URIs for unmodified zero-copy shares, added `ClipData` and `FLAG_GRANT_READ_URI_PERMISSION` to chooser intents, launched chooser intents on the main thread, and protected EXIF stripping with backup rollback (`isExifWritableMime` + `.imava_bak`).

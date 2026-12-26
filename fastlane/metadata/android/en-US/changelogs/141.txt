@@ -1,0 +1,4 @@
+- Portable cross-device Vault backups (IMAVABK2) and SAF picker lock guard so exports/imports never create empty files or fail on new devices.
+- Fixed Strip All Metadata & Fuzz GPS sharing to messaging apps across ON_STOP, plus MP4/MOV video metadata sanitization and format warnings.
+- Fixed video trimming (keeps orientation and initial frames) and animated GIF creation via GifEncoder.
+- Smooth viewer swipe/zoom gestures, video volume steps, always-live timeline scrubber, GPU editor markup, and WebDAV TLS TOFU verification.

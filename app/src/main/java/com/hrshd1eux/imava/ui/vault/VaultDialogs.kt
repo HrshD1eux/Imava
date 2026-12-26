@@ -367,74 +367,120 @@ fun ExportPasswordDialog(
 ) {
     if (!show) return
     var exportPassword by remember { mutableStateOf("") }
-    var isProcessingBackup by remember { mutableStateOf(false) }
 
     AlertDialog(
-        onDismissRequest = { if (!isProcessingBackup) onDismiss() },
-        title = { Text(stringResource(R.string.vault_set_backup_pass_title)) },
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.vault_export_modal_title)) },
         text = {
-            OutlinedTextField(
-                value = exportPassword,
-                onValueChange = { exportPassword = it },
-                label = { Text(stringResource(R.string.vault_set_passphrase_label)) },
-                visualTransformation = PasswordVisualTransformation(),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Column {
+                Text(
+                    text = stringResource(R.string.vault_export_modal_desc),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = exportPassword,
+                    onValueChange = { exportPassword = it },
+                    label = { Text(stringResource(R.string.vault_backup_pass_min6)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.vault_backup_security_tip),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         },
         confirmButton = {
             Button(
                 onClick = {
-                    isProcessingBackup = true
-                    onExportConfirmed(exportPassword)
-                    // Caller handles logic, we just trigger
+                    val chosen = exportPassword
+                    exportPassword = ""
+                    onExportConfirmed(chosen)
                 },
-                enabled = exportPassword.isNotBlank() && !isProcessingBackup
+                enabled = exportPassword.length >= 6
             ) {
-                if (isProcessingBackup) CircularProgressIndicator(modifier = Modifier.size(16.dp))
-                else Text(stringResource(R.string.vault_export_btn))
+                Text(stringResource(R.string.vault_export_btn))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !isProcessingBackup) { Text(stringResource(R.string.action_cancel)) } }
+        dismissButton = {
+            TextButton(
+                onClick = {
+                    exportPassword = ""
+                    onDismiss()
+                }
+            ) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
     )
 }
 
 @Composable
 fun RestorePasswordDialog(
     show: Boolean,
+    isProcessing: Boolean = false,
     onDismiss: () -> Unit,
     onRestoreConfirmed: (String) -> Unit
 ) {
     if (!show) return
     var restorePassword by remember { mutableStateOf("") }
-    var isProcessingBackup by remember { mutableStateOf(false) }
 
     AlertDialog(
-        onDismissRequest = { if (!isProcessingBackup) onDismiss() },
+        onDismissRequest = { if (!isProcessing) onDismiss() },
         title = { Text(stringResource(R.string.vault_set_enter_backup_pass_title)) },
         text = {
-            OutlinedTextField(
-                value = restorePassword,
-                onValueChange = { restorePassword = it },
-                label = { Text(stringResource(R.string.vault_set_passphrase_label)) },
-                visualTransformation = PasswordVisualTransformation(),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Column {
+                Text(
+                    text = stringResource(R.string.vault_restore_modal_desc),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = restorePassword,
+                    onValueChange = { restorePassword = it },
+                    label = { Text(stringResource(R.string.vault_backup_pass_label)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    enabled = !isProcessing,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (isProcessing) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.vault_decrypting_restoring),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            }
         },
         confirmButton = {
             Button(
-                onClick = {
-                    isProcessingBackup = true
-                    onRestoreConfirmed(restorePassword)
-                },
-                enabled = restorePassword.isNotBlank() && !isProcessingBackup
+                onClick = { onRestoreConfirmed(restorePassword) },
+                enabled = restorePassword.isNotBlank() && !isProcessing
             ) {
-                if (isProcessingBackup) CircularProgressIndicator(modifier = Modifier.size(16.dp))
+                if (isProcessing) CircularProgressIndicator(modifier = Modifier.size(16.dp))
                 else Text(stringResource(R.string.action_restore))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !isProcessingBackup) { Text(stringResource(R.string.action_cancel)) } }
+        dismissButton = {
+            TextButton(
+                onClick = {
+                    restorePassword = ""
+                    onDismiss()
+                },
+                enabled = !isProcessing
+            ) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
     )
 }
 

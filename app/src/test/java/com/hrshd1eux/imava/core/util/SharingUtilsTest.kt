@@ -38,7 +38,9 @@ class SharingUtilsTest {
         every { mockContext.cacheDir } returns tempDir
         every { mockContext.externalCacheDir } returns tempDir
         every { mockContext.packageName } returns "com.hrshd1eux.imava"
-        every { mockContext.contentResolver } returns mockk(relaxed = true)
+        val mockResolver = mockk<android.content.ContentResolver>(relaxed = true)
+        every { mockResolver.openInputStream(any()) } returns null
+        every { mockContext.contentResolver } returns mockResolver
     }
 
     @After
@@ -146,5 +148,38 @@ class SharingUtilsTest {
         assertFalse(ExifSanitizerUtil.isExifWritableMime("image/heic"))
         assertFalse(ExifSanitizerUtil.isExifWritableMime("image/x-adobe-dng"))
         assertFalse(ExifSanitizerUtil.isExifWritableMime("video/mp4"))
+    }
+
+    @Test
+    fun testVideoSanitizableMimeAndCoordinateHelpers() {
+        assertTrue(ExifSanitizerUtil.isVideoSanitizableMime("video/mp4"))
+        assertTrue(ExifSanitizerUtil.isVideoSanitizableMime("video/quicktime"))
+        assertTrue(ExifSanitizerUtil.isVideoSanitizableMime("video/3gpp"))
+        assertFalse(ExifSanitizerUtil.isVideoSanitizableMime("video/x-matroska"))
+        assertFalse(ExifSanitizerUtil.isVideoSanitizableMime("video/webm"))
+
+        val parsed = ExifSanitizerUtil.parseIso6709Location("+37.4219-122.0840+015.2/")
+        assertEquals(37.4219, parsed!!.first, 0.0001)
+        assertEquals(-122.0840, parsed.second, 0.0001)
+        assertNull(ExifSanitizerUtil.parseIso6709Location("invalid"))
+
+        val (fLat, fLon) = ExifSanitizerUtil.fuzzCoordinates(37.4219, -122.0840)
+        assertTrue(fLat in -89.9..89.9)
+        assertTrue(fLon in -179.9..179.9)
+    }
+
+    @Test
+    fun testVaultCacheManager_clearCachePreservesShareCache() {
+        val vaultCache = File(tempDir, "vault_cache").apply { mkdirs() }
+        val vaultItem = File(vaultCache, "decrypted_1.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val sharedImages = File(tempDir, "shared_images/share_1").apply { mkdirs() }
+        val sharedCopy = File(sharedImages, "0_1_photo.jpg").apply { writeBytes(byteArrayOf(4, 5, 6)) }
+
+        VaultCacheManager.clearCache(mockContext)
+        assertFalse("vault_cache should be cleared on lock", vaultItem.exists())
+        assertTrue("shared_images must survive ON_STOP lock for receiving app", sharedCopy.exists())
+
+        VaultCacheManager.clearShareCache(mockContext)
+        assertFalse("clearShareCache should remove staged share files", sharedCopy.exists())
     }
 }

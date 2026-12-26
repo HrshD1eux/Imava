@@ -132,17 +132,59 @@ fun VaultSettingsScreen(
 
     // Backup & Restore state
     var showExportPasswordDialog by remember { mutableStateOf(false) }
-    var pendingExportUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var pendingExportPassphrase by remember { mutableStateOf<CharArray?>(null) }
+    var isExportingBackup by remember { mutableStateOf(false) }
 
     var showRestorePasswordDialog by remember { mutableStateOf(false) }
     var pendingRestoreUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var isRestoringBackup by remember { mutableStateOf(false) }
 
     val createDocLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/octet-stream")
     ) { uri ->
-        if (uri != null) {
-            pendingExportUri = uri
-            showExportPasswordDialog = true
+        val passphrase = pendingExportPassphrase
+        pendingExportPassphrase = null
+        if (uri == null) {
+            passphrase?.fill('\u0000')
+            return@rememberLauncherForActivityResult
+        }
+        if (passphrase == null) {
+            try { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) } catch (_: Exception) {}
+            return@rememberLauncherForActivityResult
+        }
+        isExportingBackup = true
+        scope.launch {
+            var shouldDeleteTarget = false
+            try {
+                val outputStream = context.contentResolver.openOutputStream(uri)
+                if (outputStream != null) {
+                    val db = com.hrshd1eux.imava.data.database.GalleryDatabase.getInstance(context)
+                    val result = VaultBackupManager.exportVaultBackup(
+                        context = context,
+                        database = db,
+                        targetOutputStream = outputStream,
+                        passphrase = passphrase
+                    )
+                    Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
+                    if (result.success) {
+                        HapticUtil.performSuccess(context)
+                    } else {
+                        shouldDeleteTarget = true
+                    }
+                } else {
+                    shouldDeleteTarget = true
+                    Toast.makeText(context, context.getString(R.string.vault_set_err_open_write), Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                shouldDeleteTarget = true
+                Toast.makeText(context, context.getString(R.string.vault_backup_export_failed_fmt, e.message ?: ""), Toast.LENGTH_LONG).show()
+            } finally {
+                passphrase.fill('\u0000')
+                if (shouldDeleteTarget) {
+                    try { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) } catch (_: Exception) {}
+                }
+                isExportingBackup = false
+            }
         }
     }
 
@@ -536,9 +578,9 @@ fun VaultSettingsScreen(
                         ) {
                             OutlinedButton(
                                 onClick = {
-                                    val timestamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())
-                                    createDocLauncher.launch("Imava_Vault_Backup_$timestamp.imava")
+                                    showExportPasswordDialog = true
                                 },
+                                enabled = !isExportingBackup && !isRestoringBackup,
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -553,8 +595,10 @@ fun VaultSettingsScreen(
 
                             OutlinedButton(
                                 onClick = {
+                                    com.hrshd1eux.imava.core.util.AppLockManager.beginExpectedExternalFlow()
                                     openDocLauncher.launch(arrayOf("application/octet-stream", "*/*"))
                                 },
+                                enabled = !isExportingBackup && !isRestoringBackup,
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -574,9 +618,9 @@ fun VaultSettingsScreen(
                         ) {
                             OutlinedButton(
                                 onClick = {
-                                    val timestamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())
-                                    createDocLauncher.launch("Imava_Vault_Backup_$timestamp.imava")
+                                    showExportPasswordDialog = true
                                 },
+                                enabled = !isExportingBackup && !isRestoringBackup,
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
@@ -591,8 +635,10 @@ fun VaultSettingsScreen(
 
                             OutlinedButton(
                                 onClick = {
+                                    com.hrshd1eux.imava.core.util.AppLockManager.beginExpectedExternalFlow()
                                     openDocLauncher.launch(arrayOf("application/octet-stream", "*/*"))
                                 },
+                                enabled = !isExportingBackup && !isRestoringBackup,
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
@@ -679,45 +725,45 @@ fun VaultSettingsScreen(
         show = showExportPasswordDialog,
         onDismiss = {
             showExportPasswordDialog = false
-            pendingExportUri = null
         },
         onExportConfirmed = { exportPassword ->
-            val uri = pendingExportUri ?: return@ExportPasswordDialog
-            scope.launch {
-                try {
-                    val outputStream = context.contentResolver.openOutputStream(uri)
-                    if (outputStream != null) {
-                        val db = com.hrshd1eux.imava.data.database.GalleryDatabase.getInstance(context)
-                        val result = VaultBackupManager.exportVaultBackup(
-                            context = context,
-                            database = db,
-                            targetOutputStream = outputStream,
-                            passphrase = exportPassword.toCharArray()
-                        )
-                        Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
-                        if (result.success) {
-                            HapticUtil.performSuccess(context)
-                            showExportPasswordDialog = false
-                            pendingExportUri = null
-                        }
-                    } else {
-                        Toast.makeText(context, context.getString(R.string.vault_set_err_open_write), Toast.LENGTH_SHORT).show()
-                    }
-                } catch (e: Exception) {
-                    Toast.makeText(context, context.getString(R.string.vault_backup_export_failed_fmt, e.message ?: ""), Toast.LENGTH_LONG).show()
-                }
-            }
+            pendingExportPassphrase?.fill('\u0000')
+            pendingExportPassphrase = exportPassword.toCharArray()
+            showExportPasswordDialog = false
+            val timestamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())
+            com.hrshd1eux.imava.core.util.AppLockManager.beginExpectedExternalFlow()
+            createDocLauncher.launch("Imava_Vault_Backup_$timestamp.imava")
         }
     )
 
+    if (isExportingBackup) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(stringResource(R.string.vault_export_modal_title)) },
+            text = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(stringResource(R.string.vault_encrypting_exporting), style = MaterialTheme.typography.bodyMedium)
+                }
+            },
+            confirmButton = {}
+        )
+    }
+
     RestorePasswordDialog(
         show = showRestorePasswordDialog,
+        isProcessing = isRestoringBackup,
         onDismiss = {
-            showRestorePasswordDialog = false
-            pendingRestoreUri = null
+            if (!isRestoringBackup) {
+                showRestorePasswordDialog = false
+                pendingRestoreUri = null
+            }
         },
         onRestoreConfirmed = { restorePassword ->
             val uri = pendingRestoreUri ?: return@RestorePasswordDialog
+            isRestoringBackup = true
+            val passChars = restorePassword.toCharArray()
             scope.launch {
                 try {
                     val inputStream = context.contentResolver.openInputStream(uri)
@@ -727,7 +773,7 @@ fun VaultSettingsScreen(
                             context = context,
                             database = db,
                             inputStream = inputStream,
-                            passphrase = restorePassword.toCharArray()
+                            passphrase = passChars
                         )
                         Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
                         if (result.success) {
@@ -741,6 +787,9 @@ fun VaultSettingsScreen(
                     }
                 } catch (e: Exception) {
                     Toast.makeText(context, context.getString(R.string.vault_set_restore_failed_fmt, e.message ?: ""), Toast.LENGTH_LONG).show()
+                } finally {
+                    passChars.fill('\u0000')
+                    isRestoringBackup = false
                 }
             }
         }

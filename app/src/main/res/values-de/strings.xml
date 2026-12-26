@@ -1729,4 +1729,25 @@
     <string name="wn_v140_rounded_icons_empty_states_desc">Schloss-Symbol in der leeren Galerie durch passende Zustands-Icons ersetzt und 43 UI-Ansichten auf Material Rounded umgestellt.</string>
     <string name="wn_v140_emoji_cleanup_and_tests_title">Saubere Labels &amp; Sharing-Unit-Tests</string>
     <string name="wn_v140_emoji_cleanup_and_tests_desc">Überflüssige Emojis in allen 13 Sprachen durch Vektor-Icons ersetzt und Unit-Tests für MIME-Erkennung und EXIF-Schutz ergänzt.</string>
+    <string name="webdav_allow_cleartext_http">Unverschlüsseltes HTTP erlauben (Extern)</string>
+    <string name="webdav_allow_cleartext_http_desc">Zugangsdaten über einfaches HTTP außerhalb des LAN senden (nicht empfohlen)</string>
+    <string name="webdav_err_cleartext_remote">Unverschlüsseltes HTTP ist für externe Server deaktiviert. Nutze HTTPS oder aktiviere Unverschlüsseltes HTTP.</string>
+    <string name="webdav_trusted_cert_fmt">Vertrautes selbstsigniertes Zertifikat: %1$s</string>
+    <string name="webdav_cert_reset">Vergessen</string>
+    <string name="webdav_cert_dialog_title">Serverzertifikat prüfen</string>
+    <string name="webdav_cert_dialog_desc_fmt">Der Server %1$s hat ein nicht vertrauenswürdiges TLS-Zertifikat gesendet. Nur vertrauen, wenn der SHA-256-Fingerabdruck stimmt:</string>
+    <string name="webdav_cert_fingerprint_label">SHA-256-Fingerabdruck</string>
+    <string name="webdav_cert_trust_btn">Zertifikat vertrauen</string>
+    <string name="webdav_cert_untrusted_msg">Das Server-TLS-Zertifikat ist noch nicht vertrauenswürdig. Tippe in den WebDAV-Einstellungen auf Verbindung testen.</string>
+    <string name="vault_backup_legacy_incompatible">Dieses ältere Backup ist an den Hardwareschlüssel eines anderen Geräts gebunden und kann hier nicht wiederhergestellt werden. Bitte auf dem ursprünglichen Gerät neu exportieren.</string>
+    <string name="share_video_metadata_unsupported_toast">Videometadaten können für dieses Format nicht entfernt werden; Originalvideo wird geteilt.</string>
+    <string name="share_video_privacy_note">MP4/MOV-Videos werden ohne Metadaten neu gemuxt; nicht unterstützte Formate (z. B. MKV/WebM) werden unverändert geteilt.</string>
+    <string name="wn_v141_vault_backup_and_share_title">Portable Tresor-Backups &amp; Privates Teilen</string>
+    <string name="wn_v141_vault_backup_and_share_desc">Tresor-Backups streamen nun im geräteübergreifenden IMAVABK2-Format, Dateiauswahldialoge sperren den Tresor nicht mehr vorzeitig, und privates Teilen behält bereinigte Dateien im Cache bei und remuxt MP4/MOV-Metadaten.</string>
+    <string name="wn_v141_video_trim_gif_title">Hochformat-Videoschnitt &amp; gültige GIFs</string>
+    <string name="wn_v141_video_trim_gif_desc">Geschnittene Videos behalten nun ihre Ausrichtung sowie die ersten Keyframes, und der GIF-Export nutzt den kompakten LZW-GifEncoder.</string>
+    <string name="wn_v141_gestures_and_viewer_title">Flüssiges Wischen, Zoomen &amp; Scrubber</string>
+    <string name="wn_v141_gestures_and_viewer_desc">Diagonale Wischblockaden behoben, Fokuspunkt-Zoom mit Begrenzung ergänzt, sanfte Videolautstärke-Schritte integriert, Auswahlziehen auf Gedrückthalten umgestellt und die rechte Zeitleiste jederzeit greifbar gemacht.</string>
+    <string name="wn_v141_webdav_tofu_perf_title">WebDAV-TLS-Prüfung &amp; Editor-Leistung</string>
+    <string name="wn_v141_webdav_tofu_perf_desc">SHA-256-Zertifikatprüfung (TOFU) und Remote-HTTP-Sperre für WebDAV, zwischengespeicherte Sperrprüfungen im Hintergrund und GPU-Vektorstriche im Foto-Editor hinzugefügt.</string>
 </resources>

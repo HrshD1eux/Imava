@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -66,11 +67,17 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -87,6 +94,107 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+
+internal fun calculateFittedDimensions(
+    maxWidth: Float,
+    maxHeight: Float,
+    aspectRatio: Float
+): Pair<Float, Float> {
+    if (maxWidth <= 0f || maxHeight <= 0f) return 0f to 0f
+    val safeAspect = if (aspectRatio.isFinite() && aspectRatio > 0f) aspectRatio else 1f
+    val containerAspect = maxWidth / maxHeight
+    return if (safeAspect > containerAspect) {
+        maxWidth to (maxWidth / safeAspect)
+    } else {
+        (maxHeight * safeAspect) to maxHeight
+    }
+}
+
+private fun DrawScope.drawVectorStrokePreview(
+    stroke: PhotoMarkupUtils.MarkupStroke,
+    scaleX: Float,
+    scaleY: Float
+) {
+    val strokeColor = Color(stroke.color)
+    val scaledWidth = stroke.strokeWidth * scaleX
+    when (stroke.tool) {
+        PhotoMarkupUtils.MarkupTool.PEN -> {
+            if (stroke.points.size < 2) return
+            val path = Path().apply {
+                stroke.points.forEachIndexed { index, pt ->
+                    val x = pt.x * scaleX
+                    val y = pt.y * scaleY
+                    if (index == 0) moveTo(x, y) else lineTo(x, y)
+                }
+            }
+            drawPath(
+                path = path,
+                color = strokeColor,
+                style = Stroke(width = scaledWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            )
+        }
+        PhotoMarkupUtils.MarkupTool.RECTANGLE -> {
+            val p1 = stroke.startPoint ?: stroke.points.firstOrNull() ?: return
+            val p2 = stroke.endPoint ?: stroke.points.lastOrNull() ?: return
+            val left = minOf(p1.x, p2.x) * scaleX
+            val top = minOf(p1.y, p2.y) * scaleY
+            val w = abs(p2.x - p1.x) * scaleX
+            val h = abs(p2.y - p1.y) * scaleY
+            drawRoundRect(
+                color = strokeColor,
+                topLeft = Offset(left, top),
+                size = Size(w, h),
+                cornerRadius = CornerRadius(12f * scaleX, 12f * scaleY),
+                style = Stroke(width = scaledWidth)
+            )
+        }
+        PhotoMarkupUtils.MarkupTool.CIRCLE -> {
+            val p1 = stroke.startPoint ?: stroke.points.firstOrNull() ?: return
+            val p2 = stroke.endPoint ?: stroke.points.lastOrNull() ?: return
+            val left = minOf(p1.x, p2.x) * scaleX
+            val top = minOf(p1.y, p2.y) * scaleY
+            val w = abs(p2.x - p1.x) * scaleX
+            val h = abs(p2.y - p1.y) * scaleY
+            drawOval(
+                color = strokeColor,
+                topLeft = Offset(left, top),
+                size = Size(w, h),
+                style = Stroke(width = scaledWidth)
+            )
+        }
+        PhotoMarkupUtils.MarkupTool.ARROW -> {
+            val p1 = stroke.startPoint ?: stroke.points.firstOrNull() ?: return
+            val p2 = stroke.endPoint ?: stroke.points.lastOrNull() ?: return
+            val start = Offset(p1.x * scaleX, p1.y * scaleY)
+            val end = Offset(p2.x * scaleX, p2.y * scaleY)
+            drawLine(
+                color = strokeColor,
+                start = start,
+                end = end,
+                strokeWidth = scaledWidth,
+                cap = StrokeCap.Round
+            )
+            val angle = atan2((end.y - start.y).toDouble(), (end.x - start.x).toDouble())
+            val arrowLength = (scaledWidth * 3.5f).coerceIn(24f * scaleX, 64f * scaleX)
+            val arrowAngle = Math.toRadians(32.0)
+            val x1 = (end.x - arrowLength * cos(angle - arrowAngle)).toFloat()
+            val y1 = (end.y - arrowLength * sin(angle - arrowAngle)).toFloat()
+            val x2 = (end.x - arrowLength * cos(angle + arrowAngle)).toFloat()
+            val y2 = (end.y - arrowLength * sin(angle + arrowAngle)).toFloat()
+            val arrowHeadPath = Path().apply {
+                moveTo(end.x, end.y)
+                lineTo(x1, y1)
+                lineTo(x2, y2)
+                close()
+            }
+            drawPath(path = arrowHeadPath, color = strokeColor)
+        }
+        PhotoMarkupUtils.MarkupTool.PIXELATE_MOSAIC -> Unit
+    }
+}
 
 enum class EditorTab {
     ROTATE,
@@ -442,32 +550,47 @@ fun PhotoEditorScreen(
             }
 
             if (previewBitmap != null) {
-                val bitmapAspect = previewBitmap.width.toFloat() / previewBitmap.height.toFloat()
-                
+                val bitmapAspect = previewBitmap.width.toFloat() / previewBitmap.height.toFloat().coerceAtLeast(1f)
+                val mosaicStrokes = remember(markupStrokes) {
+                    markupStrokes.filter { it.tool == PhotoMarkupUtils.MarkupTool.PIXELATE_MOSAIC }
+                }
+                val vectorStrokes = remember(markupStrokes) {
+                    markupStrokes.filter { it.tool != PhotoMarkupUtils.MarkupTool.PIXELATE_MOSAIC }
+                }
+                var mosaicPreviewBitmap by remember { mutableStateOf<Bitmap?>(null) }
 
-                val displayBitmap = remember(previewBitmap, markupStrokes) {
-                    if (markupStrokes.isNotEmpty()) {
-                        PhotoMarkupUtils.renderStrokesToBitmap(previewBitmap, markupStrokes)
+                LaunchedEffect(previewBitmap, mosaicStrokes) {
+                    mosaicPreviewBitmap = if (mosaicStrokes.isNotEmpty()) {
+                        withContext(Dispatchers.Default) {
+                            PhotoMarkupUtils.renderStrokesToBitmap(previewBitmap, mosaicStrokes)
+                        }
                     } else {
-                        previewBitmap
+                        null
                     }
                 }
 
-                Box(
+                val displayBitmap = mosaicPreviewBitmap ?: previewBitmap
+
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(16.dp),
                     contentAlignment = Alignment.Center
                 ) {
+                    val (fittedW, fittedH) = calculateFittedDimensions(
+                        maxWidth = maxWidth.value,
+                        maxHeight = maxHeight.value,
+                        aspectRatio = bitmapAspect
+                    )
+
                     Box(
-                        modifier = Modifier.aspectRatio(bitmapAspect)
+                        modifier = Modifier.size(width = fittedW.dp, height = fittedH.dp)
                     ) {
                         Image(
                             bitmap = displayBitmap.asImageBitmap(),
                             contentDescription = stringResource(R.string.editor_preview_cd),
                             modifier = Modifier.fillMaxSize()
                         )
-
 
                         if (selectedTab == EditorTab.CROP && !isCropApplied) {
                             CropGridOverlay(
@@ -485,117 +608,96 @@ fun PhotoEditorScreen(
                             )
                         }
 
+                        val markupInputModifier = if (selectedTab == EditorTab.MARKUP) {
+                            Modifier.pointerInput(previewBitmap, activeMarkupTool, activeMarkupColor, activeMarkupWidth) {
+                                detectDragGestures(
+                                    onDragStart = { startOffset ->
+                                        val bmpW = previewBitmap.width.toFloat()
+                                        val bmpH = previewBitmap.height.toFloat()
+                                        val normX = ((startOffset.x / size.width.coerceAtLeast(1)) * bmpW).coerceIn(0f, bmpW)
+                                        val normY = ((startOffset.y / size.height.coerceAtLeast(1)) * bmpH).coerceIn(0f, bmpH)
+                                        val pt = PointF(normX, normY)
+                                        inProgressStartPoint = pt
+                                        inProgressEndPoint = pt
+                                        inProgressStrokePoints = listOf(pt)
+                                    },
+                                    onDrag = { change, _ ->
+                                        change.consume()
+                                        val bmpW = previewBitmap.width.toFloat()
+                                        val bmpH = previewBitmap.height.toFloat()
+                                        val normX = ((change.position.x / size.width.coerceAtLeast(1)) * bmpW).coerceIn(0f, bmpW)
+                                        val normY = ((change.position.y / size.height.coerceAtLeast(1)) * bmpH).coerceIn(0f, bmpH)
+                                        val pt = PointF(normX, normY)
+                                        inProgressEndPoint = pt
+                                        inProgressStrokePoints = inProgressStrokePoints + pt
+                                    },
+                                    onDragEnd = {
+                                        if (inProgressStrokePoints.isNotEmpty()) {
+                                            val newStroke = PhotoMarkupUtils.MarkupStroke(
+                                                tool = activeMarkupTool,
+                                                points = inProgressStrokePoints,
+                                                color = activeMarkupColor,
+                                                strokeWidth = activeMarkupWidth,
+                                                startPoint = inProgressStartPoint,
+                                                endPoint = inProgressEndPoint
+                                            )
+                                            markupStrokes = markupStrokes + newStroke
+                                            inProgressStrokePoints = emptyList()
+                                            inProgressStartPoint = null
+                                            inProgressEndPoint = null
+                                        }
+                                    },
+                                    onDragCancel = {
+                                        inProgressStrokePoints = emptyList()
+                                        inProgressStartPoint = null
+                                        inProgressEndPoint = null
+                                    }
+                                )
+                            }
+                        } else {
+                            Modifier
+                        }
 
-                        if (selectedTab == EditorTab.MARKUP) {
+                        if (vectorStrokes.isNotEmpty() || selectedTab == EditorTab.MARKUP) {
                             Canvas(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .pointerInput(activeMarkupTool, activeMarkupColor, activeMarkupWidth) {
-                                        detectDragGestures(
-                                            onDragStart = { startOffset ->
-                                                val bmpW = previewBitmap.width.toFloat()
-                                                val bmpH = previewBitmap.height.toFloat()
-                                                val normX = (startOffset.x / size.width) * bmpW
-                                                val normY = (startOffset.y / size.height) * bmpH
-                                                val pt = PointF(normX, normY)
-                                                inProgressStartPoint = pt
-                                                inProgressEndPoint = pt
-                                                inProgressStrokePoints = listOf(pt)
-                                            },
-                                            onDrag = { change, _ ->
-                                                change.consume()
-                                                val bmpW = previewBitmap.width.toFloat()
-                                                val bmpH = previewBitmap.height.toFloat()
-                                                val normX = (change.position.x / size.width) * bmpW
-                                                val normY = (change.position.y / size.height) * bmpH
-                                                val pt = PointF(normX, normY)
-                                                inProgressEndPoint = pt
-                                                inProgressStrokePoints = inProgressStrokePoints + pt
-                                            },
-                                            onDragEnd = {
-                                                if (inProgressStrokePoints.isNotEmpty()) {
-                                                    val newStroke = PhotoMarkupUtils.MarkupStroke(
-                                                        tool = activeMarkupTool,
-                                                        points = inProgressStrokePoints,
-                                                        color = activeMarkupColor,
-                                                        strokeWidth = activeMarkupWidth,
-                                                        startPoint = inProgressStartPoint,
-                                                        endPoint = inProgressEndPoint
-                                                    )
-                                                    markupStrokes = markupStrokes + newStroke
-                                                    inProgressStrokePoints = emptyList()
-                                                    inProgressStartPoint = null
-                                                    inProgressEndPoint = null
-                                                }
-                                            },
-                                            onDragCancel = {
-                                                inProgressStrokePoints = emptyList()
-                                                inProgressStartPoint = null
-                                                inProgressEndPoint = null
-                                            }
-                                        )
-                                    }
+                                    .then(markupInputModifier)
                             ) {
+                                val scaleX = size.width / previewBitmap.width.toFloat().coerceAtLeast(1f)
+                                val scaleY = size.height / previewBitmap.height.toFloat().coerceAtLeast(1f)
+
+                                for (stroke in vectorStrokes) {
+                                    drawVectorStrokePreview(stroke, scaleX, scaleY)
+                                }
 
                                 if (inProgressStrokePoints.size > 1) {
-                                    val scaleX = size.width / previewBitmap.width.toFloat()
-                                    val scaleY = size.height / previewBitmap.height.toFloat()
-                                    val strokeColor = Color(activeMarkupColor)
-
-                                    if (activeMarkupTool == PhotoMarkupUtils.MarkupTool.PEN || activeMarkupTool == PhotoMarkupUtils.MarkupTool.PIXELATE_MOSAIC) {
-                                        for (i in 0 until inProgressStrokePoints.size - 1) {
-                                            val p1 = inProgressStrokePoints[i]
-                                            val p2 = inProgressStrokePoints[i + 1]
-                                            drawLine(
-                                                color = if (activeMarkupTool == PhotoMarkupUtils.MarkupTool.PIXELATE_MOSAIC) Color.Black.copy(alpha = 0.5f) else strokeColor,
-                                                start = Offset(p1.x * scaleX, p1.y * scaleY),
-                                                end = Offset(p2.x * scaleX, p2.y * scaleY),
-                                                strokeWidth = activeMarkupWidth * scaleX,
-                                                cap = androidx.compose.ui.graphics.StrokeCap.Round
-                                            )
+                                    if (activeMarkupTool == PhotoMarkupUtils.MarkupTool.PIXELATE_MOSAIC) {
+                                        val path = Path().apply {
+                                            inProgressStrokePoints.forEachIndexed { idx, pt ->
+                                                val x = pt.x * scaleX
+                                                val y = pt.y * scaleY
+                                                if (idx == 0) moveTo(x, y) else lineTo(x, y)
+                                            }
                                         }
-                                    } else if (inProgressStartPoint != null && inProgressEndPoint != null) {
-                                        val p1 = inProgressStartPoint!!
-                                        val p2 = inProgressEndPoint!!
-                                        val startOffset = Offset(p1.x * scaleX, p1.y * scaleY)
-                                        val endOffset = Offset(p2.x * scaleX, p2.y * scaleY)
-
-                                        when (activeMarkupTool) {
-                                            PhotoMarkupUtils.MarkupTool.RECTANGLE -> {
-                                                val left = minOf(startOffset.x, endOffset.x)
-                                                val top = minOf(startOffset.y, endOffset.y)
-                                                val w = abs(endOffset.x - startOffset.x)
-                                                val h = abs(endOffset.y - startOffset.y)
-                                                drawRect(
-                                                    color = strokeColor,
-                                                    topLeft = Offset(left, top),
-                                                    size = Size(w, h),
-                                                    style = Stroke(width = activeMarkupWidth * scaleX)
-                                                )
-                                            }
-                                            PhotoMarkupUtils.MarkupTool.CIRCLE -> {
-                                                val left = minOf(startOffset.x, endOffset.x)
-                                                val top = minOf(startOffset.y, endOffset.y)
-                                                val w = abs(endOffset.x - startOffset.x)
-                                                val h = abs(endOffset.y - startOffset.y)
-                                                drawOval(
-                                                    color = strokeColor,
-                                                    topLeft = Offset(left, top),
-                                                    size = Size(w, h),
-                                                    style = Stroke(width = activeMarkupWidth * scaleX)
-                                                )
-                                            }
-                                            PhotoMarkupUtils.MarkupTool.ARROW -> {
-                                                drawLine(
-                                                    color = strokeColor,
-                                                    start = startOffset,
-                                                    end = endOffset,
-                                                    strokeWidth = activeMarkupWidth * scaleX,
-                                                    cap = androidx.compose.ui.graphics.StrokeCap.Round
-                                                )
-                                            }
-                                            else -> {}
-                                        }
+                                        drawPath(
+                                            path = path,
+                                            color = Color.Black.copy(alpha = 0.5f),
+                                            style = Stroke(width = activeMarkupWidth * scaleX, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                        )
+                                    } else {
+                                        drawVectorStrokePreview(
+                                            stroke = PhotoMarkupUtils.MarkupStroke(
+                                                tool = activeMarkupTool,
+                                                points = inProgressStrokePoints,
+                                                color = activeMarkupColor,
+                                                strokeWidth = activeMarkupWidth,
+                                                startPoint = inProgressStartPoint,
+                                                endPoint = inProgressEndPoint
+                                            ),
+                                            scaleX = scaleX,
+                                            scaleY = scaleY
+                                        )
                                     }
                                 }
                             }

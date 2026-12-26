@@ -1729,4 +1729,25 @@
     <string name="wn_v140_rounded_icons_empty_states_desc">ఖాళీ గ్యాలరీలోని తాళం చిహ్నాన్ని మార్చి సందర్భానుసార చిహ్నాలు చేర్చాము మరియు 43 స్క్రీన్‌లను Material Rounded శైలికి అప్‌గ్రేడ్ చేశాము.</string>
     <string name="wn_v140_emoji_cleanup_and_tests_title">శుభ్రమైన లేబుల్‌లు &amp; షేరింగ్ పరీక్షలు</string>
     <string name="wn_v140_emoji_cleanup_and_tests_desc">13 భాషలలో అనవసరమైన ఎమోజీలను తొలగించి వెక్టర్ చిహ్నాలు వాడాము మరియు MIME &amp; EXIF భద్రతపై యూనిట్ పరీక్షలు జోడించాము.</string>
+    <string name="webdav_allow_cleartext_http">ఎన్‌క్రిప్ట్ చేయని HTTP అనుమతించు (రిమోట్)</string>
+    <string name="webdav_allow_cleartext_http_desc">LAN వెలుపల సాధారణ HTTP ద్వారా లాగిన్ వివరాలు పంపు (సిఫార్సు చేయబడదు)</string>
+    <string name="webdav_err_cleartext_remote">రిమోట్ సర్వర్‌లకు సాధారణ HTTP ఆపివేయబడింది. HTTPS వాడండి లేదా ఈ ఎంపికను ఆన్ చేయండి.</string>
+    <string name="webdav_trusted_cert_fmt">నమ్మకమైన స్వయంప్రమాణీకరణ: %1$s</string>
+    <string name="webdav_cert_reset">మర్చిపో</string>
+    <string name="webdav_cert_dialog_title">సర్వర్ ప్రమాణపత్రం తనిఖీ చేయండి</string>
+    <string name="webdav_cert_dialog_desc_fmt">%1$s సర్వర్ అవిశ్వసనీయ TLS ప్రమాణపత్రాన్ని పంపింది. దిగువ SHA-256 వేలిముద్రను నిర్ధారిస్తేనే నమ్మండి:</string>
+    <string name="webdav_cert_fingerprint_label">SHA-256 వేలిముద్ర</string>
+    <string name="webdav_cert_trust_btn">ప్రమాణపత్రాన్ని నమ్ము</string>
+    <string name="webdav_cert_untrusted_msg">సర్వర్ TLS ప్రమాణపత్రం ఇంకా ధృవీకరించబడలేదు. WebDAV సెట్టింగ్స్‌లో కనెక్షన్ పరీక్ష నొక్కండి.</string>
+    <string name="vault_backup_legacy_incompatible">ఈ పాత బ్యాకప్ మరొక పరికరం యొక్క హార్డ్‌వేర్ కీకి అనుసంధానించబడి ఉంది మరియు ఇక్కడ పునరుద్ధరించబడదు. అసలు పరికరం నుండి మళ్లీ ఎగుమతి చేయండి.</string>
+    <string name="share_video_metadata_unsupported_toast">ఈ వీడియో ఫార్మాట్ నుండి మెటాడేటాను తొలగించలేము; అసలు వీడియో భాగస్వామ్యం చేయబడుతోంది.</string>
+    <string name="share_video_privacy_note">MP4/MOV వీడియోలు మెటాడేటా లేకుండా రీమక్స్ చేయబడతాయి; మద్దతు లేని ఫార్మాట్‌లు (MKV/WebM వంటివి) మార్పు లేకుండా భాగస్వామ్యం చేయబడతాయి.</string>
+    <string name="wn_v141_vault_backup_and_share_title">పోర్టబుల్ వాల్ట్ బ్యాకప్‌లు &amp; ప్రైవేట్ షేరింగ్</string>
+    <string name="wn_v141_vault_backup_and_share_desc">వాల్ట్ బ్యాకప్‌లు ఇప్పుడు పరికరాల మధ్య పనిచేసే IMAVABK2 ఫార్మాట్‌లో స్ట్రీమ్ అవుతాయి, ఫైల్ పికర్ వాల్ట్‌ను ముందే లాక్ చేయదు మరియు ప్రైవేట్ షేరింగ్ ఫైల్‌లను కాపాడుతూ MP4/MOV మెటాడేటాను తొలగిస్తుంది.</string>
+    <string name="wn_v141_video_trim_gif_title">పోర్ట్రెయిట్ వీడియో ట్రిమ్ &amp; సరైన GIF ఎగుమతి</string>
+    <string name="wn_v141_video_trim_gif_desc">ట్రిమ్ చేసిన వీడియోలు రొటేషన్ మరియు ప్రారంభ ఫ్రేమ్‌లను కాపాడుతాయి, GIF ఎగుమతి GifEncoder LZW ని ఉపయోగిస్తుంది.</string>
+    <string name="wn_v141_gestures_and_viewer_title">స్మూత్ వ్యూయర్ స్వైప్‌లు, జూమ్ &amp; స్క్రబ్బర్</string>
+    <string name="wn_v141_gestures_and_viewer_desc">ఏటవాలు స్వైప్ ఆటంకం పరిష్కరించబడింది, వేలి-కేంద్రీకృత జూమ్/ఫ్లింగ్, మృదువైన వీడియో వాల్యూమ్ స్టెప్పులు, లాంగ్-ప్రెస్ ఎంపిక డ్రాగ్ మరియు ఎల్లప్పుడూ స్పందించే స్క్రబ్బర్ చేర్చబడ్డాయి.</string>
+    <string name="wn_v141_webdav_tofu_perf_title">WebDAV TLS తనిఖీ &amp; ఎడిటర్ పనితీరు</string>
+    <string name="wn_v141_webdav_tofu_perf_desc">WebDAV SHA-256 సర్టిఫికేట్ నిర్ధారణ, రిమోట్ HTTP నిరోధం, బ్యాక్‌గ్రౌండ్ లాక్ క్యాషింగ్ మరియు ఫోటో ఎడిటర్‌లో GPU వెక్టర్ మార్కప్ జోడించబడ్డాయి.</string>
 </resources>

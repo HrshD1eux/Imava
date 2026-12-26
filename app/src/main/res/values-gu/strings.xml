@@ -1729,4 +1729,25 @@
     <string name="wn_v140_rounded_icons_empty_states_desc">ખાલી ગેલેરીમાં તાળાનું આઇકન બદલી યોગ્ય સ્ટેટ આઇકન મૂક્યા અને 43 સ્ક્રીનને Material Rounded અને Outlined શૈલીમાં અપગ્રેડ કરી.</string>
     <string name="wn_v140_emoji_cleanup_and_tests_title">સ્વચ્છ UI લેબલ અને શેરિંગ પરીક્ષણ</string>
     <string name="wn_v140_emoji_cleanup_and_tests_desc">13 ભાષાઓમાં વધારાના ઇમોજી હટાવી વેક્ટર આઇકન વાપર્યા અને MIME, એક્સ્ટેંશન તથા EXIF સુરક્ષા માટે યુનિટ ટેસ્ટ ઉમેર્યા.</string>
+    <string name="webdav_allow_cleartext_http">અસુરક્ષિત HTTP મંજૂર કરો (રિમોટ)</string>
+    <string name="webdav_allow_cleartext_http_desc">LAN બહારના સર્વર પર સાદા HTTP દ્વારા લોગિન મોકલો (ભલામણ નથી)</string>
+    <string name="webdav_err_cleartext_remote">રિમોટ સર્વર માટે બિન-એન્ક્રિપ્ટેડ HTTP બંધ છે. HTTPS વાપરો અથવા મંજૂરી ચાલુ કરો.</string>
+    <string name="webdav_trusted_cert_fmt">વિશ્વસનીય સ્વ-હસ્તાક્ષરિત પ્રમાણપત્ર: %1$s</string>
+    <string name="webdav_cert_reset">ભૂલી જાઓ</string>
+    <string name="webdav_cert_dialog_title">સર્વર પ્રમાણપત્ર ચકાસો</string>
+    <string name="webdav_cert_dialog_desc_fmt">%1$s સર્વરે અવિશ્વસનીય TLS પ્રમાણપત્ર આપ્યું છે. નીચેના SHA-256 ફિંગરપ્રિન્ટની ખાતરી પછી જ વિશ્વાસ કરો:</string>
+    <string name="webdav_cert_fingerprint_label">SHA-256 ફિંગરપ્રિન્ટ</string>
+    <string name="webdav_cert_trust_btn">પ્રમાણપત્ર પર વિશ્વાસ કરો</string>
+    <string name="webdav_cert_untrusted_msg">સર્વરનું TLS પ્રમાણપત્ર હજુ વિશ્વસનીય નથી. ચકાસવા WebDAV સેટિંગ્સમાં કનેક્શન પરીક્ષણ કરો.</string>
+    <string name="vault_backup_legacy_incompatible">આ જૂનો બેકઅપ અન્ય ઉપકરણની હાર્ડવેર કી સાથે બંધાયેલ છે અને અહીં પુનઃસ્થાપિત કરી શકાતો નથી. મૂળ ઉપકરણ પરથી ફરીથી નિકાસ કરો.</string>
+    <string name="share_video_metadata_unsupported_toast">આ ફોર્મેટ માટે વિડિયો મેટાડેટા દૂર કરી શકાતો નથી; મૂળ વિડિયો શેર કરવામાં આવી રહ્યો છે.</string>
+    <string name="share_video_privacy_note">MP4/MOV વિડિયો મેટાડેટા વિના ફરી રીમક્સ થાય છે; અસમર્થિત ફોર્મેટ્સ (જેમ કે MKV/WebM) ફેરફાર વિના શેર થાય છે.</string>
+    <string name="wn_v141_vault_backup_and_share_title">પોર્ટેબલ વૉલ્ટ બેકઅપ અને ખાનગી શેરિંગ</string>
+    <string name="wn_v141_vault_backup_and_share_desc">વૉલ્ટ બેકઅપ હવે અલગ ઉપકરણોમાં કામ કરતા IMAVABK2 ફોર્મેટમાં સ્ટ્રીમ થાય છે, ફાઇલ પિકર વૉલ્ટને વહેલું લૉક કરતું નથી અને ખાનગી શેરિંગ MP4/MOV વિડિયો મેટાડેટા સાફ કરે છે.</string>
+    <string name="wn_v141_video_trim_gif_title">પોર્ટ્રેટ વિડિયો ટ્રિમ અને યોગ્ય GIF નિકાસ</string>
+    <string name="wn_v141_video_trim_gif_desc">ટ્રિમ કરેલા વિડિયો હવે રોટેશન અને શરૂઆતની ફ્રેમ જાળવી રાખે છે અને GIF બનાવવા માટે GifEncoder નો ઉપયોગ થાય છે.</string>
+    <string name="wn_v141_gestures_and_viewer_title">સ્મૂથ વ્યૂઅર સ્વાઇપ, ઝૂમ અને સ્ક્રબર</string>
+    <string name="wn_v141_gestures_and_viewer_desc">ત્રાંસા સ્વાઇપની અટકણ દૂર થઈ, આંગળી-કેન્દ્રિત ઝૂમ/ફ્લિંગ, સ્મૂથ વિડિયો વોલ્યુમ સ્ટેપ્સ, લોન્ગ-પ્રેસ સિલેક્શન અને હંમેશા-સક્રિય સ્ક્રબર ઉમેરાયા.</string>
+    <string name="wn_v141_webdav_tofu_perf_title">WebDAV TLS ચકાસણી અને એડિટર ગતિ</string>
+    <string name="wn_v141_webdav_tofu_perf_desc">WebDAV SHA-256 પ્રમાણપત્ર ચકાસણી, રિમોટ HTTP અવરોધ, બેકગ્રાઉન્ડ લૉક કેશિંગ અને ફોટો એડિટરમાં GPU વેક્ટર માર્કઅપ ઉમેરાયું.</string>
 </resources>

@@ -264,8 +264,8 @@ class MainViewModel @Inject constructor(
         vaultState.onAppBackgrounded()
     }
 
-    fun onAppForegrounded(context: Context) {
-        vaultState.onAppForegrounded(context)
+    fun onAppForegrounded(context: Context, bypassGrace: Boolean = false) {
+        vaultState.onAppForegrounded(context, bypassGrace = bypassGrace)
     }
 
     private var _appThemeState = mutableStateOf(prefs.getString("app_theme", "system") ?: "system")
@@ -830,6 +830,7 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    @Suppress("UNUSED_PARAMETER")
     fun openExternalMedia(context: Context, uri: Uri, mimeType: String?) {
         openExternalMedia(uri, mimeType)
     }
@@ -953,19 +954,7 @@ class MainViewModel @Inject constructor(
     }
 
     private fun isItemMissingFromStorage(context: Context, item: MediaItem): Boolean {
-        val srcFile = java.io.File(item.path)
-        if (srcFile.exists()) {
-            return srcFile.isFile && srcFile.length() == 0L
-        }
-        if (item.uri.scheme == android.content.ContentResolver.SCHEME_CONTENT && item.id > 0) {
-            val readable = runCatching {
-                context.contentResolver.openAssetFileDescriptor(getMediaProviderUri(item), "r")?.use { afd ->
-                    afd.length != 0L
-                } == true
-            }.getOrDefault(false)
-            if (readable) return false
-        }
-        return true
+        return com.hrshd1eux.imava.core.util.MediaFileOperationHelper.isItemMissingFromStorage(context, item)
     }
 
     private val _lastDeletedMediaId = MutableStateFlow<Long?>(null)
@@ -1059,22 +1048,27 @@ class MainViewModel @Inject constructor(
             vaultBytes = vaultBytes,
             trashBytes = trashBytes
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), StorageStats())
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), StorageStats())
 
     val videosCount: StateFlow<Int> = combine(
         mediaItems,
         albumState.excludedBucketIds,
         com.hrshd1eux.imava.core.util.AppLockManager.lockStateVersion
     ) { list, excluded, _ ->
+        val lockSnapshot = com.hrshd1eux.imava.core.util.AppLockManager.getLockedSnapshot(application)
         list.count {
             it is MediaItem.Video && (
                 currentBucketId != null || (
                     !excluded.contains(it.bucketId.toString()) &&
-                    !com.hrshd1eux.imava.core.util.AppLockManager.isMediaItemLocked(application, it.bucketId, it.bucketName)
+                    !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName)
                 )
             )
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     data class SmartAlbumCounts(
         val hugeVideos: Int = 0,
@@ -1089,6 +1083,7 @@ class MainViewModel @Inject constructor(
         albumState.excludedBucketIds,
         com.hrshd1eux.imava.core.util.AppLockManager.lockStateVersion
     ) { list, excluded, _ ->
+        val lockSnapshot = com.hrshd1eux.imava.core.util.AppLockManager.getLockedSnapshot(application)
         val currentYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
         val cal = java.util.Calendar.getInstance().apply {
             set(java.util.Calendar.YEAR, currentYear)
@@ -1103,7 +1098,7 @@ class MainViewModel @Inject constructor(
         val accessibleItems = list.filter {
             !it.isTrashed && !it.isHidden &&
             !excluded.contains(it.bucketId.toString()) &&
-            !com.hrshd1eux.imava.core.util.AppLockManager.isMediaItemLocked(application, it.bucketId, it.bucketName)
+            !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName)
         }
 
         var hugeVideos = 0
@@ -1140,7 +1135,52 @@ class MainViewModel @Inject constructor(
             screenshots = screenshots,
             tagged = tagged
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SmartAlbumCounts())
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SmartAlbumCounts())
+
+    private fun filterAccessibleMedia(
+        raw: List<MediaItem>,
+        trash: List<MediaItem>,
+        vault: List<MediaItem>,
+        excluded: Set<String>,
+        lockSnapshot: com.hrshd1eux.imava.core.util.AppLockManager.LockedBucketSnapshot,
+        videosOnly: Boolean
+    ): List<MediaItem> {
+        val trashedIds = trash.mapTo(HashSet(trash.size)) { it.id }
+        val trashedPaths = trash.mapNotNull {
+            val fileName = it.path.substringAfterLast('/')
+            if (fileName.startsWith(".trashed") || !it.isTrashed) it.path else null
+        }.toHashSet()
+        val hiddenIds = vault.mapTo(HashSet(vault.size)) { it.id }
+        val hiddenPaths = vault.mapTo(HashSet(vault.size)) { it.path }
+
+        val bucketFilter = currentBucketId
+        if (bucketFilter != null && lockSnapshot.isLockedForSession(bucketFilter, currentBucketName)) {
+            return emptyList()
+        }
+        val mergedBucketIds = if (bucketFilter != null && currentBucketIds.isNotEmpty()) {
+            currentBucketIds.toHashSet()
+        } else {
+            null
+        }
+
+        return raw.filter { item ->
+            if (videosOnly && item !is MediaItem.Video) return@filter false
+            if (item.isTrashed || item.isHidden ||
+                item.id in trashedIds || item.id in hiddenIds ||
+                item.path in trashedPaths || item.path in hiddenPaths
+            ) {
+                return@filter false
+            }
+            if (bucketFilter != null) {
+                mergedBucketIds == null || item.bucketId in mergedBucketIds
+            } else {
+                !excluded.contains(item.bucketId.toString()) &&
+                    !lockSnapshot.isConfiguredLocked(item.bucketId, item.bucketName)
+            }
+        }
+    }
 
     val visibleMediaItems: StateFlow<List<MediaItem>> = combine(
         combine(mediaItems, favorites) { m, f -> Pair(m, f) },
@@ -1149,57 +1189,32 @@ class MainViewModel @Inject constructor(
         albumState.excludedBucketIds,
         com.hrshd1eux.imava.core.util.AppLockManager.lockStateVersion
     ) { (raw, favs), (trash, vault), category, excluded, _ ->
+        val lockSnapshot = com.hrshd1eux.imava.core.util.AppLockManager.getLockedSnapshot(application)
         val list = when (category) {
             "Favorites" -> favs.filter {
                 if (currentBucketIds.isNotEmpty()) it.bucketId in currentBucketIds
                 else if (currentBucketId != null) it.bucketId == currentBucketId
-                else !com.hrshd1eux.imava.core.util.AppLockManager.isMediaItemLocked(application, it.bucketId, it.bucketName)
+                else !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName)
             }
             "Trash" -> if (com.hrshd1eux.imava.core.util.AppLockManager.isTrashLocked(application)) emptyList() else trash
             "Hidden Vault" -> vault
-            "Videos" -> {
-                val trashedIds = trash.map { it.id }.toSet()
-                val trashedPaths = trash.filter {
-                    val f = java.io.File(it.path)
-                    !f.exists() || f.name.startsWith(".trashed")
-                }.map { it.path }.toSet()
-                val hiddenIds = vault.map { it.id }.toSet()
-                val hiddenPaths = vault.map { it.path }.toSet()
-                val videos = raw.filterIsInstance<MediaItem.Video>().filter { item ->
-                    !item.isTrashed && !item.isHidden &&
-                    item.id !in trashedIds && item.id !in hiddenIds &&
-                    item.path !in trashedPaths && item.path !in hiddenPaths
-                }
-                if (currentBucketId != null) {
-                    if (com.hrshd1eux.imava.core.util.AppLockManager.isAlbumLocked(application, currentBucketId!!, currentBucketName)) emptyList()
-                    else if (currentBucketIds.isNotEmpty()) videos.filter { it.bucketId in currentBucketIds }
-                    else videos
-                } else videos.filter { item ->
-                    !excluded.contains(item.bucketId.toString()) &&
-                    !com.hrshd1eux.imava.core.util.AppLockManager.isMediaItemLocked(application, item.bucketId, item.bucketName)
-                }
-            }
+            "Videos" -> filterAccessibleMedia(
+                raw = raw,
+                trash = trash,
+                vault = vault,
+                excluded = excluded,
+                lockSnapshot = lockSnapshot,
+                videosOnly = true
+            )
             else -> {
-                val trashedIds = trash.map { it.id }.toSet()
-                val trashedPaths = trash.filter {
-                    val f = java.io.File(it.path)
-                    !f.exists() || f.name.startsWith(".trashed")
-                }.map { it.path }.toSet()
-                val hiddenIds = vault.map { it.id }.toSet()
-                val hiddenPaths = vault.map { it.path }.toSet()
-                val base = raw.filter { item ->
-                    !item.isTrashed && !item.isHidden &&
-                    item.id !in trashedIds && item.id !in hiddenIds &&
-                    item.path !in trashedPaths && item.path !in hiddenPaths
-                }
-                val scopedBase = if (currentBucketId != null) {
-                    if (com.hrshd1eux.imava.core.util.AppLockManager.isAlbumLocked(application, currentBucketId!!, currentBucketName)) emptyList()
-                    else if (currentBucketIds.isNotEmpty()) base.filter { it.bucketId in currentBucketIds }
-                    else base
-                } else base.filter {
-                    !excluded.contains(it.bucketId.toString()) &&
-                    !com.hrshd1eux.imava.core.util.AppLockManager.isMediaItemLocked(application, it.bucketId, it.bucketName)
-                }
+                val scopedBase = filterAccessibleMedia(
+                    raw = raw,
+                    trash = trash,
+                    vault = vault,
+                    excluded = excluded,
+                    lockSnapshot = lockSnapshot,
+                    videosOnly = false
+                )
 
                 when (category) {
                     "Smart:HugeVideos" -> scopedBase.filter { it is MediaItem.Video && it.size >= 500L * 1024 * 1024 }
@@ -1241,7 +1256,9 @@ class MainViewModel @Inject constructor(
             // Avoid redundant O(N log N) Kotlin re-sorting on every StateFlow emission.
             list
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     var activeMemoryStory by mutableStateOf<com.hrshd1eux.imava.ui.timeline.MemoryStory?>(null)
 
@@ -1395,16 +1412,11 @@ class MainViewModel @Inject constructor(
         if (cleanQuery.isBlank() && !advFilter.isActive) {
             emptyList()
         } else {
-            val baseList = if (cleanQuery.isNotBlank()) {
-                repository.searchMedia(cleanQuery).filter { item ->
-                    !excluded.contains(item.bucketId.toString()) &&
-                    !com.hrshd1eux.imava.core.util.AppLockManager.isMediaItemLocked(application, item.bucketId, item.bucketName)
-                }
-            } else {
-                liveMediaItems.filter { item ->
-                    !excluded.contains(item.bucketId.toString()) &&
-                    !com.hrshd1eux.imava.core.util.AppLockManager.isMediaItemLocked(application, item.bucketId, item.bucketName)
-                }
+            val lockSnapshot = com.hrshd1eux.imava.core.util.AppLockManager.getLockedSnapshot(application)
+            val sourceItems = if (cleanQuery.isNotBlank()) repository.searchMedia(cleanQuery) else liveMediaItems
+            val baseList = sourceItems.filter { item ->
+                !excluded.contains(item.bucketId.toString()) &&
+                !lockSnapshot.isConfiguredLocked(item.bucketId, item.bucketName)
             }
 
             if (!advFilter.isActive) {
@@ -1694,10 +1706,11 @@ class MainViewModel @Inject constructor(
             }
         } else when (category) {
             "Favorites" -> favorites.map { list ->
+                val lockSnapshot = com.hrshd1eux.imava.core.util.AppLockManager.getLockedSnapshot(application)
                 val filtered = if (bucketId != null) {
-                    if (com.hrshd1eux.imava.core.util.AppLockManager.isAlbumLocked(application, bucketId, currentBucketName)) emptyList()
+                    if (lockSnapshot.isLockedForSession(bucketId, currentBucketName)) emptyList()
                     else list.filter { it.bucketId == bucketId }
-                } else list.filter { !excluded.contains(it.bucketId.toString()) && !com.hrshd1eux.imava.core.util.AppLockManager.isMediaItemLocked(application, it.bucketId, it.bucketName) }
+                } else list.filter { !excluded.contains(it.bucketId.toString()) && !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName) }
                 val sorted = if (order == SortOrder.OLDEST_FIRST) filtered.sortedBy { it.dateTaken } else filtered.sortedByDescending { it.dateTaken }
                 PagingData.from(sorted)
             }
@@ -1705,10 +1718,11 @@ class MainViewModel @Inject constructor(
                 config = PagingConfig(pageSize = 100, prefetchDistance = 120, enablePlaceholders = false),
                 pagingSourceFactory = { MediaPagingSource(repository, bucketId, currentBucketIds.ifEmpty { null }, order, com.hrshd1eux.imava.data.media.MediaTypeFilter.VIDEOS) }
             ).flow.map { pagingData ->
+                val lockSnapshot = com.hrshd1eux.imava.core.util.AppLockManager.getLockedSnapshot(application)
                 if (bucketId != null) {
-                    if (com.hrshd1eux.imava.core.util.AppLockManager.isAlbumLocked(application, bucketId, currentBucketName)) PagingData.empty()
+                    if (lockSnapshot.isLockedForSession(bucketId, currentBucketName)) PagingData.empty()
                     else pagingData.filter { !it.isTrashed && !it.isHidden }
-                } else pagingData.filter { !it.isTrashed && !it.isHidden && !excluded.contains(it.bucketId.toString()) && !com.hrshd1eux.imava.core.util.AppLockManager.isMediaItemLocked(application, it.bucketId, it.bucketName) }
+                } else pagingData.filter { !it.isTrashed && !it.isHidden && !excluded.contains(it.bucketId.toString()) && !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName) }
             }
             else -> {
                 val mediaType = if (filter == MediaFilterType.PHOTOS) com.hrshd1eux.imava.data.media.MediaTypeFilter.IMAGES else com.hrshd1eux.imava.data.media.MediaTypeFilter.ALL
@@ -1716,10 +1730,11 @@ class MainViewModel @Inject constructor(
                     config = PagingConfig(pageSize = 100, prefetchDistance = 120, enablePlaceholders = false),
                     pagingSourceFactory = { MediaPagingSource(repository, bucketId, currentBucketIds.ifEmpty { null }, order, mediaType) }
                 ).flow.map { pagingData ->
+                    val lockSnapshot = com.hrshd1eux.imava.core.util.AppLockManager.getLockedSnapshot(application)
                     if (bucketId != null) {
-                        if (com.hrshd1eux.imava.core.util.AppLockManager.isAlbumLocked(application, bucketId, currentBucketName)) PagingData.empty()
+                        if (lockSnapshot.isLockedForSession(bucketId, currentBucketName)) PagingData.empty()
                         else pagingData.filter { !it.isTrashed && !it.isHidden }
-                    } else pagingData.filter { !it.isTrashed && !it.isHidden && !excluded.contains(it.bucketId.toString()) && !com.hrshd1eux.imava.core.util.AppLockManager.isMediaItemLocked(application, it.bucketId, it.bucketName) }
+                    } else pagingData.filter { !it.isTrashed && !it.isHidden && !excluded.contains(it.bucketId.toString()) && !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName) }
                 }
             }
         }
@@ -2086,26 +2101,14 @@ class MainViewModel @Inject constructor(
                             }
                         } else {
                             // Android <= 10 or All Files Access:
-                            val trashDir = java.io.File(context.filesDir, "imava_trash").apply { mkdirs() }
                             itemsInAlbum.forEachIndexed { index, item ->
                                 _batchOperationProgress.value = BatchProgress(title = deleteTitle, current = index + 1, total = itemsInAlbum.size)
-                                val srcFile = java.io.File(item.path)
-                                if (srcFile.exists()) {
-                                    try {
-                                        val destFile = java.io.File(trashDir, "${item.id}_${srcFile.name}")
-                                        if (!srcFile.renameTo(destFile)) {
-                                            srcFile.copyTo(destFile, overwrite = true)
-                                            srcFile.delete()
-                                        }
-                                    } catch (_: Exception) {
-                                        try { srcFile.delete() } catch (_: Exception) {}
-                                    }
-                                }
-                                try { context.contentResolver.delete(item.uri, null, null) } catch (_: Exception) {}
-                                try {
-                                    val mediaUri = getMediaProviderUri(item)
-                                    context.contentResolver.delete(mediaUri, null, null)
-                                } catch (_: Exception) {}
+                                com.hrshd1eux.imava.core.util.MediaFileOperationHelper.movePhysicalToTrashCache(context, item)
+                                com.hrshd1eux.imava.core.util.MediaFileOperationHelper.deleteFromMediaStoreAndRescan(
+                                    context,
+                                    item,
+                                    rethrowRecoverable = false
+                                )
                                 repository.toggleTrashed(item)
                                 repository.evictSecondaryDiskItem(item.id, item.path)
                             }
@@ -2455,6 +2458,7 @@ class MainViewModel @Inject constructor(
             } else {
                 repository.deleteAllVaultData(context)
             }
+            com.hrshd1eux.imava.core.util.VaultCacheManager.clearShareCache(context)
             val prefs = context.getSharedPreferences("vault_prefs", Context.MODE_PRIVATE)
             prefs.edit().clear().apply()
             vaultState.setUnlocked(false)
@@ -2541,20 +2545,7 @@ class MainViewModel @Inject constructor(
     }
 
     fun getMediaProviderUri(item: MediaItem): android.net.Uri {
-        return if (item.uri.scheme == android.content.ContentResolver.SCHEME_CONTENT &&
-            item.uri.authority == android.provider.MediaStore.AUTHORITY &&
-            (item.uri.toString().contains("/images/") || item.uri.toString().contains("/video/"))
-        ) {
-            item.uri
-        } else if (item.id > 0) {
-            if (item.isVideo) {
-                android.content.ContentUris.withAppendedId(android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, item.id)
-            } else {
-                android.content.ContentUris.withAppendedId(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, item.id)
-            }
-        } else {
-            item.uri
-        }
+        return com.hrshd1eux.imava.core.util.MediaFileOperationHelper.getMediaProviderUri(item)
     }
 
     fun toggleTrashed(context: Context, item: MediaItem, targetNextItem: MediaItem? = null) {
@@ -2608,47 +2599,11 @@ class MainViewModel @Inject constructor(
                 }
 
                 // Direct trashing fallback: works for Android <= 10, direct disk files, and rejected URIs
-                val trashDir = java.io.File(context.filesDir, "imava_trash").apply { mkdirs() }
                 if (!item.isTrashed) {
-                    val srcFile = java.io.File(item.path)
-                    if (srcFile.exists()) {
-                        val destFile = java.io.File(trashDir, "${item.id}_${srcFile.name}")
-                        try {
-                            if (!srcFile.renameTo(destFile)) {
-                                srcFile.copyTo(destFile, overwrite = true)
-                                srcFile.delete()
-                            }
-                        } catch (_: Exception) {}
-                    }
-                    try {
-                        context.contentResolver.delete(item.uri, null, null)
-                    } catch (r: android.app.RecoverableSecurityException) {
-                        throw r
-                    } catch (_: Exception) {}
-                    try {
-                        val mediaUri = getMediaProviderUri(item)
-                        context.contentResolver.delete(mediaUri, null, null)
-                    } catch (r: android.app.RecoverableSecurityException) {
-                        throw r
-                    } catch (_: Exception) {}
-                    try {
-                        android.media.MediaScannerConnection.scanFile(context, arrayOf(item.path), null, null)
-                    } catch (_: Exception) {}
+                    com.hrshd1eux.imava.core.util.MediaFileOperationHelper.movePhysicalToTrashCache(context, item)
+                    com.hrshd1eux.imava.core.util.MediaFileOperationHelper.deleteFromMediaStoreAndRescan(context, item, rethrowRecoverable = true)
                 } else {
-                    val trashedFile = java.io.File(trashDir, "${item.id}_${java.io.File(item.path).name}")
-                    val origFile = java.io.File(item.path)
-                    if (trashedFile.exists()) {
-                        try {
-                            origFile.parentFile?.mkdirs()
-                            if (!trashedFile.renameTo(origFile)) {
-                                trashedFile.copyTo(origFile, overwrite = true)
-                                trashedFile.delete()
-                            }
-                        } catch (_: Exception) {}
-                    }
-                    try {
-                        android.media.MediaScannerConnection.scanFile(context, arrayOf(item.path), null, null)
-                    } catch (_: Exception) {}
+                    com.hrshd1eux.imava.core.util.MediaFileOperationHelper.restorePhysicalFromTrashCache(context, item)
                 }
                 repository.toggleTrashed(item)
                 repository.evictSecondaryDiskItem(item.id, item.path)
@@ -2691,7 +2646,6 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             val trashedItems = trashed.value
             if (trashedItems.isNotEmpty()) {
-                val trashDir = java.io.File(context.filesDir, "imava_trash")
                 val secureShred = com.hrshd1eux.imava.core.util.FileShredderUtil.isSecureShredEnabled(context)
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && !android.os.Environment.isExternalStorageManager()) {
                     val mediaStoreItems = trashedItems.filter { it.id > 0 && it.uri.scheme == android.content.ContentResolver.SCHEME_CONTENT }
@@ -2718,34 +2672,12 @@ class MainViewModel @Inject constructor(
                     _batchOperationProgress.value = BatchProgress(title = title, current = 0, total = trashedItems.size)
                     trashedItems.forEachIndexed { index, item ->
                         _batchOperationProgress.value = BatchProgress(title = title, current = index + 1, total = trashedItems.size)
-                        val trashedCandidates = trashDir.listFiles { _, name -> name.startsWith("${item.id}_") }
-                        trashedCandidates?.forEach { tf ->
-                            try {
-                                if (secureShred) com.hrshd1eux.imava.core.util.FileShredderUtil.shredFile(tf)
-                                else tf.delete()
-                            } catch (_: Exception) {}
-                        }
-                        val srcFile = java.io.File(item.path)
-                        if (srcFile.exists()) {
-                            try {
-                                if (secureShred) com.hrshd1eux.imava.core.util.FileShredderUtil.shredFile(srcFile)
-                                else srcFile.delete()
-                            } catch (_: Exception) {}
-                        }
-                        try {
-                            context.contentResolver.delete(item.uri, null, null)
-                        } catch (r: android.app.RecoverableSecurityException) {
-                            throw r
-                        } catch (_: Exception) {}
-                        try {
-                            val mediaUri = getMediaProviderUri(item)
-                            context.contentResolver.delete(mediaUri, null, null)
-                        } catch (r: android.app.RecoverableSecurityException) {
-                            throw r
-                        } catch (_: Exception) {}
-                        try {
-                            android.media.MediaScannerConnection.scanFile(context, arrayOf(item.path), null, null)
-                        } catch (_: Exception) {}
+                        com.hrshd1eux.imava.core.util.MediaFileOperationHelper.purgePhysicalAndStore(
+                            context = context,
+                            item = item,
+                            secureShred = secureShred,
+                            rethrowRecoverable = true
+                        )
                         repository.deleteMetadataPermanently(item.id)
                         repository.evictSecondaryDiskItem(item.id, item.path)
                     }
@@ -2975,41 +2907,12 @@ class MainViewModel @Inject constructor(
 
                 // Physical deletion fallback
                 val secureShred = com.hrshd1eux.imava.core.util.FileShredderUtil.isSecureShredEnabled(context)
-                val file = java.io.File(item.path)
-                if (file.exists()) {
-                    try {
-                        if (secureShred) {
-                            com.hrshd1eux.imava.core.util.FileShredderUtil.shredFile(file)
-                        } else {
-                            file.delete()
-                        }
-                    } catch (_: Exception) {}
-                }
-                val trashDir = java.io.File(context.filesDir, "imava_trash")
-                val trashedFile = java.io.File(trashDir, "${item.id}_${file.name}")
-                if (trashedFile.exists()) {
-                    try {
-                        if (secureShred) {
-                            com.hrshd1eux.imava.core.util.FileShredderUtil.shredFile(trashedFile)
-                        } else {
-                            trashedFile.delete()
-                        }
-                    } catch (_: Exception) {}
-                }
-                try {
-                    context.contentResolver.delete(item.uri, null, null)
-                } catch (r: android.app.RecoverableSecurityException) {
-                    throw r
-                } catch (_: Exception) {}
-                try {
-                    val mediaUri = getMediaProviderUri(item)
-                    context.contentResolver.delete(mediaUri, null, null)
-                } catch (r: android.app.RecoverableSecurityException) {
-                    throw r
-                } catch (_: Exception) {}
-                try {
-                    android.media.MediaScannerConnection.scanFile(context, arrayOf(item.path), null, null)
-                } catch (_: Exception) {}
+                com.hrshd1eux.imava.core.util.MediaFileOperationHelper.purgePhysicalAndStore(
+                    context = context,
+                    item = item,
+                    secureShred = secureShred,
+                    rethrowRecoverable = true
+                )
                 repository.deleteMetadataPermanently(item.id)
                 repository.evictSecondaryDiskItem(item.id, item.path)
                 advanceActiveMediaItem(item, targetNextItem)
@@ -3079,14 +2982,11 @@ class MainViewModel @Inject constructor(
                     // Mark as trashed in Room DB so it is filtered out everywhere in the UI
                     repository.toggleTrashed(orphan)
                     repository.evictSecondaryDiskItem(orphan.id, orphan.path)
-                    try { context.contentResolver.delete(orphan.uri, null, null) } catch (_: Exception) {}
-                    try {
-                        val mediaUri = getMediaProviderUri(orphan)
-                        context.contentResolver.delete(mediaUri, null, null)
-                    } catch (_: Exception) {}
-                    try {
-                        android.media.MediaScannerConnection.scanFile(context, arrayOf(orphan.path), null, null)
-                    } catch (_: Exception) {}
+                    com.hrshd1eux.imava.core.util.MediaFileOperationHelper.deleteFromMediaStoreAndRescan(
+                        context,
+                        orphan,
+                        rethrowRecoverable = false
+                    )
                 }
             }
 
@@ -3151,35 +3051,16 @@ class MainViewModel @Inject constructor(
                 if (total > 1) {
                     _batchOperationProgress.value = BatchProgress(title = title, current = 0, total = total)
                 }
-                val trashDir = java.io.File(context.filesDir, "imava_trash").apply { mkdirs() }
                 validItems.forEachIndexed { index, item ->
                     if (total > 1) {
                         _batchOperationProgress.value = BatchProgress(title = title, current = index + 1, total = total)
                     }
-                    val srcFile = java.io.File(item.path)
-                    if (srcFile.exists()) {
-                        val destFile = java.io.File(trashDir, "${item.id}_${srcFile.name}")
-                        try {
-                            if (!srcFile.renameTo(destFile)) {
-                                srcFile.copyTo(destFile, overwrite = true)
-                                srcFile.delete()
-                            }
-                        } catch (_: Exception) {}
-                    }
-                    try {
-                        context.contentResolver.delete(item.uri, null, null)
-                    } catch (r: android.app.RecoverableSecurityException) {
-                        throw r
-                    } catch (_: Exception) {}
-                    try {
-                        val mediaUri = getMediaProviderUri(item)
-                        context.contentResolver.delete(mediaUri, null, null)
-                    } catch (r: android.app.RecoverableSecurityException) {
-                        throw r
-                    } catch (_: Exception) {}
-                    try {
-                        android.media.MediaScannerConnection.scanFile(context, arrayOf(item.path), null, null)
-                    } catch (_: Exception) {}
+                    com.hrshd1eux.imava.core.util.MediaFileOperationHelper.movePhysicalToTrashCache(context, item)
+                    com.hrshd1eux.imava.core.util.MediaFileOperationHelper.deleteFromMediaStoreAndRescan(
+                        context,
+                        item,
+                        rethrowRecoverable = true
+                    )
                     repository.toggleTrashed(item)
                     repository.evictSecondaryDiskItem(item.id, item.path)
                 }
@@ -3226,14 +3107,11 @@ class MainViewModel @Inject constructor(
                     brokenOrphanItems.forEach { orphan ->
                         repository.toggleTrashed(orphan)
                         repository.evictSecondaryDiskItem(orphan.id, orphan.path)
-                        try { context.contentResolver.delete(orphan.uri, null, null) } catch (_: Exception) {}
-                        try {
-                            val mediaUri = getMediaProviderUri(orphan)
-                            context.contentResolver.delete(mediaUri, null, null)
-                        } catch (_: Exception) {}
-                        try {
-                            android.media.MediaScannerConnection.scanFile(context, arrayOf(orphan.path), null, null)
-                        } catch (_: Exception) {}
+                        com.hrshd1eux.imava.core.util.MediaFileOperationHelper.deleteFromMediaStoreAndRescan(
+                            context,
+                            orphan,
+                            rethrowRecoverable = false
+                        )
                     }
                     val orphanIds = brokenOrphanItems.map { it.id }.toSet()
                     _mediaItems.value = _mediaItems.value.filter { it.id !in orphanIds }
@@ -3303,33 +3181,16 @@ class MainViewModel @Inject constructor(
                 if (total > 1) {
                     _batchOperationProgress.value = BatchProgress(title = title, current = 0, total = total)
                 }
-                val trashDir = java.io.File(context.filesDir, "imava_trash").apply { mkdirs() }
                 validItems.forEachIndexed { index, item ->
                     if (total > 1) {
                         _batchOperationProgress.value = BatchProgress(title = title, current = index + 1, total = total)
                     }
-                    val srcFile = java.io.File(item.path)
-                    if (srcFile.exists()) {
-                        val destFile = java.io.File(trashDir, "${item.id}_${srcFile.name}")
-                        try {
-                            srcFile.copyTo(destFile, overwrite = true)
-                            srcFile.delete()
-                        } catch (_: Exception) {}
-                    }
-                    try {
-                        context.contentResolver.delete(item.uri, null, null)
-                    } catch (r: android.app.RecoverableSecurityException) {
-                        throw r
-                    } catch (_: Exception) {}
-                    try {
-                        val mediaUri = getMediaProviderUri(item)
-                        context.contentResolver.delete(mediaUri, null, null)
-                    } catch (r: android.app.RecoverableSecurityException) {
-                        throw r
-                    } catch (_: Exception) {}
-                    try {
-                        android.media.MediaScannerConnection.scanFile(context, arrayOf(item.path), null, null)
-                    } catch (_: Exception) {}
+                    com.hrshd1eux.imava.core.util.MediaFileOperationHelper.movePhysicalToTrashCache(context, item)
+                    com.hrshd1eux.imava.core.util.MediaFileOperationHelper.deleteFromMediaStoreAndRescan(
+                        context,
+                        item,
+                        rethrowRecoverable = true
+                    )
                     repository.toggleTrashed(item)
                     repository.evictSecondaryDiskItem(item.id, item.path)
                 }
@@ -3415,20 +3276,8 @@ class MainViewModel @Inject constructor(
                         }
                     }
                 }
-                val trashDir = java.io.File(context.filesDir, "imava_trash")
                 trashedItems.forEach { item ->
-                    val trashedFile = java.io.File(trashDir, "${item.id}_${java.io.File(item.path).name}")
-                    val origFile = java.io.File(item.path)
-                    if (trashedFile.exists()) {
-                        try {
-                            origFile.parentFile?.mkdirs()
-                            trashedFile.copyTo(origFile, overwrite = true)
-                            trashedFile.delete()
-                        } catch (_: Exception) {}
-                    }
-                    try {
-                        android.media.MediaScannerConnection.scanFile(context, arrayOf(item.path), null, null)
-                    } catch (_: Exception) {}
+                    com.hrshd1eux.imava.core.util.MediaFileOperationHelper.restorePhysicalFromTrashCache(context, item)
                     repository.toggleTrashed(item)
                     repository.evictSecondaryDiskItem(item.id, item.path)
                 }
@@ -3464,10 +3313,9 @@ class MainViewModel @Inject constructor(
                 refreshAll()
                 return@launch
             }
-            val trashDir = java.io.File(context.filesDir, "imava_trash")
             val (brokenOrphans, validItems) = selectedItems.partition { item ->
-                val hasTrashedFile = !trashDir.listFiles { _, name -> name.startsWith("${item.id}_") }.isNullOrEmpty()
-                !hasTrashedFile && isItemMissingFromStorage(context, item)
+                !com.hrshd1eux.imava.core.util.MediaFileOperationHelper.hasLocalTrashBackup(context, item) &&
+                    isItemMissingFromStorage(context, item)
             }
 
             try {
@@ -3475,9 +3323,11 @@ class MainViewModel @Inject constructor(
                     brokenOrphans.forEach { orphan ->
                         repository.deleteMetadataPermanently(orphan.id)
                         repository.evictSecondaryDiskItem(orphan.id, orphan.path)
-                        try { context.contentResolver.delete(orphan.uri, null, null) } catch (_: Exception) {}
-                        try { context.contentResolver.delete(getMediaProviderUri(orphan), null, null) } catch (_: Exception) {}
-                        try { android.media.MediaScannerConnection.scanFile(context, arrayOf(orphan.path), null, null) } catch (_: Exception) {}
+                        com.hrshd1eux.imava.core.util.MediaFileOperationHelper.deleteFromMediaStoreAndRescan(
+                            context,
+                            orphan,
+                            rethrowRecoverable = false
+                        )
                     }
                     val orphanIds = brokenOrphans.map { it.id }.toSet()
                     _mediaItems.value = _mediaItems.value.filter { it.id !in orphanIds }
@@ -3528,40 +3378,12 @@ class MainViewModel @Inject constructor(
                     if (total > 1) {
                         _batchOperationProgress.value = BatchProgress(title = title, current = index + 1, total = total)
                     }
-                    val file = java.io.File(item.path)
-                    if (file.exists()) {
-                        try {
-                            if (secureShred) {
-                                com.hrshd1eux.imava.core.util.FileShredderUtil.shredFile(file)
-                            } else {
-                                file.delete()
-                            }
-                        } catch (_: Exception) {}
-                    }
-                    val trashedCandidates = trashDir.listFiles { _, name -> name.startsWith("${item.id}_") }
-                    trashedCandidates?.forEach { tf ->
-                        try {
-                            if (secureShred) {
-                                com.hrshd1eux.imava.core.util.FileShredderUtil.shredFile(tf)
-                            } else {
-                                tf.delete()
-                            }
-                        } catch (_: Exception) {}
-                    }
-                    try {
-                        context.contentResolver.delete(item.uri, null, null)
-                    } catch (r: android.app.RecoverableSecurityException) {
-                        throw r
-                    } catch (_: Exception) {}
-                    try {
-                        val mediaUri = getMediaProviderUri(item)
-                        context.contentResolver.delete(mediaUri, null, null)
-                    } catch (r: android.app.RecoverableSecurityException) {
-                        throw r
-                    } catch (_: Exception) {}
-                    try {
-                        android.media.MediaScannerConnection.scanFile(context, arrayOf(item.path), null, null)
-                    } catch (_: Exception) {}
+                    com.hrshd1eux.imava.core.util.MediaFileOperationHelper.purgePhysicalAndStore(
+                        context = context,
+                        item = item,
+                        secureShred = secureShred,
+                        rethrowRecoverable = true
+                    )
                     repository.deleteMetadataPermanently(item.id)
                     repository.evictSecondaryDiskItem(item.id, item.path)
                 }
@@ -3606,7 +3428,6 @@ class MainViewModel @Inject constructor(
             when (requestCode) {
                 1001, 1003 -> {
                     viewModelScope.launch {
-                        val trashDir = context?.let { java.io.File(it.filesDir, "imava_trash") }
                         val secureShred = context?.let { com.hrshd1eux.imava.core.util.FileShredderUtil.isSecureShredEnabled(it) } == true
                         val targets = if (batchItems != null) batchItems else if (item != null) listOf(item) else emptyList()
                         val title = localizedString(
@@ -3622,30 +3443,14 @@ class MainViewModel @Inject constructor(
                                 if (targets.size > 1) {
                                     _batchOperationProgress.value = BatchProgress(title = title, current = index + 1, total = targets.size)
                                 }
-                                // 1. Delete/shred from imava_trash
-                                if (trashDir != null && trashDir.exists()) {
-                                    trashDir.listFiles { _, name -> name.startsWith("${target.id}_") }?.forEach { tf ->
-                                        try {
-                                            if (secureShred) com.hrshd1eux.imava.core.util.FileShredderUtil.shredFile(tf)
-                                            else tf.delete()
-                                        } catch (_: Exception) {}
-                                    }
-                                }
-                                // 2. Delete/shred original file on disk if exists
-                                val src = java.io.File(target.path)
-                                if (src.exists()) {
-                                    try {
-                                        if (secureShred) com.hrshd1eux.imava.core.util.FileShredderUtil.shredFile(src)
-                                        else src.delete()
-                                    } catch (_: Exception) {}
-                                }
-                                // 3. Delete from ContentResolver / MediaStore
                                 if (context != null) {
-                                    try { context.contentResolver.delete(target.uri, null, null) } catch (_: Exception) {}
-                                    try { context.contentResolver.delete(getMediaProviderUri(target), null, null) } catch (_: Exception) {}
-                                    try { android.media.MediaScannerConnection.scanFile(context, arrayOf(target.path), null, null) } catch (_: Exception) {}
+                                    com.hrshd1eux.imava.core.util.MediaFileOperationHelper.purgePhysicalAndStore(
+                                        context = context,
+                                        item = target,
+                                        secureShred = secureShred,
+                                        rethrowRecoverable = false
+                                    )
                                 }
-                                // 4. Room DB and secondary disk eviction
                                 repository.deleteMetadataPermanently(target.id)
                                 repository.evictSecondaryDiskItem(target.id, target.path)
                             }
@@ -3675,41 +3480,16 @@ class MainViewModel @Inject constructor(
                 1002 -> {
                     if (item != null) {
                         viewModelScope.launch {
-                            val trashDir = context?.let { java.io.File(it.filesDir, "imava_trash").apply { mkdirs() } }
-                            if (!item.isTrashed) {
-                                val srcFile = java.io.File(item.path)
-                                if (srcFile.exists() && trashDir != null) {
-                                    val destFile = java.io.File(trashDir, "${item.id}_${srcFile.name}")
-                                    try {
-                                        if (!srcFile.renameTo(destFile)) {
-                                            srcFile.copyTo(destFile, overwrite = true)
-                                            srcFile.delete()
-                                        }
-                                    } catch (_: Exception) {}
-                                }
-                                if (context != null) {
-                                    try { context.contentResolver.delete(item.uri, null, null) } catch (_: Exception) {}
-                                    try { context.contentResolver.delete(getMediaProviderUri(item), null, null) } catch (_: Exception) {}
-                                    try { android.media.MediaScannerConnection.scanFile(context, arrayOf(item.path), null, null) } catch (_: Exception) {}
-                                }
-                            } else {
-                                if (trashDir != null && trashDir.exists()) {
-                                    val trashedCandidates = trashDir.listFiles { _, name -> name.startsWith("${item.id}_") }
-                                    val origFile = java.io.File(item.path)
-                                    trashedCandidates?.forEach { tf ->
-                                        if (tf.exists()) {
-                                            try {
-                                                origFile.parentFile?.mkdirs()
-                                                if (!tf.renameTo(origFile)) {
-                                                    tf.copyTo(origFile, overwrite = true)
-                                                    tf.delete()
-                                                }
-                                            } catch (_: Exception) {}
-                                        }
-                                    }
-                                }
-                                if (context != null) {
-                                    try { android.media.MediaScannerConnection.scanFile(context, arrayOf(item.path), null, null) } catch (_: Exception) {}
+                            if (context != null) {
+                                if (!item.isTrashed) {
+                                    com.hrshd1eux.imava.core.util.MediaFileOperationHelper.movePhysicalToTrashCache(context, item)
+                                    com.hrshd1eux.imava.core.util.MediaFileOperationHelper.deleteFromMediaStoreAndRescan(
+                                        context,
+                                        item,
+                                        rethrowRecoverable = false
+                                    )
+                                } else {
+                                    com.hrshd1eux.imava.core.util.MediaFileOperationHelper.restorePhysicalFromTrashCache(context, item)
                                 }
                             }
                             val wasTrashed = item.isTrashed
@@ -3742,46 +3522,21 @@ class MainViewModel @Inject constructor(
                             if (count > 1) {
                                 _batchOperationProgress.value = BatchProgress(title = title, current = 0, total = count)
                             }
-                            val trashDir = context?.let { java.io.File(it.filesDir, "imava_trash").apply { mkdirs() } }
                             try {
                                 batchItems.forEachIndexed { index, batchItem ->
                                     if (count > 1) {
                                         _batchOperationProgress.value = BatchProgress(title = title, current = index + 1, total = count)
                                     }
-                                    if (!isCurrentlyTrashed) {
-                                        val srcFile = java.io.File(batchItem.path)
-                                        if (srcFile.exists() && trashDir != null) {
-                                            val destFile = java.io.File(trashDir, "${batchItem.id}_${srcFile.name}")
-                                            try {
-                                                if (!srcFile.renameTo(destFile)) {
-                                                    srcFile.copyTo(destFile, overwrite = true)
-                                                    srcFile.delete()
-                                                }
-                                            } catch (_: Exception) {}
-                                        }
-                                        if (context != null) {
-                                            try { context.contentResolver.delete(batchItem.uri, null, null) } catch (_: Exception) {}
-                                            try { context.contentResolver.delete(getMediaProviderUri(batchItem), null, null) } catch (_: Exception) {}
-                                            try { android.media.MediaScannerConnection.scanFile(context, arrayOf(batchItem.path), null, null) } catch (_: Exception) {}
-                                        }
-                                    } else {
-                                        if (trashDir != null && trashDir.exists()) {
-                                            val trashedCandidates = trashDir.listFiles { _, name -> name.startsWith("${batchItem.id}_") }
-                                            val origFile = java.io.File(batchItem.path)
-                                            trashedCandidates?.forEach { tf ->
-                                                if (tf.exists()) {
-                                                    try {
-                                                        origFile.parentFile?.mkdirs()
-                                                        if (!tf.renameTo(origFile)) {
-                                                            tf.copyTo(origFile, overwrite = true)
-                                                            tf.delete()
-                                                        }
-                                                    } catch (_: Exception) {}
-                                                }
-                                            }
-                                        }
-                                        if (context != null) {
-                                            try { android.media.MediaScannerConnection.scanFile(context, arrayOf(batchItem.path), null, null) } catch (_: Exception) {}
+                                    if (context != null) {
+                                        if (!isCurrentlyTrashed) {
+                                            com.hrshd1eux.imava.core.util.MediaFileOperationHelper.movePhysicalToTrashCache(context, batchItem)
+                                            com.hrshd1eux.imava.core.util.MediaFileOperationHelper.deleteFromMediaStoreAndRescan(
+                                                context,
+                                                batchItem,
+                                                rethrowRecoverable = false
+                                            )
+                                        } else {
+                                            com.hrshd1eux.imava.core.util.MediaFileOperationHelper.restorePhysicalFromTrashCache(context, batchItem)
                                         }
                                     }
                                     repository.toggleTrashed(batchItem)
