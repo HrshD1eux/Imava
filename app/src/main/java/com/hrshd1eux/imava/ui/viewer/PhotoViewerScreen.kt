@@ -810,6 +810,22 @@ fun PhotoViewerScreen(
                                 }
                             }
                         )
+                        if (!item.isHidden) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.menu_move_copy)) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.DriveFileMove,
+                                        contentDescription = null
+                                    )
+                                },
+                                onClick = {
+                                    showMoreMenu = false
+                                    showMoveToAlbumDialog = true
+                                }
+                            )
+                        }
+
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.action_rename)) },
                             leadingIcon = {
@@ -1738,9 +1754,15 @@ fun PhotoViewerScreen(
             val item = mediaItems.getOrNull(pagerState.currentPage) ?: activeItem
             val bucketList by viewModel.buckets.collectAsState()
             if (item != null) {
+                val itemParentPath = remember(item.path) {
+                    java.io.File(item.path).parentFile?.absolutePath
+                }
                 com.hrshd1eux.imava.ui.common.MoveCopyAlbumDialog(
                     buckets = bucketList,
                     isCopy = false,
+                    currentBucketId = item.bucketId,
+                    currentBucketIds = setOf(item.bucketId),
+                    currentBucketPath = itemParentPath,
                     onDismiss = { showMoveToAlbumDialog = false },
                     onConfirm = { targetDir, isCopy ->
                         showMoveToAlbumDialog = false

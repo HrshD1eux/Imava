@@ -57,13 +57,37 @@ import java.io.File
 fun MoveCopyAlbumDialog(
     buckets: List<BucketInfo>,
     isCopy: Boolean,
+    currentBucketId: Long? = null,
+    currentBucketIds: Set<Long> = emptySet(),
+    currentBucketPath: String? = null,
     onDismiss: () -> Unit,
     onConfirm: (targetDirectory: File, isCopy: Boolean) -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var showCreateAlbumDialog by remember { mutableStateOf(false) }
-    var selectedBucket by remember { mutableStateOf<BucketInfo?>(null) }
+    var selectedTargetDir by remember { mutableStateOf<File?>(null) }
+    var selectedTargetKey by remember { mutableStateOf<String?>(null) }
     var currentIsCopy by remember { mutableStateOf(isCopy) }
+
+    val canonicalPathOf = remember {
+        { f: File ->
+            try { f.canonicalPath.lowercase(java.util.Locale.ROOT) }
+            catch (_: Exception) { f.absolutePath.lowercase(java.util.Locale.ROOT) }
+        }
+    }
+
+    val excludedBucketIds = remember(currentBucketId, currentBucketIds) {
+        buildSet {
+            currentBucketId?.let(::add)
+            addAll(currentBucketIds)
+        }
+    }
+    val excludedBucketPath = remember(currentBucketPath, buckets, excludedBucketIds) {
+        val raw = currentBucketPath ?: buckets.firstOrNull {
+            it.id in excludedBucketIds || it.mergedBucketIds.any { id -> id in excludedBucketIds }
+        }?.path
+        raw?.let { canonicalPathOf(File(it)) }
+    }
 
     if (showCreateAlbumDialog) {
         var newAlbumName by remember { mutableStateOf("") }
@@ -248,88 +272,114 @@ fun MoveCopyAlbumDialog(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Organized Album List in distinct styled cards
-                val validBuckets = remember(buckets) {
-                    buckets.filter { it.name != "Hidden Vault" && it.name != "Trash" }
+                val picturesRoot = remember {
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
+                }
+                val cameraRoot = remember {
+                    File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM), "Camera")
+                }
+                val downloadsRoot = remember {
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
                 }
 
-                if (validBuckets.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 16.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = stringResource(R.string.no_albums_found),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                data class QuickDestination(
+                    val key: String,
+                    val title: String,
+                    val subtitle: String,
+                    val directory: File,
+                    val canonicalPath: String
+                )
+
+                val picTitle = stringResource(R.string.move_dest_pictures_title)
+                val picDesc = stringResource(R.string.move_dest_pictures_desc)
+                val camTitle = stringResource(R.string.move_dest_camera_title)
+                val camDesc = stringResource(R.string.move_dest_camera_desc)
+                val dlTitle = stringResource(R.string.move_dest_downloads_title)
+                val dlDesc = stringResource(R.string.move_dest_downloads_desc)
+
+                val quickDestinations = remember(excludedBucketPath, picTitle, camTitle, dlTitle) {
+                    listOf(
+                        QuickDestination("quick_pictures", picTitle, picDesc, picturesRoot, canonicalPathOf(picturesRoot)),
+                        QuickDestination("quick_camera", camTitle, camDesc, cameraRoot, canonicalPathOf(cameraRoot)),
+                        QuickDestination("quick_downloads", dlTitle, dlDesc, downloadsRoot, canonicalPathOf(downloadsRoot))
+                    ).filter { dest ->
+                        excludedBucketPath == null || !dest.canonicalPath.equals(excludedBucketPath, ignoreCase = true)
                     }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 280.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(validBuckets) { bucket ->
-                            val isSelected = selectedBucket?.id == bucket.id
-                            Card(
-                                onClick = { selectedBucket = bucket },
-                                shape = RoundedCornerShape(12.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(
-                                                if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                                                else MaterialTheme.colorScheme.surfaceVariant
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Folder,
-                                            contentDescription = null,
-                                            tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = bucket.name,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = "${bucket.count}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    RadioButton(
-                                        selected = isSelected,
-                                        onClick = { selectedBucket = bucket }
-                                    )
+                }
+                val quickCanonicalPaths = remember(quickDestinations) {
+                    quickDestinations.map { it.canonicalPath }.toSet()
+                }
+
+                // Exclude Vault/Trash, active album(s), and folders already surfaced in Quick Destinations
+                val validBuckets = remember(buckets, excludedBucketIds, excludedBucketPath, quickCanonicalPaths) {
+                    buckets.filter { bucket ->
+                        if (bucket.name == "Hidden Vault" || bucket.name == "Trash") return@filter false
+                        val matchesExcludedId = bucket.id in excludedBucketIds ||
+                            bucket.mergedBucketIds.any { it in excludedBucketIds }
+                        if (matchesExcludedId) return@filter false
+                        val bucketCanon = bucket.path?.let { canonicalPathOf(File(it)) }
+                        if (excludedBucketPath != null && bucketCanon == excludedBucketPath) return@filter false
+                        if (bucketCanon != null && bucketCanon in quickCanonicalPaths) return@filter false
+                        true
+                    }
+                }
+
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 300.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (quickDestinations.isNotEmpty()) {
+                        item {
+                            Text(
+                                text = stringResource(R.string.move_quick_destinations),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        items(quickDestinations, key = { it.key }) { dest ->
+                            val isSelected = selectedTargetKey == dest.key
+                            DestinationCardRow(
+                                title = dest.title,
+                                subtitle = dest.subtitle,
+                                isSelected = isSelected,
+                                onClick = {
+                                    selectedTargetKey = dest.key
+                                    selectedTargetDir = dest.directory
                                 }
+                            )
+                        }
+                    }
+
+                    if (validBuckets.isNotEmpty()) {
+                        item {
+                            Text(
+                                text = stringResource(R.string.move_other_albums),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = if (quickDestinations.isNotEmpty()) 4.dp else 0.dp)
+                            )
+                        }
+                        items(validBuckets, key = { it.id }) { bucket ->
+                            val key = "bucket_${bucket.id}"
+                            val isSelected = selectedTargetKey == key
+                            val bucketDir = if (!bucket.path.isNullOrBlank()) {
+                                File(bucket.path)
+                            } else {
+                                File(picturesRoot, bucket.name)
                             }
+                            DestinationCardRow(
+                                title = bucket.name,
+                                subtitle = "${bucket.count}",
+                                isSelected = isSelected,
+                                onClick = {
+                                    selectedTargetKey = key
+                                    selectedTargetDir = bucketDir
+                                }
+                            )
                         }
                     }
                 }
@@ -338,16 +388,10 @@ fun MoveCopyAlbumDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    val bucket = selectedBucket ?: return@Button
-                    val targetDir = if (!bucket.path.isNullOrBlank()) {
-                        File(bucket.path)
-                    } else {
-                        val picturesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
-                        File(picturesDir, bucket.name)
-                    }
-                    onConfirm(targetDir, currentIsCopy)
+                    val dir = selectedTargetDir ?: return@Button
+                    onConfirm(dir, currentIsCopy)
                 },
-                enabled = selectedBucket != null
+                enabled = selectedTargetDir != null
             ) {
                 Text(if (currentIsCopy) stringResource(R.string.action_copy) else stringResource(R.string.action_move))
             }
@@ -358,4 +402,69 @@ fun MoveCopyAlbumDialog(
             }
         }
     )
+}
+
+@Composable
+private fun DestinationCardRow(
+    title: String,
+    subtitle: String,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer
+            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(
+                        if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                        else MaterialTheme.colorScheme.surfaceVariant
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Folder,
+                    contentDescription = null,
+                    tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            RadioButton(
+                selected = isSelected,
+                onClick = onClick
+            )
+        }
+    }
 }

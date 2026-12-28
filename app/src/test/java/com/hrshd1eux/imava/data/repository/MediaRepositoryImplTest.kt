@@ -1105,10 +1105,17 @@ class MediaRepositoryImplTest {
         val mockEditor = mockk<android.content.SharedPreferences.Editor>(relaxed = true)
         every { mockEditor.putBoolean(any(), any()) } returns mockEditor
         every { mockPrefs.edit() } returns mockEditor
-        every { mockPrefs.getBoolean("moved_media_recovery_v1", false) } returns true
+        every { mockPrefs.getBoolean("moved_media_recovery_v2", false) } returns true
         every { mockContext.getSharedPreferences(any(), any()) } returns mockPrefs
 
         val mockDataSource = mockk<MediaStoreDataSource>(relaxed = true)
+        coEvery { mockDataSource.fetchMediaByIds(any()) } returns emptyList()
+
+        val survivingOriginal = java.io.File(tempRoot, "surviving.jpg").apply { writeBytes(ByteArray(128)) }
+        val realVaultFile = java.io.File(tempRoot, "vault/vault_-999").apply {
+            parentFile?.mkdirs()
+            writeBytes(ByteArray(128))
+        }
 
         // Bug tombstone: isHidden = true with empty vaultPath
         fakeDao.dbMap[101L] = MediaMetadataEntity(
@@ -1117,11 +1124,20 @@ class MediaRepositoryImplTest {
             vaultPath = "",
             originalPath = "/storage/emulated/0/Pictures/Family/img.jpg"
         )
-        // Genuine Vault entry: isHidden = true with non-empty vaultPath
+        // Broken vault tombstone: isHidden = true with missing vault file while live original exists on disk
+        fakeDao.dbMap[102L] = MediaMetadataEntity(
+            mediaId = 102L,
+            isFavorite = true,
+            tags = "family",
+            isHidden = true,
+            vaultPath = "${tempRoot.absolutePath}/vault/missing_102",
+            originalPath = survivingOriginal.absolutePath
+        )
+        // Genuine Vault entry: isHidden = true with existing encrypted vault file
         fakeDao.dbMap[-999L] = MediaMetadataEntity(
             mediaId = -999L,
             isHidden = true,
-            vaultPath = "${tempRoot.absolutePath}/vault/vault_-999",
+            vaultPath = realVaultFile.absolutePath,
             originalPath = "/storage/emulated/0/DCIM/Camera/secret.jpg"
         )
 
@@ -1132,8 +1148,12 @@ class MediaRepositoryImplTest {
         )
 
         val recovered = repository.recoverLostMovedMedia()
-        assertEquals(1, recovered)
+        assertEquals(2, recovered)
         assertTrue(fakeDao.getMetadataForMedia(101L) == null)
+        val restored102 = fakeDao.getMetadataForMedia(102L)
+        assertNotNull(restored102)
+        assertTrue(!restored102!!.isHidden)
+        assertEquals("", restored102.vaultPath)
         val realVault = fakeDao.getMetadataForMedia(-999L)
         assertNotNull(realVault)
         assertTrue(realVault!!.isHidden)

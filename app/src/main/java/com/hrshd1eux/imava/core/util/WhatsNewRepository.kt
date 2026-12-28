@@ -30,13 +30,13 @@ object WhatsNewRepository {
 
     val CURRENT_VERSION_NAME: String
         get() = try {
-            sanitizeVersion(com.hrshd1eux.imava.BuildConfig.VERSION_NAME).ifBlank { "1.1.142" }
+            sanitizeVersion(com.hrshd1eux.imava.BuildConfig.VERSION_NAME).ifBlank { "1.1.143" }
         } catch (_: Throwable) {
-            "1.1.142"
+            "1.1.143"
         }
 
     fun getReleases(currentVersion: String = CURRENT_VERSION_NAME): List<VersionRelease> {
-        val v0 = sanitizeVersion(currentVersion).ifBlank { "1.1.142" }
+        val v0 = sanitizeVersion(currentVersion).ifBlank { "1.1.143" }
         val v1 = getPreviousVersion(v0, 1)
         val v2 = getPreviousVersion(v0, 2)
 
@@ -77,7 +77,29 @@ object WhatsNewRepository {
         val clean = sanitizeVersion(version)
         val patch = clean.substringAfterLast(".").toIntOrNull() ?: 0
         return when {
-            patch >= 142 -> listOf(
+            patch >= 143 -> listOf(
+                WhatsNewItem(
+                    titleRes = R.string.wn_v143_recovery_scanner_title,
+                    descRes = R.string.wn_v143_recovery_scanner_desc,
+                    category = WhatsNewCategory.STORAGE
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v143_recovery_dialog_previews_title,
+                    descRes = R.string.wn_v143_recovery_dialog_previews_desc,
+                    category = WhatsNewCategory.FIXES
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v143_move_out_quick_dest_title,
+                    descRes = R.string.wn_v143_move_out_quick_dest_desc,
+                    category = WhatsNewCategory.FEATURES
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v143_recovery_tests_title,
+                    descRes = R.string.wn_v143_recovery_tests_desc,
+                    category = WhatsNewCategory.FIXES
+                )
+            )
+            patch == 142 -> listOf(
                 WhatsNewItem(
                     titleRes = R.string.wn_v142_scoped_move_safety_title,
                     descRes = R.string.wn_v142_scoped_move_safety_desc,

@@ -326,6 +326,42 @@ class MainViewModel @Inject constructor(
     )
     val lastDeepScanNewCount: StateFlow<Int> = _lastDeepScanNewCount.asStateFlow()
 
+    private val _lostMediaReport = MutableStateFlow<com.hrshd1eux.imava.core.util.LostMediaScanReport?>(null)
+    val lostMediaReport: StateFlow<com.hrshd1eux.imava.core.util.LostMediaScanReport?> = _lostMediaReport.asStateFlow()
+
+    private val _isRunningMediaRecovery = MutableStateFlow(false)
+    val isRunningMediaRecovery: StateFlow<Boolean> = _isRunningMediaRecovery.asStateFlow()
+
+    fun runLostMediaRecovery(
+        restoreTrashFiles: Boolean = false,
+        salvageCachedPreviews: Boolean = false,
+        onComplete: ((com.hrshd1eux.imava.core.util.LostMediaScanReport) -> Unit)? = null
+    ) {
+        if (_isRunningMediaRecovery.value) return
+        _isRunningMediaRecovery.value = true
+        viewModelScope.launch {
+            try {
+                val report = repository.runLostMediaRecovery(
+                    restoreTrashFiles = restoreTrashFiles,
+                    salvageCachedPreviews = salvageCachedPreviews
+                )
+                _lostMediaReport.value = report
+                if (report.autoRecoveredTotal > 0 || report.restoredTrashFilesCount > 0 || report.salvagedPreviewFilesCount > 0) {
+                    refreshAll()
+                }
+                onComplete?.invoke(report)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            } finally {
+                _isRunningMediaRecovery.value = false
+            }
+        }
+    }
+
+    fun clearLostMediaReport() {
+        _lostMediaReport.value = null
+    }
+
     private val _deepScanCompletionEvent = MutableSharedFlow<DeepScanResult>()
     val deepScanCompletionEvent: SharedFlow<DeepScanResult> = _deepScanCompletionEvent.asSharedFlow()
 
@@ -2510,6 +2546,29 @@ class MainViewModel @Inject constructor(
                 selectionState.clear()
                 onComplete(count)
             }
+        }
+    }
+
+    fun moveOrCopyAlbumMedia(
+        context: Context,
+        bucketId: Long,
+        mergedBucketIds: List<Long> = emptyList(),
+        targetDirectory: java.io.File,
+        isCopy: Boolean,
+        onComplete: (Int) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            val items = repository.loadMediaPaged(
+                limit = Int.MAX_VALUE,
+                offset = 0,
+                bucketId = bucketId,
+                bucketIds = mergedBucketIds.ifEmpty { null }
+            )
+            if (items.isEmpty()) {
+                onComplete(0)
+                return@launch
+            }
+            moveOrCopyMedia(context, items, targetDirectory, isCopy, onComplete)
         }
     }
 

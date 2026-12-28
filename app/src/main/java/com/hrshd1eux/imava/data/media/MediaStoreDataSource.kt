@@ -557,6 +557,47 @@ class MediaStoreDataSource @Inject constructor(
         ids
     }
 
+    /** Returns normalized paths of all non-trashed, non-pending active MediaStore and discovered items. */
+    suspend fun fetchActiveMediaPaths(): Set<String> = withContext(Dispatchers.IO) {
+        val paths = HashSet<String>(1024)
+        val collection = MediaStore.Files.getContentUri("external")
+        val projection = arrayOf(MediaStore.Files.FileColumns.DATA)
+        val notTrashedSql = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) " AND (is_trashed IS NULL OR is_trashed = 0)" else ""
+        val notPendingSql = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) " AND (is_pending IS NULL OR is_pending = 0)" else ""
+        val selection = "${getMediaTypeCondition(MediaTypeFilter.ALL)}$notTrashedSql$notPendingSql"
+
+        val cursor = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val queryArgs = Bundle().apply {
+                    putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
+                    putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_EXCLUDE)
+                    putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_EXCLUDE)
+                    putInt(QUERY_ARG_MATCH_NOMEDIA, MediaStore.MATCH_INCLUDE)
+                }
+                contentResolver.query(collection, projection, queryArgs, null)
+            } else {
+                contentResolver.query(collection, projection, selection, null, null)
+            }
+        } catch (_: Exception) {
+            null
+        }
+
+        cursor?.use {
+            val dataCol = it.getColumnIndex(MediaStore.Files.FileColumns.DATA)
+            if (dataCol != -1) {
+                while (it.moveToNext()) {
+                    val p = it.getString(dataCol)
+                    if (!p.isNullOrBlank()) paths.add(p)
+                }
+            }
+        }
+        ensureDiscoveredMediaLoaded()
+        secondaryDiskMediaCache.forEach { item ->
+            if (item.path.isNotBlank()) paths.add(item.path)
+        }
+        paths
+    }
+
     suspend fun fetchMediaByIds(ids: Set<Long>): List<MediaItem> = withContext(Dispatchers.IO) {
         if (ids.isEmpty()) return@withContext emptyList()
 
@@ -1245,6 +1286,92 @@ class MediaStoreDataSource @Inject constructor(
         invalidateBucketsCache()
     }
 
+    /** Registers existing disk media files directly into discovered_media (used for .nomedia or unindexed recovery). */
+    suspend fun upsertDiscoveredFiles(files: List<File>): Int = withContext(Dispatchers.IO) {
+        if (files.isEmpty()) return@withContext 0
+        ensureDiscoveredMediaLoaded()
+        val entities = mutableListOf<com.hrshd1eux.imava.data.database.DiscoveredMediaEntity>()
+        var added = 0
+        for (file in files) {
+            if (!file.exists() || !file.isFile || file.length() <= 0L) continue
+            val parent = file.parentFile ?: continue
+            val canonDir = try { parent.canonicalPath } catch (_: Exception) { parent.absolutePath }
+            val ext = file.extension.lowercase(java.util.Locale.ROOT)
+            val resolvedMime = resolveMimeTypeForExtension(ext) ?: "image/jpeg"
+            val item = buildDiscoveredMediaItemFromFile(file, parent, canonDir, resolvedMime, resolvedMime.startsWith("video/"))
+            if (item.path.isBlank() || isThumbnailOrCachePath(item.path)) continue
+            secondaryDiskMediaCache.removeAll { it.id == item.id || it.path == item.path }
+            secondaryDiskMediaCache.add(item)
+            entities.add(com.hrshd1eux.imava.data.database.DiscoveredMediaEntity.fromMediaItem(item))
+            added++
+        }
+        if (entities.isNotEmpty() && discoveredMediaDao != null) {
+            try {
+                entities.chunked(500).forEach { chunk ->
+                    discoveredMediaDao.insertOrUpdateBatch(chunk)
+                }
+            } catch (_: Exception) {}
+        }
+        if (added > 0) {
+            invalidateBucketsCache()
+            notifySecondaryMediaChanged()
+        }
+        added
+    }
+
+    private fun buildDiscoveredMediaItemFromFile(
+        file: File,
+        dir: File,
+        canonicalDir: String,
+        resolvedMime: String,
+        isVideo: Boolean
+    ): MediaItem {
+        val absPath = file.absolutePath
+        val parentName = dir.name.ifBlank { "Unknown" }
+        val grandparent = dir.parentFile
+        val bucketId = canonicalDir.lowercase(java.util.Locale.ROOT).hashCode().toLong()
+        val bucketName = when {
+            parentName.equals(".Shared", ignoreCase = true) -> "${grandparent?.name ?: "WhatsApp"} Shared"
+            parentName.equals("WhatsApp Stickers", ignoreCase = true) -> "WhatsApp Stickers"
+            parentName.startsWith(".") -> parentName.removePrefix(".").replaceFirstChar { it.uppercase() } + " (Hidden)"
+            (parentName.equals("Sent", ignoreCase = true) || parentName.equals("Private", ignoreCase = true)) &&
+                grandparent != null && grandparent.name.isNotBlank() -> "${grandparent.name} $parentName"
+            else -> parentName
+        }
+        val id = kotlin.math.abs(absPath.hashCode().toLong()).coerceAtLeast(1L)
+        val uri = safeUriFromFile(file)
+        val dateTaken = file.lastModified()
+        val size = file.length()
+        return if (isVideo) {
+            MediaItem.Video(
+                id = id,
+                uri = uri,
+                path = absPath,
+                mimeType = resolvedMime,
+                dateTaken = dateTaken,
+                size = size,
+                width = 0,
+                height = 0,
+                durationMs = 0L,
+                bucketId = bucketId,
+                bucketName = bucketName
+            )
+        } else {
+            MediaItem.Photo(
+                id = id,
+                uri = uri,
+                path = absPath,
+                mimeType = resolvedMime,
+                dateTaken = dateTaken,
+                size = size,
+                width = 0,
+                height = 0,
+                bucketId = bucketId,
+                bucketName = bucketName
+            )
+        }
+    }
+
     private fun readLegacyJsonCacheOnce(): List<MediaItem> {
         val items = mutableListOf<MediaItem>()
         try {
@@ -1505,50 +1632,7 @@ class MediaStoreDataSource @Inject constructor(
                                     val resolvedMime = resolveMimeTypeForExtension(ext)
                                         ?: if (ext in videoExtensionsSet) "video/$ext" else "image/jpeg"
                                     val isVideo = resolvedMime.startsWith("video/") || ext in videoExtensionsSet
-                                    val parentName = dir.name.ifBlank { "Unknown" }
-                                    val grandparent = dir.parentFile
-                                    val bucketId = canonicalDir.lowercase(java.util.Locale.ROOT).hashCode().toLong()
-                                    val bucketName = when {
-                                        parentName.equals(".Shared", ignoreCase = true) -> "${grandparent?.name ?: "WhatsApp"} Shared"
-                                        parentName.equals("WhatsApp Stickers", ignoreCase = true) -> "WhatsApp Stickers"
-                                        parentName.startsWith(".") -> parentName.removePrefix(".").replaceFirstChar { it.uppercase() } + " (Hidden)"
-                                        (parentName.equals("Sent", ignoreCase = true) || parentName.equals("Private", ignoreCase = true)) &&
-                                            grandparent != null && grandparent.name.isNotBlank() -> "${grandparent.name} $parentName"
-                                        else -> parentName
-                                    }
-                                    val id = kotlin.math.abs(absPath.hashCode().toLong()).coerceAtLeast(1L)
-                                    val uri = safeUriFromFile(child)
-                                    val dateTaken = child.lastModified()
-                                    val size = child.length()
-
-                                    val item = if (isVideo) {
-                                        MediaItem.Video(
-                                            id = id,
-                                            uri = uri,
-                                            path = absPath,
-                                            mimeType = resolvedMime,
-                                            dateTaken = dateTaken,
-                                            size = size,
-                                            width = 0,
-                                            height = 0,
-                                            durationMs = 0L,
-                                            bucketId = bucketId,
-                                            bucketName = bucketName
-                                        )
-                                    } else {
-                                        MediaItem.Photo(
-                                            id = id,
-                                            uri = uri,
-                                            path = absPath,
-                                            mimeType = resolvedMime,
-                                            dateTaken = dateTaken,
-                                            size = size,
-                                            width = 0,
-                                            height = 0,
-                                            bucketId = bucketId,
-                                            bucketName = bucketName
-                                        )
-                                    }
+                                    val item = buildDiscoveredMediaItemFromFile(child, dir, canonicalDir, resolvedMime, isVideo)
                                     discoveredItems.add(item)
                                     scannedOnlyItems.add(item)
                                 }

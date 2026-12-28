@@ -1,3 +1,12 @@
+## 🚀 What's New in Imava v1.1.143
+
+* **Expanded Lost-Media Recovery Engine (`MediaRecoveryHelper`, `MediaRepositoryImpl`, `MediaStoreDataSource`)**: Upgraded startup recovery (`moved_media_recovery_v2`) to walk all `Pictures/`, `DCIM/`, `Movies/`, and `Download/` subfolders (not just `created_albums`), publish stuck `IS_PENDING = 1` MediaStore rows, clear `isHidden = 1` on broken rows whose encrypted vault file is missing while the live original exists, and register `.nomedia` / unindexed files into `discovered_media`.
+* **On-Demand Lost Photo Recovery UI (`LostMediaRecoveryDialog`, `SettingsScreen`)**: Added **Recover Lost Photos** under Settings -> Deep Media Scan & Storage to inspect restored flags/pending writes/unindexed files, restore `.trashed-*` or OEM `.Trash` files to `Pictures/Recovered`, and optionally salvage cached thumbnail previews from `.thumbnails` / `cacheDir/image_cache` to `Pictures/Recovered_Previews` with honest OS limitations clearly explained.
+* **Direct Move Out of Albums & Quick Destinations (`MoveCopyAlbumDialog`, `MainActivity`, `AlbumsScreen`, `PhotoViewerScreen`)**: Surfaced a direct **Move** button on the multi-selection bottom bar (hiding inactive `Edit` on 2+ selections), excluded the active open album from move targets, added persistent **Quick Destinations** (`Pictures`, `Camera`, `Downloads`) even when empty, and added **Move All Media Out...** to open-album and long-press album menus plus **Move / Copy** in the viewer overflow menu.
+* **Unit Tests & 13-Locale Parity (`MediaRecoveryHelperTest`, `MediaRepositoryImplTest`)**: Added unit tests for recovery scanning, preview magic-byte validation, and vault-safe hidden-flag cleanup (`208` JVM unit tests across `42` files in both `github` and `fdroid` flavors), with full 13-language localization.
+
+---
+
 ## 🚀 What's New in Imava v1.1.142
 
 * **Scoped-Storage & FUSE-Safe Album Move/Copy (`MediaRepositoryImpl`, `MediaStoreDataSource`)**: Rebuilt `moveOrCopyMedia` to insert targets cleanly through MediaStore (`RELATIVE_PATH` / `IS_PENDING`) under Scoped Storage, prevent Android FUSE `renameTo` from calling `contentResolver.delete(item.uri)` on the moved file (deleting old MediaStore rows only when a strictly distinct stale row remains at `oldPath`), persist `.nomedia` destinations via `upsertDiscoveredItem`, and validate target file size and EXIF tags before deleting sources.

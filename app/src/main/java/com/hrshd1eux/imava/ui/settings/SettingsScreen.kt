@@ -1218,6 +1218,45 @@ fun SettingsScreen(
                             )
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                    var showRecoveryDialog by remember { mutableStateOf(false) }
+                    val lostReport by viewModel.lostMediaReport.collectAsState()
+                    val isRecovering by viewModel.isRunningMediaRecovery.collectAsState()
+                    OutlinedButton(
+                        onClick = {
+                            com.hrshd1eux.imava.core.util.HapticUtil.performClick(context)
+                            showRecoveryDialog = true
+                            viewModel.runLostMediaRecovery()
+                        },
+                        enabled = !isRecovering,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.History,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.settings_recover_lost_btn),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (showRecoveryDialog) {
+                        com.hrshd1eux.imava.ui.common.LostMediaRecoveryDialog(
+                            report = lostReport,
+                            isRunning = isRecovering,
+                            onRescan = { viewModel.runLostMediaRecovery() },
+                            onRestoreTrashFiles = { viewModel.runLostMediaRecovery(restoreTrashFiles = true) },
+                            onSalvagePreviews = { viewModel.runLostMediaRecovery(salvageCachedPreviews = true) },
+                            onDismiss = {
+                                showRecoveryDialog = false
+                                viewModel.clearLostMediaReport()
+                            }
+                        )
+                    }
                 }
             }
 

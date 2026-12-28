@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.Screenshot
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CleaningServices
@@ -122,6 +123,7 @@ fun AlbumsScreen(
 
     val systemFolderNames = remember { setOf("Camera", "Screenshots", "Download", "WhatsApp Images", "WhatsApp Video", "Pictures", "Movies", "DCIM", "Instagram", "Snapchat", "Telegram") }
     var activeOptionsBucket by remember { mutableStateOf<BucketInfo?>(null) }
+    var bucketToMoveAll by remember { mutableStateOf<BucketInfo?>(null) }
     var showDeleteAlbumConfirm by remember { mutableStateOf(false) }
     var bucketToScrub by remember { mutableStateOf<BucketInfo?>(null) }
     var isScrubbingAlbum by remember { mutableStateOf(false) }
@@ -1239,6 +1241,30 @@ fun AlbumsScreen(
                                     }
                                 }
 
+                                if (bucket.count > 0) {
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f), modifier = Modifier.padding(horizontal = 8.dp))
+
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable {
+                                                val b = bucket
+                                                activeOptionsBucket = null
+                                                bucketToMoveAll = b
+                                            }
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Rounded.DriveFileMove, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(stringResource(R.string.album_move_all_out), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                            Text(stringResource(R.string.album_move_all_out_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    }
+                                }
+
                                 if (isCustomAlbum) {
                                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f), modifier = Modifier.padding(horizontal = 8.dp))
 
@@ -1568,6 +1594,29 @@ fun AlbumsScreen(
             com.hrshd1eux.imava.ui.p2p.ImavaDropDialog(
                 itemsToShare = albumItems,
                 onDismissRequest = { bucketToWiFiDrop = null }
+            )
+        }
+
+        if (bucketToMoveAll != null) {
+            val b = bucketToMoveAll!!
+            val allBuckets by viewModel.buckets.collectAsState()
+            com.hrshd1eux.imava.ui.common.MoveCopyAlbumDialog(
+                buckets = allBuckets,
+                isCopy = false,
+                currentBucketId = b.id,
+                currentBucketIds = b.mergedBucketIds.toSet(),
+                currentBucketPath = b.path,
+                onDismiss = { bucketToMoveAll = null },
+                onConfirm = { targetDir, isCopy ->
+                    bucketToMoveAll = null
+                    viewModel.moveOrCopyAlbumMedia(
+                        context = context,
+                        bucketId = b.id,
+                        mergedBucketIds = b.mergedBucketIds,
+                        targetDirectory = targetDir,
+                        isCopy = isCopy
+                    )
+                }
             )
         }
 

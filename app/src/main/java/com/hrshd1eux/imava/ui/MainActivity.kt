@@ -449,6 +449,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
     var showSelectionDeletePermanentlyConfirmDialog by remember { androidx.compose.runtime.mutableStateOf(false) }
     var showSelectionRestoreConfirmDialog by remember { androidx.compose.runtime.mutableStateOf(false) }
     var showMoveToAlbumDialog by remember { androidx.compose.runtime.mutableStateOf(false) }
+    var showMoveAllAlbumItemsDialog by remember { androidx.compose.runtime.mutableStateOf(false) }
     var showTimeShiftDialog by remember { androidx.compose.runtime.mutableStateOf(false) }
     var showBatchRenameDialog by remember { androidx.compose.runtime.mutableStateOf(false) }
     var showSingleRenameDialog by remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -1018,6 +1019,14 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                 onDismissRequest = { showAlbumMenu = false }
                             ) {
                                 DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.album_move_all_out)) },
+                                    leadingIcon = { Icon(Icons.AutoMirrored.Rounded.DriveFileMove, contentDescription = null) },
+                                    onClick = {
+                                        showAlbumMenu = false
+                                        showMoveAllAlbumItemsDialog = true
+                                    }
+                                )
+                                DropdownMenuItem(
                                     text = { Text(stringResource(R.string.scrub_album_title)) },
                                     leadingIcon = { Icon(Icons.Rounded.PrivacyTip, contentDescription = null) },
                                     onClick = {
@@ -1193,11 +1202,20 @@ fun MainScreenLayout(viewModel: MainViewModel) {
 
                                 SelectionActionButton(
                                     modifier = Modifier.weight(1f),
-                                    icon = Icons.Rounded.Edit,
-                                    label = stringResource(R.string.action_edit),
-                                    enabled = selectedIds.size == 1,
+                                    icon = Icons.AutoMirrored.Rounded.DriveFileMove,
+                                    label = stringResource(R.string.action_move),
                                     onClick = {
-                                        if (selectedIds.size == 1) {
+                                        com.hrshd1eux.imava.core.util.HapticUtil.performClick(context)
+                                        showMoveToAlbumDialog = true
+                                    }
+                                )
+
+                                if (selectedIds.size == 1) {
+                                    SelectionActionButton(
+                                        modifier = Modifier.weight(1f),
+                                        icon = Icons.Rounded.Edit,
+                                        label = stringResource(R.string.action_edit),
+                                        onClick = {
                                             val singleId = selectedIds.first()
                                             val item = allVisibleItems.firstOrNull { it.id == singleId }
                                             if (item is com.hrshd1eux.imava.data.model.MediaItem.Photo) {
@@ -1208,11 +1226,9 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                             } else {
                                                 android.widget.Toast.makeText(context, context.getString(R.string.item_not_found_toast), android.widget.Toast.LENGTH_SHORT).show()
                                             }
-                                        } else {
-                                            android.widget.Toast.makeText(context, context.getString(R.string.select_one_photo_to_edit_toast), android.widget.Toast.LENGTH_SHORT).show()
                                         }
-                                    }
-                                )
+                                    )
+                                }
 
                                 SelectionActionButton(
                                     modifier = Modifier.weight(1f),
@@ -2062,13 +2078,56 @@ fun MainScreenLayout(viewModel: MainViewModel) {
 
     if (showMoveToAlbumDialog) {
         val bucketList by viewModel.buckets.collectAsState()
+        val activeBucketId = viewModel.currentBucketId
+        val activeBucketIds = viewModel.currentBucketIds.toSet()
+        val activeBucketPath = remember(activeBucketId, activeBucketIds, bucketList) {
+            if (activeBucketId != null) {
+                bucketList.firstOrNull {
+                    it.id == activeBucketId || activeBucketId in it.mergedBucketIds
+                }?.path
+            } else {
+                null
+            }
+        }
         com.hrshd1eux.imava.ui.common.MoveCopyAlbumDialog(
             buckets = bucketList,
             isCopy = false,
+            currentBucketId = activeBucketId,
+            currentBucketIds = activeBucketIds,
+            currentBucketPath = activeBucketPath,
             onDismiss = { showMoveToAlbumDialog = false },
             onConfirm = { targetDir, isCopy ->
                 showMoveToAlbumDialog = false
                 viewModel.moveOrCopySelectedMedia(context, targetDir, isCopy) {}
+            }
+        )
+    }
+
+    if (showMoveAllAlbumItemsDialog && viewModel.currentBucketId != null) {
+        val bucketList by viewModel.buckets.collectAsState()
+        val activeBucketId = viewModel.currentBucketId!!
+        val activeBucketIds = viewModel.currentBucketIds.toSet()
+        val activeBucketPath = remember(activeBucketId, bucketList) {
+            bucketList.firstOrNull {
+                it.id == activeBucketId || activeBucketId in it.mergedBucketIds
+            }?.path
+        }
+        com.hrshd1eux.imava.ui.common.MoveCopyAlbumDialog(
+            buckets = bucketList,
+            isCopy = false,
+            currentBucketId = activeBucketId,
+            currentBucketIds = activeBucketIds,
+            currentBucketPath = activeBucketPath,
+            onDismiss = { showMoveAllAlbumItemsDialog = false },
+            onConfirm = { targetDir, isCopy ->
+                showMoveAllAlbumItemsDialog = false
+                viewModel.moveOrCopyAlbumMedia(
+                    context = context,
+                    bucketId = activeBucketId,
+                    mergedBucketIds = activeBucketIds.toList(),
+                    targetDirectory = targetDir,
+                    isCopy = isCopy
+                )
             }
         )
     }

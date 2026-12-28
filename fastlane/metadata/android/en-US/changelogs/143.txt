@@ -1,0 +1,4 @@
+- Expanded lost-media recovery to scan all Pictures, DCIM, Movies, and Download folders, publish stuck pending MediaStore items, clear broken non-vault hidden flags, and restore .nomedia files.
+- Added Settings -> Recover Lost Photos dialog to inspect recovered files, restore Trash/OEM trash files to Pictures/Recovered, and optionally salvage cached thumbnail previews.
+- Added a direct Move button on the selection bar, Quick Destinations (Pictures, Camera, Downloads) when empty, current-album exclusion, and Move All Media Out options in album menus.
+- Added MediaRecoveryHelper unit tests and localized release highlights across all 13 languages.

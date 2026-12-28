@@ -60,6 +60,10 @@ interface MediaRepository {
     suspend fun updateMediaDateTaken(context: android.content.Context, mediaItem: MediaItem, newDateMs: Long): Boolean
     suspend fun purgeExpiredTrashMedia(): Int
     suspend fun recoverLostMovedMedia(): Int = 0
+    suspend fun runLostMediaRecovery(
+        restoreTrashFiles: Boolean = false,
+        salvageCachedPreviews: Boolean = false
+    ): com.hrshd1eux.imava.core.util.LostMediaScanReport = com.hrshd1eux.imava.core.util.LostMediaScanReport()
     suspend fun clearVaultCache(context: android.content.Context)
     suspend fun importUriToVault(context: android.content.Context, uri: android.net.Uri, isDecoy: Boolean = false): Boolean
     suspend fun restoreAllVaultMedia(context: android.content.Context): Int
