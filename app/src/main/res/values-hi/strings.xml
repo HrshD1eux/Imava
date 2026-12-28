@@ -1814,4 +1814,12 @@
     <string name="wn_v145_temp_move_recovery_desc">खोई फ़ोटो रिकवरी को केवल पिछले 7 दिनों के Imava मूव-टू-एल्बम नुकसान पर केंद्रित किया गया और आकार जांच सहित गहन .thumbdata* JPEG निकासी जोड़ी गई।</string>
     <string name="wn_v145_legal_disclaimer_title">वारंटी और डेटा जिम्मेदारी सूचना</string>
     <string name="wn_v145_legal_disclaimer_desc">सभी 13 भाषाओं में About &amp; Legal, दस्तावेज़ और स्टोर विवरण में स्पष्ट GPL-3.0 वारंटी तथा डेटा-हानि अस्वीकरण जोड़ा गया।</string>
+    <string name="wn_v146_paging_parity_title">ग्रिड और व्यूअर में एकसमान पेजिंग</string>
+    <string name="wn_v146_paging_parity_desc">MediaStore सॉर्टिंग, मर्ज किए गए एल्बम और स्नैपशॉट कैश को एकीकृत किया गया है ताकि स्क्रॉल करते समय कोई फ़ोटो छूटे या दोहराए नहीं।</string>
+    <string name="wn_v146_thumbnail_cancel_title">भरोसेमंद ग्रिड थंबनेल</string>
+    <string name="wn_v146_thumbnail_cancel_desc">स्क्रॉल पर OS थंबनेल रद्दीकरण, साफ प्लेसहोल्डर और सुरक्षित डिकोडिंग जोड़ी गई ताकि खाली टाइल्स न दिखें।</string>
+    <string name="wn_v146_viewer_back_scroll_title">वापस आने पर स्वाइप की गई फ़ोटो दिखाएं</string>
+    <string name="wn_v146_viewer_back_scroll_desc">व्यूअर से बैक दबाने पर स्क्रीन से बाहर स्वाइप की गई फ़ोटो को दिखाने के लिए टाइमलाइन अपने आप स्क्रॉल होती है।</string>
+    <string name="wn_v146_regression_tests_title">विस्तारित पेजिंग और थंबनेल टेस्ट</string>
+    <string name="wn_v146_regression_tests_desc">मिश्रित .nomedia पेजिंग, मर्ज एल्बम, थंबनेल रद्दीकरण और बैक-स्क्रॉल के लिए सभी 13 भाषाओं में यूनिट टेस्ट जोड़े गए।</string>
 </resources>

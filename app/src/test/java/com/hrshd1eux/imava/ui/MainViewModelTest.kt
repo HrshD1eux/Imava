@@ -567,4 +567,40 @@ class MainViewModelTest {
         coVerify(atLeast = 1) { mockRepo.getBuckets() }
         assertEquals(true, vm.hasMediaLoaded.value)
     }
+
+    @Test
+    fun testClosingViewerFromPhotos_setsPendingTimelineScrollOnlyForTimelineContext() {
+        val mockUri = mockk<android.net.Uri>(relaxed = true)
+        val item = MediaItem.Photo(
+            id = 42L,
+            uri = mockUri,
+            path = "/dcim/42.jpg",
+            mimeType = "image/jpeg",
+            dateTaken = 1000L,
+            size = 100L,
+            width = 100,
+            height = 100,
+            bucketId = 1L,
+            bucketName = "Camera"
+        )
+
+        viewModel.currentScreen = Screen.Photos
+        viewModel.setCustomViewerMediaItems(null)
+        viewModel.isExternalViewIntent = false
+
+        viewModel.activeMediaItem = item
+        assertNull(viewModel.pendingTimelineScrollMediaId.value)
+
+        viewModel.activeMediaItem = null
+        assertEquals(42L, viewModel.pendingTimelineScrollMediaId.value)
+
+        viewModel.consumePendingTimelineScroll()
+        assertNull(viewModel.pendingTimelineScrollMediaId.value)
+
+        // Closing viewer from Search or Story playlist must NOT scroll TimelineScreen
+        viewModel.currentScreen = Screen.Search
+        viewModel.activeMediaItem = item
+        viewModel.activeMediaItem = null
+        assertNull(viewModel.pendingTimelineScrollMediaId.value)
+    }
 }

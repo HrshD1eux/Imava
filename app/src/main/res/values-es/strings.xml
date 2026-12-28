@@ -1815,4 +1815,12 @@
     <string name="wn_v145_temp_move_recovery_desc">La recuperación se centró en imágenes movidas con Imava en los últimos 7 días, añadiendo extracción profunda .thumbdata* con validación de tamaño.</string>
     <string name="wn_v145_legal_disclaimer_title">Aviso de garantía y pérdida de datos</string>
     <string name="wn_v145_legal_disclaimer_desc">Se añadieron avisos claros GPL-3.0 \"TAL CUAL\" y exención de responsabilidad por pérdida de datos en Acerca de, documentación y metadatos.</string>
+    <string name="wn_v146_paging_parity_title">Paginación coherente en cuadrícula y visor</string>
+    <string name="wn_v146_paging_parity_desc">Se unificó el orden de MediaStore, las consultas de álbumes combinados y la caché canónica para evitar fotos faltantes o duplicadas al desplazar la cuadrícula.</string>
+    <string name="wn_v146_thumbnail_cancel_title">Miniaturas fiables en la cuadrícula</string>
+    <string name="wn_v146_thumbnail_cancel_desc">Se añadió cancelación cooperativa al desplazar, fondos de marcador limpios y decodificación segura para evitar celdas en blanco.</string>
+    <string name="wn_v146_viewer_back_scroll_title">Mantener visible la foto al volver</string>
+    <string name="wn_v146_viewer_back_scroll_desc">Desplaza automáticamente la línea temporal para mostrar fotos fuera de pantalla a las que hayas deslizado al pulsar Atrás desde el visor.</string>
+    <string name="wn_v146_regression_tests_title">Pruebas ampliadas de paginación y miniaturas</string>
+    <string name="wn_v146_regression_tests_desc">Se añadieron pruebas unitarias para paginación mixta con .nomedia, álbumes combinados, cancelación de miniaturas y desplazamiento al volver.</string>
 </resources>

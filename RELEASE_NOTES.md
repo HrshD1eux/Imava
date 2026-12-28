@@ -1,3 +1,12 @@
+## 🚀 What's New in Imava v1.1.146
+
+* **Grid vs. Viewer Parity & Canonical Paging Cache (`MediaRepositoryImpl`, `MediaStoreDataSource`, `MainViewModel`)**: Added deterministic `(DATE_TAKEN, DATE_ADDED, _ID)` MediaStore tiebreakers, merged `bucketIds` support in `getMediaFlowForBuckets`, and a shared canonical `fullListSnapshotCache` with single-pass `MediaPagingSource.invalidate()` reconciliation so photos seen while swiping in `PhotoViewerScreen` never disappear, duplicate, or get truncated while scrolling `TimelineScreen`.
+* **Reliable Grid Thumbnails & Scroll Cancellation (`MediaStoreThumbnailFetcher`, `TimelineScreen`, `SearchScreen`, `AlbumsScreen`)**: Wired coroutine cancellation directly to `android.os.CancellationSignal` (rethrowing `CancellationException` so scrolled-past Binder work stops immediately without triggering full-resolution fallback decodes), added `surfaceVariant` placeholder backgrounds to eliminate transparent blank tiles, and removed `Bitmap.Config.RGB_565` / `Precision.EXACT` / shared disk-key conflicts.
+* **Return-to-Grid Scroll Sync (`TimelineScreen`, `MainViewModel`)**: Added `pendingTimelineScrollMediaId` and `resolveTimelineScrollTarget` so pressing Back after swiping far inside `PhotoViewerScreen` smoothly scrolls `TimelineScreen` (and loads additional cached pages if needed) to keep the viewed image on screen without jumping when it is already visible.
+* **Regression Tests & 13-Locale Coverage (`MediaRepositoryImplTest`, `MediaStoreThumbnailFetcherTest`, `TimelineScrubberTest`, `MainViewModelTest`)**: Added 7 JVM unit tests covering multi-page mixed MediaStore + `.nomedia` + hidden/trashed parity, merged bucket filtering, thumbnail signal cancellation, and viewer return scroll resolution (`219` JVM unit tests across `44` files in both `github` and `fdroid` flavors).
+
+---
+
 ## 🚀 What's New in Imava v1.1.145
 
 * **Timeline Lag, Recomposition & Memory Optimization (`MainViewModel`, `MainActivity`, `AlbumsScreen`, `MediaStoreDataSource`, `MemoryStoryCalculator`)**: Throttled redundant background `freshCutoffSecs` rescans (`15s` cooldown), moved selection ID checks and viewer filtering off browsing paths, tuned `Pager` (`pageSize = 60`, `initialLoadSize = 90`, `prefetchDistance = 90`), added `HorizontalPager(beyondBoundsPageCount = 1)`, switched album/memory/search cards to sized `RGB_565` hardware thumbnails, hoisted album lock snapshots, and replaced `O(N*M)` story matching with a `HashSet`.

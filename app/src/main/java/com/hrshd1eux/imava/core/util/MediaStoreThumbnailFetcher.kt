@@ -5,6 +5,8 @@ import android.content.Context
 import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.Build
+import android.os.CancellationSignal
+import android.os.OperationCanceledException
 import android.provider.MediaStore
 import android.util.Size
 import coil.ImageLoader
@@ -13,7 +15,10 @@ import coil.fetch.DrawableResult
 import coil.fetch.FetchResult
 import coil.fetch.Fetcher
 import coil.request.Options
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /**
@@ -46,16 +51,43 @@ class MediaStoreThumbnailFetcher(
         // Only handle thumbnail sizes (e.g. grid items); let full photo viewer load original high-res stream
         if (widthPx > 1080 || heightPx > 1080) return@withContext null
 
-        try {
-            val targetSize = Size(widthPx.coerceIn(128, 1080), heightPx.coerceIn(128, 1080))
-            val bitmap = context.contentResolver.loadThumbnail(data, targetSize, null)
-            DrawableResult(
-                drawable = BitmapDrawable(context.resources, bitmap),
-                isSampled = true,
-                dataSource = DataSource.DISK
-            )
+        val targetSize = Size(widthPx.coerceIn(128, 1080), heightPx.coerceIn(128, 1080))
+        val bitmap = loadThumbnailWithCancellation { signal ->
+            context.contentResolver.loadThumbnail(data, targetSize, signal)
+        } ?: return@withContext null
+
+        DrawableResult(
+            drawable = BitmapDrawable(context.resources, bitmap),
+            isSampled = true,
+            dataSource = DataSource.DISK
+        )
+    }
+
+    internal suspend fun <T> loadThumbnailWithCancellation(
+        block: (CancellationSignal) -> T?
+    ): T? {
+        val cancellationSignal = CancellationSignal()
+        val cancellationHandle = kotlin.coroutines.coroutineContext[Job]?.invokeOnCompletion { cause ->
+            if (cause != null) {
+                cancellationSignal.cancel()
+            }
+        }
+        return try {
+            kotlin.coroutines.coroutineContext.ensureActive()
+            val result = block(cancellationSignal)
+            kotlin.coroutines.coroutineContext.ensureActive()
+            result
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (oce: OperationCanceledException) {
+            if (kotlin.coroutines.coroutineContext[Job]?.isCancelled == true) {
+                throw CancellationException("Thumbnail load cancelled", oce)
+            }
+            null
         } catch (_: Exception) {
             null // Fallback to standard Coil pipeline if thumbnail is unavailable or corrupt
+        } finally {
+            cancellationHandle?.dispose()
         }
     }
 

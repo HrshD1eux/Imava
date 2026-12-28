@@ -22,6 +22,12 @@ data class MoveCopyResult(
 
 interface MediaRepository {
     fun getMediaFlow(bucketId: Long? = null, sortOrder: com.hrshd1eux.imava.ui.SortOrder = com.hrshd1eux.imava.ui.SortOrder.NEWEST_FIRST, mediaType: MediaTypeFilter = MediaTypeFilter.ALL): Flow<List<MediaItem>>
+    fun getMediaFlowForBuckets(
+        bucketId: Long? = null,
+        bucketIds: List<Long>? = null,
+        sortOrder: com.hrshd1eux.imava.ui.SortOrder = com.hrshd1eux.imava.ui.SortOrder.NEWEST_FIRST,
+        mediaType: MediaTypeFilter = MediaTypeFilter.ALL
+    ): Flow<List<MediaItem>> = getMediaFlow(bucketId, sortOrder, mediaType)
     suspend fun loadMediaPaged(
         limit: Int,
         offset: Int,

@@ -1814,4 +1814,12 @@
     <string name="wn_v145_temp_move_recovery_desc">Recuperação focada apenas em imagens perdidas ao mover no Imava nos últimos 7 dias, com extração JPEG .thumbdata* profunda e validada.</string>
     <string name="wn_v145_legal_disclaimer_title">Aviso de garantia e responsabilidade</string>
     <string name="wn_v145_legal_disclaimer_desc">Adicionados avisos claros GPL-3.0 sem garantia e isenção de perda de dados em Sobre, documentação e metadados nos 13 idiomas.</string>
+    <string name="wn_v146_paging_parity_title">Paginação consistente na grelha e visualizador</string>
+    <string name="wn_v146_paging_parity_desc">Ordenação MediaStore unificada, suporte a álbuns agrupados e cache canónica para evitar fotos em falta ou duplicadas ao percorrer a grelha.</string>
+    <string name="wn_v146_thumbnail_cancel_title">Miniaturas fiáveis na grelha</string>
+    <string name="wn_v146_thumbnail_cancel_desc">Adicionado cancelamento cooperativo ao deslizar, marcadores limpos e configuração segura de descodificação para evitar células em branco.</string>
+    <string name="wn_v146_viewer_back_scroll_title">Manter foto visível ao recuar</string>
+    <string name="wn_v146_viewer_back_scroll_desc">Desloca automaticamente a cronologia para mostrar fotos fora do ecrã a que acedeu ao deslizar, quando recua a partir do visualizador.</string>
+    <string name="wn_v146_regression_tests_title">Testes alargados de paginação e miniaturas</string>
+    <string name="wn_v146_regression_tests_desc">Adicionados testes unitários para paginação mista com .nomedia, álbuns agrupados, cancelamento de miniaturas e deslocamento ao recuar.</string>
 </resources>

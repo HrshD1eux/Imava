@@ -627,10 +627,21 @@ class MainViewModel @Inject constructor(
     var activeMediaItem: MediaItem?
         get() = _activeMediaItemState.value
         set(value) {
+            val previous = _activeMediaItemState.value
             _activeMediaItemState.value = value
             _activeMediaIdState.value = value?.id
             savedStateHandle["active_media_id"] = value?.id
+            if (previous != null && value == null && currentScreen == Screen.Photos && _customViewerMediaItems.value == null && !isExternalViewIntent) {
+                _pendingTimelineScrollMediaId.value = previous.id
+            }
         }
+
+    private val _pendingTimelineScrollMediaId = MutableStateFlow<Long?>(null)
+    val pendingTimelineScrollMediaId: StateFlow<Long?> = _pendingTimelineScrollMediaId.asStateFlow()
+
+    fun consumePendingTimelineScroll() {
+        _pendingTimelineScrollMediaId.value = null
+    }
 
     var isExternalViewIntent by mutableStateOf(false)
 
@@ -1228,22 +1239,84 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    private var _sortModeState = mutableStateOf(
+        try {
+            TimelineSortMode.valueOf(prefs.getString("sort_mode", TimelineSortMode.DATE_GROUPED.name) ?: TimelineSortMode.DATE_GROUPED.name)
+        } catch (_: Exception) { TimelineSortMode.DATE_GROUPED }
+    )
+    var sortMode: TimelineSortMode
+        get() = _sortModeState.value
+        set(value) {
+            _sortModeState.value = value
+            prefs.edit().putString("sort_mode", value.name).apply()
+        }
+
+    fun toggleSortMode() {
+        sortMode = if (sortMode == TimelineSortMode.DATE_GROUPED) {
+            TimelineSortMode.FLAT_NEWEST_FIRST
+        } else {
+            TimelineSortMode.DATE_GROUPED
+        }
+    }
+
+    private var _sortOrderState = mutableStateOf(
+        try {
+            SortOrder.valueOf(prefs.getString("sort_order", SortOrder.NEWEST_FIRST.name) ?: SortOrder.NEWEST_FIRST.name)
+        } catch (_: Exception) { SortOrder.NEWEST_FIRST }
+    )
+    var sortOrder: SortOrder
+        get() {
+            val bId = currentBucketId
+            if (bId != null) {
+                val albumOrderName = prefs.getString("album_sort_order_$bId", null)
+                if (albumOrderName != null) {
+                    try { return SortOrder.valueOf(albumOrderName) } catch (_: Exception) {}
+                }
+            }
+            return _sortOrderState.value
+        }
+        set(value) {
+            _sortOrderState.value = value
+            val bId = currentBucketId
+            if (bId != null) {
+                prefs.edit().putString("album_sort_order_$bId", value.name).apply()
+            } else {
+                prefs.edit().putString("sort_order", value.name).apply()
+            }
+            refreshTrigger.value++
+        }
+
+    fun toggleSortOrder() {
+        sortOrder = if (sortOrder == SortOrder.NEWEST_FIRST) SortOrder.OLDEST_FIRST else SortOrder.NEWEST_FIRST
+    }
+
     val visibleMediaItems: StateFlow<List<MediaItem>> = combine(
         combine(mediaItems, favorites) { m, f -> Pair(m, f) },
         combine(trashed, hidden) { t, h -> Pair(t, h) },
-        _currentCategoryName,
+        combine(_currentCategoryName, snapshotFlow { sortOrder }) { c, o -> Pair(c, o) },
         albumState.excludedBucketIds,
         com.hrshd1eux.imava.core.util.AppLockManager.lockStateVersion
-    ) { (raw, favs), (trash, vault), category, excluded, _ ->
+    ) { (raw, favs), (trash, vault), (category, activeSortOrder), excluded, _ ->
         val lockSnapshot = com.hrshd1eux.imava.core.util.AppLockManager.getLockedSnapshot(application)
+        val isAscending = (activeSortOrder == SortOrder.OLDEST_FIRST)
         val list = when (category) {
             "Favorites" -> favs.filter {
                 if (currentBucketIds.isNotEmpty()) it.bucketId in currentBucketIds
                 else if (currentBucketId != null) it.bucketId == currentBucketId
                 else !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName)
+            }.let { filteredFavs ->
+                if (isAscending) {
+                    filteredFavs.sortedWith(compareBy<MediaItem> { it.dateTaken }.thenBy { it.id })
+                } else {
+                    filteredFavs.sortedWith(compareByDescending<MediaItem> { it.dateTaken }.thenByDescending { it.id })
+                }
             }
             "Trash" -> if (com.hrshd1eux.imava.core.util.AppLockManager.isTrashLocked(application)) emptyList() else trash
-            "Hidden Vault" -> vault
+            "Hidden Vault" -> if (isAscending) {
+                vault.sortedWith(compareBy<MediaItem> { it.dateTaken }.thenBy { it.id })
+            } else {
+                vault.sortedWith(compareByDescending<MediaItem> { it.dateTaken }.thenByDescending { it.id })
+            }
             "Videos" -> filterAccessibleMedia(
                 raw = raw,
                 trash = trash,
@@ -1292,7 +1365,7 @@ class MainViewModel @Inject constructor(
             }
         }
         if (category == "Trash") {
-            if (sortOrder == SortOrder.OLDEST_FIRST) {
+            if (isAscending) {
                 list.sortedWith(compareBy<MediaItem> { if (it.trashTime > 0L) it.trashTime else it.dateTaken }.thenBy { it.id })
             } else {
                 list.sortedWith(compareByDescending<MediaItem> { if (it.trashTime > 0L) it.trashTime else it.dateTaken }.thenByDescending { it.id })
@@ -1544,57 +1617,6 @@ class MainViewModel @Inject constructor(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    private var _sortModeState = mutableStateOf(
-        try {
-            TimelineSortMode.valueOf(prefs.getString("sort_mode", TimelineSortMode.DATE_GROUPED.name) ?: TimelineSortMode.DATE_GROUPED.name)
-        } catch (_: Exception) { TimelineSortMode.DATE_GROUPED }
-    )
-    var sortMode: TimelineSortMode
-        get() = _sortModeState.value
-        set(value) {
-            _sortModeState.value = value
-            prefs.edit().putString("sort_mode", value.name).apply()
-        }
-
-    fun toggleSortMode() {
-        sortMode = if (sortMode == TimelineSortMode.DATE_GROUPED) {
-            TimelineSortMode.FLAT_NEWEST_FIRST
-        } else {
-            TimelineSortMode.DATE_GROUPED
-        }
-    }
-
-    private var _sortOrderState = mutableStateOf(
-        try {
-            SortOrder.valueOf(prefs.getString("sort_order", SortOrder.NEWEST_FIRST.name) ?: SortOrder.NEWEST_FIRST.name)
-        } catch (_: Exception) { SortOrder.NEWEST_FIRST }
-    )
-    var sortOrder: SortOrder
-        get() {
-            val bId = currentBucketId
-            if (bId != null) {
-                val albumOrderName = prefs.getString("album_sort_order_$bId", null)
-                if (albumOrderName != null) {
-                    try { return SortOrder.valueOf(albumOrderName) } catch (_: Exception) {}
-                }
-            }
-            return _sortOrderState.value
-        }
-        set(value) {
-            _sortOrderState.value = value
-            val bId = currentBucketId
-            if (bId != null) {
-                prefs.edit().putString("album_sort_order_$bId", value.name).apply()
-            } else {
-                prefs.edit().putString("sort_order", value.name).apply()
-            }
-            refreshTrigger.value++
-        }
-
-    fun toggleSortOrder() {
-        sortOrder = if (sortOrder == SortOrder.NEWEST_FIRST) SortOrder.OLDEST_FIRST else SortOrder.NEWEST_FIRST
-    }
-
     private var _gridStyleState = mutableStateOf(
         try {
             GridStyle.valueOf(prefs.getString("grid_style", GridStyle.NATURAL.name) ?: GridStyle.NATURAL.name)
@@ -1724,15 +1746,19 @@ class MainViewModel @Inject constructor(
         if (items.isEmpty()) PagingData.empty(completedPagingLoadStates)
         else PagingData.from(items, completedPagingLoadStates)
 
+    @Volatile private var activePagingSourceRef: java.lang.ref.WeakReference<MediaPagingSource>? = null
+    @Volatile private var isCanonicalSnapshotReady: Boolean = false
+    @Volatile private var pagerNeedsSnapshotReconcile: Boolean = false
+
     val pagingDataFlow: Flow<PagingData<TimelineItem>> = combine(
-        combine(snapshotFlow { currentBucketId }, _currentCategoryName) { bId, cat -> Pair(bId, cat) },
+        combine(snapshotFlow { Triple(currentBucketId, currentBucketIds.toList(), _currentCategoryName.value) }, _currentCategoryName) { (bId, bIds, _), cat -> Triple(bId, bIds, cat) },
         combine(snapshotFlow { sortMode }, snapshotFlow { sortOrder }) { mode, order -> Pair(mode, order) },
         albumState.excludedBucketIds,
         com.hrshd1eux.imava.core.util.AppLockManager.lockStateVersion,
         combine(_selectedFilter, _selectedCustomTag, refreshTrigger, vaultState.vaultConfigVersion) { f, tag, r, _ -> Triple(f, tag, r) }
-    ) { (bucketId, category), (mode, order), excluded, _, (filter, customTag, _) ->
+    ) { (bucketId, bucketIdsSnapshot, category), (mode, order), excluded, _, (filter, customTag, _) ->
         val activeBucketIds = if (bucketId != null) {
-            currentBucketIds.ifEmpty { listOf(bucketId) }.toSet()
+            bucketIdsSnapshot.ifEmpty { listOf(bucketId) }.toSet()
         } else {
             emptySet()
         }
@@ -1749,7 +1775,11 @@ class MainViewModel @Inject constructor(
             }.flowOn(Dispatchers.Default)
         } else if (category == "Hidden Vault") {
             hidden.map { list ->
-                val sorted = if (order == SortOrder.OLDEST_FIRST) list.sortedBy { it.dateTaken } else list.sortedByDescending { it.dateTaken }
+                val sorted = if (order == SortOrder.OLDEST_FIRST) {
+                    list.sortedWith(compareBy<MediaItem> { it.dateTaken }.thenBy { it.id })
+                } else {
+                    list.sortedWith(compareByDescending<MediaItem> { it.dateTaken }.thenByDescending { it.id })
+                }
                 toCompletedPagingData(sorted)
             }.flowOn(Dispatchers.Default)
         } else if (category?.startsWith("Smart:") == true) {
@@ -1776,7 +1806,11 @@ class MainViewModel @Inject constructor(
                             !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName)
                     }
                 }
-                val sorted = if (order == SortOrder.OLDEST_FIRST) filtered.sortedBy { it.dateTaken } else filtered.sortedByDescending { it.dateTaken }
+                val sorted = if (order == SortOrder.OLDEST_FIRST) {
+                    filtered.sortedWith(compareBy<MediaItem> { it.dateTaken }.thenBy { it.id })
+                } else {
+                    filtered.sortedWith(compareByDescending<MediaItem> { it.dateTaken }.thenByDescending { it.id })
+                }
                 toCompletedPagingData(sorted)
             }.flowOn(Dispatchers.Default)
         } else if (filter == MediaFilterType.SCREENSHOTS || filter == MediaFilterType.GIFS || filter == MediaFilterType.RAW) {
@@ -1790,7 +1824,14 @@ class MainViewModel @Inject constructor(
         } else when (category) {
             "Videos" -> Pager(
                 config = PagingConfig(pageSize = 60, initialLoadSize = 90, prefetchDistance = 90, enablePlaceholders = false),
-                pagingSourceFactory = { MediaPagingSource(repository, bucketId, currentBucketIds.ifEmpty { null }, order, com.hrshd1eux.imava.data.media.MediaTypeFilter.VIDEOS) }
+                pagingSourceFactory = {
+                    val source = MediaPagingSource(repository, bucketId, bucketIdsSnapshot.ifEmpty { null }, order, com.hrshd1eux.imava.data.media.MediaTypeFilter.VIDEOS)
+                    activePagingSourceRef = java.lang.ref.WeakReference(source)
+                    if (!isCanonicalSnapshotReady) {
+                        pagerNeedsSnapshotReconcile = true
+                    }
+                    source
+                }
             ).flow.map { pagingData ->
                 val lockSnapshot = com.hrshd1eux.imava.core.util.AppLockManager.getLockedSnapshot(application)
                 if (bucketId != null) {
@@ -1802,7 +1843,14 @@ class MainViewModel @Inject constructor(
                 val mediaType = if (filter == MediaFilterType.PHOTOS) com.hrshd1eux.imava.data.media.MediaTypeFilter.IMAGES else com.hrshd1eux.imava.data.media.MediaTypeFilter.ALL
                 Pager(
                     config = PagingConfig(pageSize = 60, initialLoadSize = 90, prefetchDistance = 90, enablePlaceholders = false),
-                    pagingSourceFactory = { MediaPagingSource(repository, bucketId, currentBucketIds.ifEmpty { null }, order, mediaType) }
+                    pagingSourceFactory = {
+                        val source = MediaPagingSource(repository, bucketId, bucketIdsSnapshot.ifEmpty { null }, order, mediaType)
+                        activePagingSourceRef = java.lang.ref.WeakReference(source)
+                        if (!isCanonicalSnapshotReady) {
+                            pagerNeedsSnapshotReconcile = true
+                        }
+                        source
+                    }
                 ).flow.map { pagingData ->
                     val lockSnapshot = com.hrshd1eux.imava.core.util.AppLockManager.getLockedSnapshot(application)
                     if (bucketId != null) {
@@ -1848,17 +1896,33 @@ class MainViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             combine(
-                snapshotFlow { currentBucketId },
-                snapshotFlow { sortOrder },
+                snapshotFlow { Triple(currentBucketId, currentBucketIds.toList(), sortOrder) },
                 refreshTrigger
-            ) { bucketId, order, _ ->
-                Pair(bucketId, order)
-            }.flatMapLatest { (bucketId, order) ->
-                repository.getMediaFlow(bucketId, order)
-            }.collect { items ->
+            ) { triple, _ ->
+                triple
+            }.flatMapLatest { (bucketId, bucketIds, order) ->
+                isCanonicalSnapshotReady = false
+                val flow = if (bucketIds.size > 1) {
+                    repository.getMediaFlowForBuckets(bucketId, bucketIds, order)
+                } else {
+                    repository.getMediaFlow(bucketId, order)
+                }
+                var emissionIdx = 0
+                flow.map { items ->
+                    emissionIdx++
+                    Pair(items, emissionIdx)
+                }
+            }.collect { (items, emissionIdx) ->
                 _mediaItems.value = items
                 _hasMediaLoaded.value = true
                 _isInitialScanning.value = false
+                if (emissionIdx >= 2 || items.size < PAGE_SIZE) {
+                    isCanonicalSnapshotReady = true
+                    if (pagerNeedsSnapshotReconcile) {
+                        pagerNeedsSnapshotReconcile = false
+                        activePagingSourceRef?.get()?.invalidate()
+                    }
+                }
             }
         }
 

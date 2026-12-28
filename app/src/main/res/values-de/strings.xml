@@ -1814,4 +1814,12 @@
     <string name="wn_v145_temp_move_recovery_desc">Die Fotowiederherstellung konzentriert sich gezielt auf 7-Tage-Imava-Verschiebungen mit tieferem Streaming-.thumbdata*-JPEG-Auslesen und Größenprüfung.</string>
     <string name="wn_v145_legal_disclaimer_title">Hinweis zu Gewährleistung &amp; Datenverlust</string>
     <string name="wn_v145_legal_disclaimer_desc">Verständliche GPL-3.0-Gewährleistungs- und Haftungshinweise in Über &amp; Rechtliches, Dokumentation und Store-Metadaten in allen 13 Sprachen ergänzt.</string>
+    <string name="wn_v146_paging_parity_title">Einheitliches Paging für Raster &amp; Betrachter</string>
+    <string name="wn_v146_paging_parity_desc">Vereinheitlichte MediaStore-Sortierung, zusammengeführte Alben und kanonischer Snapshot-Cache verhindern fehlende oder doppelte Bilder beim Scrollen.</string>
+    <string name="wn_v146_thumbnail_cancel_title">Zuverlässige Raster-Vorschaubilder</string>
+    <string name="wn_v146_thumbnail_cancel_desc">Kooperativer Abbruch für OS-Vorschaubilder beim Scrollen, saubere Platzhalter-Kacheln und sichere Decoder-Optionen gegen leere Felder.</string>
+    <string name="wn_v146_viewer_back_scroll_title">Gewischtes Foto beim Zurückkehren zeigen</string>
+    <string name="wn_v146_viewer_back_scroll_desc">Scrollt die Zeitleiste beim Verlassen des Betrachters automatisch zu Fotos, zu denen Sie außerhalb des sichtbaren Bereichs gewischt haben.</string>
+    <string name="wn_v146_regression_tests_title">Erweiterte Paging- &amp; Thumbnail-Tests</string>
+    <string name="wn_v146_regression_tests_desc">Neue Unit-Tests für gemischte .nomedia-Seiten, zusammengeführte Alben, Thumbnail-Abbruch und automatisches Zurück-Scrollen.</string>
 </resources>

@@ -1814,4 +1814,12 @@
     <string name="wn_v145_temp_move_recovery_desc">Recuperação restrita a fotos perdidas ao mover no Imava nos últimos 7 dias, com extração JPEG .thumbdata* profunda e validação de tamanho.</string>
     <string name="wn_v145_legal_disclaimer_title">Aviso de garantia e perda de dados</string>
     <string name="wn_v145_legal_disclaimer_desc">Adicionados avisos claros de licença GPL-3.0 sem garantia e isenção de perda de dados em Sobre, documentação e loja nos 13 idiomas.</string>
+    <string name="wn_v146_paging_parity_title">Paginação consistente na grade e visualizador</string>
+    <string name="wn_v146_paging_parity_desc">Ordenação MediaStore unificada, consultas para álbuns mesclados e cache canônico para evitar fotos ausentes ou duplicadas ao rolar a grade.</string>
+    <string name="wn_v146_thumbnail_cancel_title">Miniaturas confiáveis na grade</string>
+    <string name="wn_v146_thumbnail_cancel_desc">Adicionado cancelamento cooperativo durante a rolagem, marcadores visuais limpos e decodificação segura para evitar células em branco.</string>
+    <string name="wn_v146_viewer_back_scroll_title">Manter foto deslizada visível ao voltar</string>
+    <string name="wn_v146_viewer_back_scroll_desc">Rola automaticamente a linha do tempo para exibir fotos fora da tela que você visitou deslizando ao tocar em Voltar no visualizador.</string>
+    <string name="wn_v146_regression_tests_title">Testes ampliados de paginação e miniaturas</string>
+    <string name="wn_v146_regression_tests_desc">Adicionados testes unitários para paginação mista com .nomedia, álbuns mesclados, cancelamento de miniaturas e rolagem ao voltar.</string>
 </resources>

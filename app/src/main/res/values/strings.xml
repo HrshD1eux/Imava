@@ -1815,4 +1815,12 @@
     <string name="wn_v145_temp_move_recovery_desc">Focused Lost Photo Recovery strictly on recent 7-day Imava Move-to-Album image losses and added deeper streaming .thumbdata* JPEG carving with size validation.</string>
     <string name="wn_v145_legal_disclaimer_title">Warranty &amp; Data Responsibility Notice</string>
     <string name="wn_v145_legal_disclaimer_desc">Added clear plain-language GPL-3.0 \"AS IS\" warranty and data-loss disclaimers across About &amp; Legal, documentation, and store metadata in all 13 languages.</string>
+    <string name="wn_v146_paging_parity_title">Consistent Grid &amp; Viewer Paging</string>
+    <string name="wn_v146_paging_parity_desc">Unified MediaStore sorting, merged-album queries, and canonical snapshot caching so photos seen while swiping never go missing or duplicate while scrolling the grid.</string>
+    <string name="wn_v146_thumbnail_cancel_title">Reliable Grid Thumbnails</string>
+    <string name="wn_v146_thumbnail_cancel_desc">Added cooperative scroll cancellation for OS thumbnails, clean placeholder tiles, and safe bitmap decode configs to prevent blank grid cells.</string>
+    <string name="wn_v146_viewer_back_scroll_title">Keep Swiped Photo in View on Back</string>
+    <string name="wn_v146_viewer_back_scroll_desc">Automatically scrolls the timeline to reveal off-screen photos you swiped to when pressing Back from the viewer without disturbing visible items.</string>
+    <string name="wn_v146_regression_tests_title">Expanded Paging &amp; Thumbnail Tests</string>
+    <string name="wn_v146_regression_tests_desc">Added regression tests covering mixed .nomedia paging parity, merged albums, thumbnail cancellation, and viewer return scroll behavior across 13 locales.</string>
 </resources>

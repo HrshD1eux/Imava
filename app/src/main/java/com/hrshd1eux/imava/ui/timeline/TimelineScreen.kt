@@ -279,6 +279,56 @@ fun TimelineScreen(
         }
     }
 
+    val pendingScrollMediaId by viewModel.pendingTimelineScrollMediaId.collectAsState()
+    LaunchedEffect(
+        pendingScrollMediaId,
+        lazyPagingItems.itemCount,
+        lazyPagingItems.loadState.append,
+        viewModel.gridStyle
+    ) {
+        val targetId = pendingScrollMediaId ?: return@LaunchedEffect
+        val visibleAnchorKeys = if (viewModel.gridStyle == com.hrshd1eux.imava.ui.GridStyle.NATURAL) {
+            staggeredGridState.layoutInfo.visibleItemsInfo.mapNotNullTo(HashSet()) { timelineAnchorKeyAt(it.index) }
+        } else {
+            gridState.layoutInfo.visibleItemsInfo.mapNotNullTo(HashSet()) { timelineAnchorKeyAt(it.index) }
+        }
+        val targetAnchorKey = "media_$targetId"
+        val loadedIndex = if (targetAnchorKey in visibleAnchorKeys) null else findTimelineIndexByKey(targetAnchorKey)
+        val existsInVisible = visibleItems.any { it.id == targetId }
+        val appendState = lazyPagingItems.loadState.append
+        val canLoadMore = !(appendState is androidx.paging.LoadState.NotLoading && appendState.endOfPaginationReached) &&
+            appendState !is androidx.paging.LoadState.Error
+        val isLoadingAppend = appendState is androidx.paging.LoadState.Loading
+
+        when (
+            resolveTimelineScrollTarget(
+                targetId = targetId,
+                visibleAnchorKeys = visibleAnchorKeys,
+                loadedIndex = loadedIndex,
+                existsInVisibleItems = existsInVisible,
+                canLoadMore = canLoadMore,
+                isLoadingAppend = isLoadingAppend
+            )
+        ) {
+            TimelineScrollResolution.NONE -> Unit
+            TimelineScrollResolution.CONSUME_ONLY -> viewModel.consumePendingTimelineScroll()
+            TimelineScrollResolution.SCROLL_TO_INDEX -> {
+                val idx = loadedIndex ?: return@LaunchedEffect
+                if (viewModel.gridStyle == com.hrshd1eux.imava.ui.GridStyle.NATURAL) {
+                    staggeredGridState.scrollToItem(idx, 0)
+                } else {
+                    gridState.scrollToItem(idx, 0)
+                }
+                viewModel.consumePendingTimelineScroll()
+            }
+            TimelineScrollResolution.LOAD_MORE -> {
+                if (lazyPagingItems.itemCount > 0) {
+                    lazyPagingItems[lazyPagingItems.itemCount - 1]
+                }
+            }
+        }
+    }
+
     fun findHitTimelineIndex(
         offset: Offset,
         pagingItems: androidx.paging.compose.LazyPagingItems<TimelineItem>,
@@ -1956,13 +2006,11 @@ fun MediaGridCell(
             .data(item.uri)
             .crossfade(false)
             .allowHardware(true)
-            .bitmapConfig(android.graphics.Bitmap.Config.RGB_565)
             .size(targetWidth, targetHeight)
             .diskCachePolicy(coil.request.CachePolicy.ENABLED)
             .memoryCachePolicy(coil.request.CachePolicy.ENABLED)
             .memoryCacheKey("${item.uri}_${item.dateTaken}")
-            .diskCacheKey("${item.uri}_${item.dateTaken}")
-            .precision(coil.size.Precision.EXACT)
+            .precision(coil.size.Precision.INEXACT)
             .error(android.R.drawable.ic_menu_report_image)
             .fallback(android.R.drawable.ic_menu_report_image)
             .build()
@@ -1973,6 +2021,7 @@ fun MediaGridCell(
             .fillMaxWidth()
             .aspectRatio(aspectRatio)
             .clip(MaterialTheme.shapes.small)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick
@@ -2093,6 +2142,29 @@ private fun TimelineSkeletonGrid(columns: Int) {
             )
         }
     }
+}
+
+internal enum class TimelineScrollResolution {
+    NONE,
+    CONSUME_ONLY,
+    SCROLL_TO_INDEX,
+    LOAD_MORE
+}
+
+internal fun resolveTimelineScrollTarget(
+    targetId: Long?,
+    visibleAnchorKeys: Collection<String>,
+    loadedIndex: Int?,
+    existsInVisibleItems: Boolean,
+    canLoadMore: Boolean,
+    isLoadingAppend: Boolean
+): TimelineScrollResolution {
+    if (targetId == null) return TimelineScrollResolution.NONE
+    val targetAnchorKey = "media_$targetId"
+    if (targetAnchorKey in visibleAnchorKeys) return TimelineScrollResolution.CONSUME_ONLY
+    if (loadedIndex != null) return TimelineScrollResolution.SCROLL_TO_INDEX
+    if (!existsInVisibleItems || !canLoadMore) return TimelineScrollResolution.CONSUME_ONLY
+    return if (isLoadingAppend) TimelineScrollResolution.NONE else TimelineScrollResolution.LOAD_MORE
 }
 
 

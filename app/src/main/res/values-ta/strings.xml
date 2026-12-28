@@ -1814,4 +1814,12 @@
     <string name="wn_v145_temp_move_recovery_desc">கடந்த 7 நாட்களில் Imava நகர்வால் தொலைந்த படங்களுக்கு மட்டுமே மீட்பை வரம்பிட்டு, அளவு சரிபார்ப்புடன் ஆழமான .thumbdata* JPEG பிரித்தெடுத்தல் சேர்க்கப்பட்டது.</string>
     <string name="wn_v145_legal_disclaimer_title">உத்தரவாதம் &amp; தரவு பொறுப்பு அறிவிப்பு</string>
     <string name="wn_v145_legal_disclaimer_desc">அனைத்து 13 மொழிகளிலும் About &amp; Legal, ஆவணங்கள் மற்றும் ஸ்டோர் குறிப்புகளில் தெளிவான GPL-3.0 உத்தரவாதமற்ற மற்றும் தரவு-இழப்பு விலக்கு அறிவிப்பு சேர்க்கப்பட்டது.</string>
+    <string name="wn_v146_paging_parity_title">கிரிட் மற்றும் வியூவரில் சீரான பேஜிங்</string>
+    <string name="wn_v146_paging_parity_desc">ஸ்க்ரோல் செய்யும்போது படங்கள் தவறாமல் இருக்க MediaStore வரிசைப்படுத்தல், இணைந்த ஆல்பங்கள் மற்றும் ஸ்னாப்ஷாட் கேஷ் ஒருங்கிணைக்கப்பட்டது.</string>
+    <string name="wn_v146_thumbnail_cancel_title">நம்பகமான கிரிட் சிறுபடங்கள்</string>
+    <string name="wn_v146_thumbnail_cancel_desc">ஸ்க்ரோல் செய்யும்போது OS சிறுபட ரத்து, தெளிவான பிளேஸ்ஹோல்டர் மற்றும் பாதுகாப்பான டிகோடிங் சேர்க்கப்பட்டது.</string>
+    <string name="wn_v146_viewer_back_scroll_title">திரும்பும்போது ஸ்வைப் செய்த படத்தைக் காட்டு</string>
+    <string name="wn_v146_viewer_back_scroll_desc">வியூவரில் இருந்து Back அழுத்தும்போது திரைக்கு வெளியே ஸ்வைப் செய்த படத்திற்கு டைம்லைன் தானாக ஸ்க்ரோல் ஆகும்.</string>
+    <string name="wn_v146_regression_tests_title">விரிவான பேஜிங் &amp; சிறுபட சோதனைகள்</string>
+    <string name="wn_v146_regression_tests_desc">கலப்பு .nomedia பேஜிங், இணைந்த ஆல்பங்கள், சிறுபட ரத்து மற்றும் திரும்பும் ஸ்க்ரோலுக்கான 13 மொழி சோதனைகள் சேர்க்கப்பட்டன.</string>
 </resources>

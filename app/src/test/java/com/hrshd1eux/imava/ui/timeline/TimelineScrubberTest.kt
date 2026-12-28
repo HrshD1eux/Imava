@@ -163,4 +163,36 @@ class TimelineScrubberTest {
         // Bottom edge (y=1000) -> +20
         assertEquals(20f, calculateEdgeAutoScrollVelocity(1000f, 1000f, 100f, 20f), 0.001f)
     }
+
+    @Test
+    fun testResolveTimelineScrollTarget_handlesVisibleLoadedPagingAndMissingStates() {
+        assertEquals(
+            TimelineScrollResolution.NONE,
+            resolveTimelineScrollTarget(null, emptySet(), null, false, true, false)
+        )
+        assertEquals(
+            TimelineScrollResolution.CONSUME_ONLY,
+            resolveTimelineScrollTarget(42L, setOf("media_42"), 5, true, true, false)
+        )
+        assertEquals(
+            TimelineScrollResolution.SCROLL_TO_INDEX,
+            resolveTimelineScrollTarget(42L, setOf("media_1"), 18, true, true, false)
+        )
+        assertEquals(
+            TimelineScrollResolution.LOAD_MORE,
+            resolveTimelineScrollTarget(42L, setOf("media_1"), null, true, true, false)
+        )
+        assertEquals(
+            TimelineScrollResolution.NONE,
+            resolveTimelineScrollTarget(42L, setOf("media_1"), null, true, true, true)
+        )
+        assertEquals(
+            TimelineScrollResolution.CONSUME_ONLY,
+            resolveTimelineScrollTarget(42L, setOf("media_1"), null, false, true, false)
+        )
+        assertEquals(
+            TimelineScrollResolution.CONSUME_ONLY,
+            resolveTimelineScrollTarget(42L, setOf("media_1"), null, true, false, false)
+        )
+    }
 }

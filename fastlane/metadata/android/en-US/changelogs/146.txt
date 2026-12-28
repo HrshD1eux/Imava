@@ -1,0 +1,4 @@
+- Fixed grid scrolling missing or showing blank thumbnails for photos that appeared while swiping in the viewer.
+- Added canonical snapshot caching and deterministic (DATE_TAKEN, DATE_ADDED, _ID) sorting across MediaStore and .nomedia pages.
+- Wired CancellationSignal into grid thumbnails and removed RGB_565 / Precision.EXACT constraints with clean placeholders.
+- Auto-scrolls Timeline to keep swiped off-screen photos visible when navigating Back from the photo viewer.

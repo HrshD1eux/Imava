@@ -1814,4 +1814,12 @@
     <string name="wn_v145_temp_move_recovery_desc">Восстановление сужено до фото, потерянных при переносе в Imava за 7 дней, с глубоким потоковым извлечением JPEG из .thumbdata* и проверкой размеров.</string>
     <string name="wn_v145_legal_disclaimer_title">Уведомление об отсутствии гарантий</string>
     <string name="wn_v145_legal_disclaimer_desc">Добавлены ясные уведомления GPL-3.0 об отсутствии гарантий и ответственности за потерю данных в разделе «О приложении», документации и магазине на 13 языках.</string>
+    <string name="wn_v146_paging_parity_title">Согласованная пагинация сетки и просмотрщика</string>
+    <string name="wn_v146_paging_parity_desc">Единая сортировка MediaStore, поддержка объединённых альбомов и канонический кэш исключают пропуски и дубликаты при прокрутке.</string>
+    <string name="wn_v146_thumbnail_cancel_title">Надёжные миниатюры в сетке</string>
+    <string name="wn_v146_thumbnail_cancel_desc">Кооперативная отмена системных миниатюр при прокрутке, фон-заполнитель и безопасный декодер устраняют пустые плитки.</string>
+    <string name="wn_v146_viewer_back_scroll_title">Показ пролистанного фото при возврате</string>
+    <string name="wn_v146_viewer_back_scroll_desc">Автоматически прокручивает ленту к фото за пределами экрана, к которому вы перелистнули, при нажатии «Назад» в просмотрщике.</string>
+    <string name="wn_v146_regression_tests_title">Расширенные тесты пагинации и миниатюр</string>
+    <string name="wn_v146_regression_tests_desc">Добавлены модульные тесты для смешанной пагинации с .nomedia, объединённых альбомов, отмены миниатюр и возврата.</string>
 </resources>

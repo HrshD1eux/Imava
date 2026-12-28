@@ -1182,4 +1182,87 @@ class MediaRepositoryImplTest {
         assertEquals(0, second.size)
         io.mockk.coVerify(exactly = 1) { mockDataSource.fetchThirdPartyAppMedia() }
     }
+
+    @Test
+    fun testLoadMediaPaged_multiPageMixedThirdPartyAndHidden_matchesFullLibraryWithZeroDropsOrDuplicates(): Unit = runBlocking {
+        val fakeDao = FakeMetadataDao()
+        val mockContext = mockk<Context>(relaxed = true)
+        val mockDataSource = mockk<MediaStoreDataSource>(relaxed = true)
+        val mockUri = mockk<android.net.Uri>(relaxed = true)
+
+        val primaryAll = listOf(
+            MediaItem.Photo(1L, mockUri, "/dcim/1.jpg", "image/jpeg", 9000L, 100L, 100, 100, bucketId = 1L, bucketName = "Camera"),
+            MediaItem.Photo(2L, mockUri, "/dcim/2_hidden.jpg", "image/jpeg", 8500L, 100L, 100, 100, bucketId = 1L, bucketName = "Camera"),
+            MediaItem.Photo(3L, mockUri, "/dcim/3.jpg", "image/jpeg", 8000L, 100L, 100, 100, bucketId = 1L, bucketName = "Camera"),
+            MediaItem.Photo(4L, mockUri, "/dcim/4_trashed.jpg", "image/jpeg", 7500L, 100L, 100, 100, bucketId = 1L, bucketName = "Camera"),
+            MediaItem.Photo(5L, mockUri, "/dcim/5.jpg", "image/jpeg", 7000L, 100L, 100, 100, bucketId = 1L, bucketName = "Camera"),
+            MediaItem.Photo(6L, mockUri, "/dcim/6.jpg", "image/jpeg", 6000L, 100L, 100, 100, bucketId = 1L, bucketName = "Camera")
+        )
+        val thirdPartyAll = listOf(
+            MediaItem.Photo(-101L, mockUri, "/nomedia/tp1.jpg", "image/jpeg", 8200L, 100L, 100, 100, bucketId = 2L, bucketName = "Sent"),
+            MediaItem.Photo(-102L, mockUri, "/nomedia/tp2.jpg", "image/jpeg", 6500L, 100L, 100, 100, bucketId = 2L, bucketName = "Sent"),
+            MediaItem.Photo(-103L, mockUri, "/nomedia/tp3.jpg", "image/jpeg", 5000L, 100L, 100, 100, bucketId = 2L, bucketName = "Sent")
+        )
+        fakeDao.dbMap[2L] = MediaMetadataEntity(mediaId = 2L, isHidden = true)
+        fakeDao.dbMap[4L] = MediaMetadataEntity(mediaId = 4L, isTrashed = true)
+
+        coEvery { mockDataSource.getSecondaryDiskMedia() } returns thirdPartyAll
+        coEvery {
+            mockDataSource.fetchMedia(any(), any(), any(), any(), any(), any(), any())
+        } answers {
+            val reqLimit = firstArg<Int>()
+            val reqOffset = secondArg<Int>()
+            if (reqLimit == 0) primaryAll
+            else if (reqOffset >= primaryAll.size) emptyList()
+            else primaryAll.subList(reqOffset, minOf(reqOffset + reqLimit, primaryAll.size))
+        }
+
+        val repository = MediaRepositoryImpl(
+            context = mockContext,
+            mediaStoreDataSource = mockDataSource,
+            metadataDao = fakeDao
+        )
+
+        val fullList = repository.loadMediaPaged(limit = Int.MAX_VALUE, offset = 0)
+        assertEquals(listOf(1L, -101L, 3L, 5L, -102L, 6L, -103L), fullList.map { it.id })
+
+        val page0 = repository.loadMediaPaged(limit = 3, offset = 0)
+        val page1 = repository.loadMediaPaged(limit = 3, offset = 3)
+        val page2 = repository.loadMediaPaged(limit = 3, offset = 6)
+        val page3 = repository.loadMediaPaged(limit = 3, offset = 9)
+
+        val reassembled = page0 + page1 + page2 + page3
+        assertEquals(fullList.map { it.id }, reassembled.map { it.id })
+        assertEquals(fullList.size, reassembled.map { it.id }.toSet().size)
+    }
+
+    @Test
+    fun testLoadMediaPaged_mergedBucketIds_includesAllSelectedBucketsThirdPartyMedia(): Unit = runBlocking {
+        val fakeDao = FakeMetadataDao()
+        val mockContext = mockk<Context>(relaxed = true)
+        val mockDataSource = mockk<MediaStoreDataSource>(relaxed = true)
+        val mockUri = mockk<android.net.Uri>(relaxed = true)
+
+        val thirdParty = listOf(
+            MediaItem.Photo(-10L, mockUri, "/sd/Camera/a.jpg", "image/jpeg", 9000L, 100L, 100, 100, bucketId = 10L, bucketName = "Camera"),
+            MediaItem.Photo(-20L, mockUri, "/internal/Camera/b.jpg", "image/jpeg", 8000L, 100L, 100, 100, bucketId = 20L, bucketName = "Camera"),
+            MediaItem.Photo(-30L, mockUri, "/other/Secret/c.jpg", "image/jpeg", 7000L, 100L, 100, 100, bucketId = 30L, bucketName = "Secret")
+        )
+        coEvery { mockDataSource.getSecondaryDiskMedia() } returns thirdParty
+        coEvery { mockDataSource.fetchMedia(any(), any(), any(), any(), any(), any(), any()) } returns emptyList()
+
+        val repository = MediaRepositoryImpl(
+            context = mockContext,
+            mediaStoreDataSource = mockDataSource,
+            metadataDao = fakeDao
+        )
+
+        val mergedResult = repository.loadMediaPaged(
+            limit = Int.MAX_VALUE,
+            offset = 0,
+            bucketId = 10L,
+            bucketIds = listOf(10L, 20L)
+        )
+        assertEquals(listOf(-10L, -20L), mergedResult.map { it.id })
+    }
 }

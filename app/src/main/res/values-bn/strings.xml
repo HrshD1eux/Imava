@@ -1814,4 +1814,12 @@
     <string name="wn_v145_temp_move_recovery_desc">হারানো ছবি উদ্ধার এখন কেবল গত ৭ দিনের Imava মুভ-টু-অ্যালবাম ছবির জন্য সীমাবদ্ধ এবং আকার যাচাইসহ গভীর স্ট্রিমিং .thumbdata* JPEG নিকাশি যোগ করা হয়েছে।</string>
     <string name="wn_v145_legal_disclaimer_title">ওয়ারেন্টি ও ডেটা দায়বদ্ধতা বিজ্ঞপ্তি</string>
     <string name="wn_v145_legal_disclaimer_desc">১৩টি ভাষায় About &amp; Legal, README ও স্টোর নথিতে স্পষ্ট GPL-3.0 \"AS IS\" ওয়ারেন্টি ও ছবি হারানো সংক্রান্ত দায়বদ্ধতা-অস্বীকার যোগ করা হয়েছে।</string>
+    <string name="wn_v146_paging_parity_title">গ্রিড ও ভিউয়ারে অভিন্ন পেজিং</string>
+    <string name="wn_v146_paging_parity_desc">MediaStore সর্টিং, মার্জ করা অ্যালবাম ও ক্যানোনিক্যাল স্ন্যাপশট ক্যাশ একত্রিত হয়েছে যাতে স্ক্রল করার সময় ছবি বাদ বা ডুপ্লিকেট না হয়।</string>
+    <string name="wn_v146_thumbnail_cancel_title">নির্ভরযোগ্য গ্রিড থাম্বনেইল</string>
+    <string name="wn_v146_thumbnail_cancel_desc">স্ক্রলের সময় OS থাম্বনেইল বাতিলকরণ, পরিষ্কার প্লেসহোল্ডার এবং নিরাপদ ডিকোডিং যোগ হয়েছে যাতে খালি ঘর না দেখায়।</string>
+    <string name="wn_v146_viewer_back_scroll_title">ফিরে এলে সোয়াইপ করা ছবি দেখুন</string>
+    <string name="wn_v146_viewer_back_scroll_desc">ভিউয়ার থেকে ব্যাক চাপলে স্ক্রিনের বাইরে সোয়াইপ করা ছবিটি দেখাতে টাইমলাইন স্বয়ংক্রিয়ভাবে স্ক্রল হয়।</string>
+    <string name="wn_v146_regression_tests_title">বর্ধিত পেজিং ও থাম্বনেইল পরীক্ষা</string>
+    <string name="wn_v146_regression_tests_desc">মিশ্র .nomedia পেজিং, মার্জ করা অ্যালবাম, থাম্বনেইল বাতিল এবং ব্যাক-স্ক্রলের জন্য ১৩টি ভাষায় ইউনিট টেস্ট যোগ করা হয়েছে।</string>
 </resources>

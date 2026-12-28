@@ -1814,4 +1814,12 @@
     <string name="wn_v145_temp_move_recovery_desc">ખોવાયેલી ફોટો પુનઃપ્રાપ્તિને છેલ્લા ૭ દિવસની Imava મૂવ-ટુ-આલ્બમ છબીઓ પૂરતી સીમિત કરીને ઊંડા સ્ટ્રીમિંગ .thumbdata* JPEG નિકાસ ઉમેર્યા.</string>
     <string name="wn_v145_legal_disclaimer_title">વોરંટી અને ડેટા જવાબદારી સૂચના</string>
     <string name="wn_v145_legal_disclaimer_desc">બધી ૧૩ ભાષાઓમાં About &amp; Legal, README અને સ્ટોર દસ્તાવેજોમાં સ્પષ્ટ GPL-3.0 વોરંટી અને ડેટા-નુકસાન અસ્વીકરણ ઉમેર્યું.</string>
+    <string name="wn_v146_paging_parity_title">ગ્રિડ અને વ્યૂઅરમાં સુસંગત પેજિંગ</string>
+    <string name="wn_v146_paging_parity_desc">MediaStore સોર્ટિંગ, મર્જ કરેલા આલ્બમ અને સ્નેપશોટ કેશ એકીકૃત કર્યા જેથી સ્ક્રોલ કરતી વખતે ફોટા ખૂટે કે ડુપ્લિકેટ ન થાય.</string>
+    <string name="wn_v146_thumbnail_cancel_title">વિશ્વસનીય ગ્રિડ થંબનેલ્સ</string>
+    <string name="wn_v146_thumbnail_cancel_desc">સ્ક્રોલ વખતે OS થંબનેલ રદ કરવું, સ્વચ્છ પ્લેસહોલ્ડર અને સુરક્ષિત ડિકોડિંગ ઉમેર્યા જેથી ખાલી ખાનાં ન દેખાય.</string>
+    <string name="wn_v146_viewer_back_scroll_title">પાછા ફરતી વખતે સ્વાઇપ કરેલો ફોટો બતાવો</string>
+    <string name="wn_v146_viewer_back_scroll_desc">વ્યૂઅરમાંથી બેક દબાવતાં સ્ક્રીનની બહાર સ્વાઇપ કરેલો ફોટો બતાવવા ટાઇમલાઇન આપમેળે સ્ક્રોલ થાય છે.</string>
+    <string name="wn_v146_regression_tests_title">વિસ્તૃત પેજિંગ અને થંબનેલ પરીક્ષણો</string>
+    <string name="wn_v146_regression_tests_desc">મિશ્ર .nomedia પેજિંગ, મર્જ આલ્બમ, થંબનેલ રદ અને બેક-સ્ક્રોલ માટે ૧૩ ભાષાઓમાં યુનિટ પરીક્ષણો ઉમેરાયા.</string>
 </resources>

@@ -1814,4 +1814,12 @@
     <string name="wn_v145_temp_move_recovery_desc">Outil recentré uniquement sur les images perdues lors d\'un déplacement Imava sur 7 jours, avec extraction JPEG .thumbdata* étendue et vérifiée.</string>
     <string name="wn_v145_legal_disclaimer_title">Avis de garantie et responsabilité</string>
     <string name="wn_v145_legal_disclaimer_desc">Ajout d\'avis clairs GPL-3.0 sans garantie ni responsabilité pour perte d\'images dans À propos, documentation et fiches en 13 langues.</string>
+    <string name="wn_v146_paging_parity_title">Pagination cohérente entre grille et visionneuse</string>
+    <string name="wn_v146_paging_parity_desc">Tri MediaStore unifié, gestion des albums fusionnés et cache canonique pour éviter toute photo manquante ou en double lors du défilement.</string>
+    <string name="wn_v146_thumbnail_cancel_title">Miniatures fiables dans la grille</string>
+    <string name="wn_v146_thumbnail_cancel_desc">Annulation coopérative des miniatures système au défilement, fonds d\'attente propres et décodage sûr pour éviter les cases vides.</string>
+    <string name="wn_v146_viewer_back_scroll_title">Garder la photo affichée au retour</string>
+    <string name="wn_v146_viewer_back_scroll_desc">Fait défiler automatiquement la chronologie vers les photos parcourues hors écran lorsque vous quittez la visionneuse.</string>
+    <string name="wn_v146_regression_tests_title">Tests étendus de pagination et miniatures</string>
+    <string name="wn_v146_regression_tests_desc">Ajout de tests unitaires pour la pagination mixte avec .nomedia, les albums fusionnés, l\'annulation des miniatures et le retour.</string>
 </resources>

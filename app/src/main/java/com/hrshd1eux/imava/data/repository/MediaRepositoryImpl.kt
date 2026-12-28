@@ -65,8 +65,23 @@ class MediaRepositoryImpl @Inject constructor(
     @Volatile private var hiddenTrashedCacheTime: Long = 0L
     private val HIDDEN_TRASHED_CACHE_TTL = 5_000L
 
+    private data class PagedSnapshotKey(
+        val bucketId: Long?,
+        val bucketIds: List<Long>?,
+        val sortOrder: com.hrshd1eux.imava.ui.SortOrder,
+        val mediaType: MediaTypeFilter
+    )
+
+    private val fullListSnapshotCache = java.util.concurrent.ConcurrentHashMap<PagedSnapshotKey, Pair<Long, List<MediaItem>>>()
+    private val FULL_SNAPSHOT_TTL_MS = 10_000L
+
+    private fun invalidateSnapshotCache() {
+        fullListSnapshotCache.clear()
+    }
+
     fun invalidateHiddenTrashedCache() {
         hiddenTrashedCacheTime = 0L
+        invalidateSnapshotCache()
     }
 
     private suspend fun getSanitizedHiddenOrTrashedMetadata(): List<MediaMetadataEntity> {
@@ -160,19 +175,48 @@ class MediaRepositoryImpl @Inject constructor(
     //    no delay and no extra count query. The collect lambda checks the channel and
     //    emits the full list as a second emission only if it actually differs.
     // No getTotalMediaCount() call. No 800ms artificial delay. No serial chaining.
-    override fun getMediaFlow(bucketId: Long?, sortOrder: com.hrshd1eux.imava.ui.SortOrder, mediaType: MediaTypeFilter): Flow<List<MediaItem>> {
+    override fun getMediaFlow(bucketId: Long?, sortOrder: com.hrshd1eux.imava.ui.SortOrder, mediaType: MediaTypeFilter): Flow<List<MediaItem>> =
+        getMediaFlowForBuckets(bucketId = bucketId, bucketIds = null, sortOrder = sortOrder, mediaType = mediaType)
+
+    override fun getMediaFlowForBuckets(
+        bucketId: Long?,
+        bucketIds: List<Long>?,
+        sortOrder: com.hrshd1eux.imava.ui.SortOrder,
+        mediaType: MediaTypeFilter
+    ): Flow<List<MediaItem>> {
+        val normalizedBucketIds = bucketIds?.takeIf { it.isNotEmpty() }
         return mediaStoreDataSource.observeMediaStore().onStart { emit(Unit) }.flatMapLatest {
+            invalidateSnapshotCache()
             kotlinx.coroutines.flow.channelFlow {
-                val initialBatch = loadMediaPaged(limit = 200, offset = 0, bucketId = bucketId, sortOrder = sortOrder, mediaType = mediaType)
+                val initialBatch = loadMediaPaged(
+                    limit = 200,
+                    offset = 0,
+                    bucketId = bucketId,
+                    bucketIds = normalizedBucketIds,
+                    sortOrder = sortOrder,
+                    mediaType = mediaType
+                )
                 send(initialBatch)
 
-                // If initial batch is saturated, there are almost certainly more items.
-                // Fetch the full library without blocking the first emission.
-                if (initialBatch.size >= 200) {
+                val keyBucketIds = normalizedBucketIds?.distinct()?.sorted()
+                val snapshotKey = PagedSnapshotKey(
+                    bucketId = if (keyBucketIds == null) bucketId else null,
+                    bucketIds = keyBucketIds,
+                    sortOrder = sortOrder,
+                    mediaType = mediaType
+                )
+                if (initialBatch.size >= 200 || fullListSnapshotCache[snapshotKey] == null) {
                     coroutineScope {
                         launch {
-                            val fullList = loadMediaPaged(limit = Int.MAX_VALUE, offset = 0, bucketId = bucketId, sortOrder = sortOrder, mediaType = mediaType)
-                            if (fullList.size != initialBatch.size) {
+                            val fullList = loadMediaPaged(
+                                limit = Int.MAX_VALUE,
+                                offset = 0,
+                                bucketId = bucketId,
+                                bucketIds = normalizedBucketIds,
+                                sortOrder = sortOrder,
+                                mediaType = mediaType
+                            )
+                            if (fullList.size != initialBatch.size || fullList != initialBatch) {
                                 send(fullList)
                             }
                         }
@@ -182,14 +226,47 @@ class MediaRepositoryImpl @Inject constructor(
         }.flowOn(Dispatchers.IO)
     }
 
-    private suspend fun getCleanedThirdPartyMedia(bucketId: Long?, mediaType: MediaTypeFilter, allowSyncFetch: Boolean = true): List<MediaItem> {
+    private fun effectiveBucketSet(bucketId: Long?, bucketIds: List<Long>?): Set<Long>? =
+        when {
+            !bucketIds.isNullOrEmpty() -> bucketIds.toSet()
+            bucketId != null -> setOf(bucketId)
+            else -> null
+        }
+
+    private fun deduplicateAndSort(items: List<MediaItem>, isAscending: Boolean): List<MediaItem> {
+        if (items.isEmpty()) return emptyList()
+        val seenIds = HashSet<Long>(items.size)
+        val seenPaths = HashSet<String>(items.size)
+        val unique = ArrayList<MediaItem>(items.size)
+        for (item in items) {
+            val pathUnique = item.path.isBlank() || item.path !in seenPaths
+            if (pathUnique && item.id !in seenIds) {
+                seenIds.add(item.id)
+                if (item.path.isNotBlank()) seenPaths.add(item.path)
+                unique.add(item)
+            }
+        }
+        return if (isAscending) {
+            unique.sortedBy { it.dateTaken }
+        } else {
+            unique.sortedByDescending { it.dateTaken }
+        }
+    }
+
+    private suspend fun getCleanedThirdPartyMedia(
+        bucketId: Long?,
+        mediaType: MediaTypeFilter,
+        allowSyncFetch: Boolean = true,
+        bucketIds: List<Long>? = null
+    ): List<MediaItem> {
         val raw = getCachedThirdPartyMedia(allowSyncFetch) // Option C: use cache instead of always fetching
         val filtered = when (mediaType) {
             MediaTypeFilter.ALL -> raw
             MediaTypeFilter.IMAGES -> raw.filterIsInstance<MediaItem.Photo>()
             MediaTypeFilter.VIDEOS -> raw.filterIsInstance<MediaItem.Video>()
         }
-        val relevant = if (bucketId != null) filtered.filter { it.bucketId == bucketId } else filtered
+        val bucketSet = effectiveBucketSet(bucketId, bucketIds)
+        val relevant = if (bucketSet != null) filtered.filter { it.bucketId in bucketSet } else filtered
         if (relevant.isEmpty()) return emptyList()
 
         val ids = relevant.map { it.id }
@@ -228,32 +305,63 @@ class MediaRepositoryImpl @Inject constructor(
         sortOrder: com.hrshd1eux.imava.ui.SortOrder,
         mediaType: MediaTypeFilter
     ): List<MediaItem> = withContext(Dispatchers.IO) {
+        if (limit <= 0) return@withContext emptyList()
+        val normalizedBucketIds = bucketIds?.takeIf { it.isNotEmpty() }?.distinct()?.sorted()
+        val effectiveKeyBucketId = if (normalizedBucketIds == null) bucketId else null
+        val snapshotKey = PagedSnapshotKey(
+            bucketId = effectiveKeyBucketId,
+            bucketIds = normalizedBucketIds,
+            sortOrder = sortOrder,
+            mediaType = mediaType
+        )
+        val now = System.currentTimeMillis()
+
+        // When paging with finite windows, serve directly from the warm canonical snapshot if valid.
+        // This guarantees 100% order & completeness parity with the viewer, zero dropped third-party
+        // media, and zero skipped offsets when hidden/trashed items exist.
+        if (limit != Int.MAX_VALUE) {
+            val cached = fullListSnapshotCache[snapshotKey]
+            if (cached != null && (now - cached.first) < FULL_SNAPSHOT_TTL_MS) {
+                val list = cached.second
+                return@withContext if (offset >= list.size) {
+                    emptyList()
+                } else {
+                    list.subList(offset, minOf(offset + limit, list.size)).toList()
+                }
+            }
+
+            if (offset > 0) {
+                val fullSnapshot = loadMediaPaged(
+                    limit = Int.MAX_VALUE,
+                    offset = 0,
+                    bucketId = bucketId,
+                    bucketIds = bucketIds,
+                    sortOrder = sortOrder,
+                    mediaType = mediaType
+                )
+                return@withContext if (offset >= fullSnapshot.size) {
+                    emptyList()
+                } else {
+                    fullSnapshot.subList(offset, minOf(offset + limit, fullSnapshot.size)).toList()
+                }
+            }
+        }
+
         val isAscending = (sortOrder == com.hrshd1eux.imava.ui.SortOrder.OLDEST_FIRST)
+        val hasScopedBucket = (bucketId != null || !bucketIds.isNullOrEmpty())
         val thirdPartyMedia = try {
-            getCleanedThirdPartyMedia(bucketId, mediaType, allowSyncFetch = (bucketId != null))
+            getCleanedThirdPartyMedia(
+                bucketId = bucketId,
+                mediaType = mediaType,
+                allowSyncFetch = hasScopedBucket,
+                bucketIds = bucketIds
+            )
         } catch (_: Exception) {
             emptyList()
         }
 
-        // Fast path: Bucket belongs entirely to third party media (e.g. WhatsApp Sent, .nomedia folders)
-        val sortedThirdParty = if (thirdPartyMedia.isNotEmpty()) {
-            if (isAscending) thirdPartyMedia.sortedBy { it.dateTaken } else thirdPartyMedia.sortedByDescending { it.dateTaken }
-        } else emptyList()
-
-        // Use cached third-party count to proportion the offset — avoids a live getTotalMediaCount()
-        // query on every Pager page load. The cached size is accurate enough for paging ratio math.
-        val unindexedBefore = if (thirdPartyMedia.isNotEmpty()) {
-            val cachedThirdPartyTotal = thirdPartyCache.size.coerceAtLeast(thirdPartyMedia.size)
-            if (cachedThirdPartyTotal > 0 && offset > 0) {
-                // Simple proportional estimate: no MediaStore cursor call needed
-                ((offset.toLong() * sortedThirdParty.size) / (offset + sortedThirdParty.size).coerceAtLeast(1)).toInt().coerceIn(0, sortedThirdParty.size)
-            } else 0
-        } else 0
-        val storeOffset = if (limit == Int.MAX_VALUE) 0 else (offset - unindexedBefore).coerceAtLeast(0)
-
-        var currentOffset = storeOffset
+        var currentOffset = 0
         val resultList = mutableListOf<MediaItem>()
-        var reachedEnd = false
 
         val hiddenOrTrashedMeta = getSanitizedHiddenOrTrashedMetadata()
         val trashedPaths = hiddenOrTrashedMeta.filter { it.isTrashed && it.originalPath.isNotBlank() }.map { it.originalPath }.toSet()
@@ -286,8 +394,16 @@ class MediaRepositoryImpl @Inject constructor(
                 !item.path.substringAfterLast('/').startsWith(".pending", ignoreCase = true)
             }
             resultList.addAll(filtered)
+            if (thirdPartyMedia.isNotEmpty()) {
+                resultList.addAll(thirdPartyMedia)
+            }
+            val canonicalSorted = deduplicateAndSort(resultList, isAscending)
+            fullListSnapshotCache[snapshotKey] = System.currentTimeMillis() to canonicalSorted
+            return@withContext canonicalSorted
         } else {
-            while (resultList.size < limit && !reachedEnd) {
+            // Fast first-paint loop (offset == 0) before the canonical snapshot warms in full.
+            var storeExhausted = false
+            while (resultList.size < limit) {
                 val remaining = limit - resultList.size
                 val fetchBatch = minOf(remaining, 500)
                 val rawMedia = mediaStoreDataSource.fetchMedia(
@@ -299,6 +415,7 @@ class MediaRepositoryImpl @Inject constructor(
                     mediaType = mediaType
                 )
                 if (rawMedia.isEmpty()) {
+                    storeExhausted = true
                     break
                 }
                 val ids = rawMedia.map { it.id }
@@ -319,38 +436,21 @@ class MediaRepositoryImpl @Inject constructor(
                 resultList.addAll(filtered)
                 currentOffset += rawMedia.size
                 if (rawMedia.size < fetchBatch) {
+                    storeExhausted = true
                     break
                 }
             }
-        }
 
-        if (thirdPartyMedia.isEmpty()) {
-            return@withContext if (isAscending) {
-                resultList.sortedBy { it.dateTaken }
-            } else {
-                resultList.sortedByDescending { it.dateTaken }
+            if (thirdPartyMedia.isNotEmpty()) {
+                resultList.addAll(thirdPartyMedia)
             }
+            val initialSorted = deduplicateAndSort(resultList, isAscending)
+            if (storeExhausted) {
+                fullListSnapshotCache[snapshotKey] = System.currentTimeMillis() to initialSorted
+            }
+            val initialCap = if (thirdPartyMedia.isNotEmpty() && limit >= 200) limit + thirdPartyMedia.size else limit
+            return@withContext if (initialSorted.size > initialCap) initialSorted.subList(0, initialCap).toList() else initialSorted
         }
-
-        if (limit == Int.MAX_VALUE) {
-            val existingIds = resultList.mapTo(HashSet(resultList.size)) { it.id }
-            val existingPaths = resultList.mapTo(HashSet(resultList.size)) { it.path }
-            val newThirdParty = sortedThirdParty.filter { it.id !in existingIds && it.path !in existingPaths }
-            if (newThirdParty.isEmpty()) {
-                return@withContext resultList
-            }
-            resultList.addAll(newThirdParty)
-            return@withContext if (isAscending) {
-                resultList.sortedBy { it.dateTaken }
-            } else {
-                resultList.sortedByDescending { it.dateTaken }
-            }
-        }
-
-        val thirdPartySlice = sortedThirdParty.drop(unindexedBefore).take(limit)
-        val combined = (resultList + thirdPartySlice).distinctBy { it.path }
-        val sortedCombined = if (isAscending) combined.sortedBy { it.dateTaken } else combined.sortedByDescending { it.dateTaken }
-        return@withContext if (offset == 0) sortedCombined.take(limit + thirdPartySlice.size) else sortedCombined.take(limit)
     }
 
     override suspend fun getTotalMediaCount(
@@ -452,6 +552,7 @@ class MediaRepositoryImpl @Inject constructor(
             ?: MediaMetadataEntity(mediaId = mediaItem.id)
         val updated = currentMeta.copy(isFavorite = !mediaItem.isFavorite)
         metadataDao.insertOrUpdate(updated)
+        invalidateSnapshotCache()
     }
 
     override suspend fun toggleFavoriteBatch(mediaIds: Set<Long>) {
@@ -467,6 +568,7 @@ class MediaRepositoryImpl @Inject constructor(
                 metadataDao.insertOrUpdate(meta.copy(isFavorite = newFavoriteState))
             }
         }
+        invalidateSnapshotCache()
     }
 
     override suspend fun toggleHidden(context: Context, mediaItem: MediaItem, isDecoy: Boolean) {
@@ -1077,6 +1179,7 @@ class MediaRepositoryImpl @Inject constructor(
             metadataDao.delete(meta)
             try { ocrDao?.deleteOcr(mediaId) } catch (_: Exception) {}
         }
+        invalidateHiddenTrashedCache()
     }
 
     override suspend fun deleteOrphanedMetadata(activeIds: List<Long>) = withContext(Dispatchers.IO) {
@@ -1273,6 +1376,7 @@ class MediaRepositoryImpl @Inject constructor(
         val currentMeta = metadataDao.getMetadataForMedia(mediaId) ?: MediaMetadataEntity(mediaId = mediaId)
         val tagStr = tags.joinToString(",")
         metadataDao.insertOrUpdate(currentMeta.copy(tags = tagStr))
+        invalidateSnapshotCache()
     }
 
     override suspend fun bulkUpdateMediaTags(
@@ -1294,6 +1398,7 @@ class MediaRepositoryImpl @Inject constructor(
             existing.copy(tags = currentTags.sorted().joinToString(","))
         }
         metadataDao.insertOrUpdateBatch(updated)
+        invalidateSnapshotCache()
     }
 
     override suspend fun scanSecondaryMediaDirectories(): com.hrshd1eux.imava.data.media.DeepScanResult = mediaStoreDataSource.scanSecondaryMediaDirectories()
@@ -1508,6 +1613,7 @@ class MediaRepositoryImpl @Inject constructor(
                     } catch (_: Exception) {}
                 }
             }
+            invalidateSnapshotCache()
             true
         } catch (e: Exception) {
             e.printStackTrace()
@@ -2581,6 +2687,7 @@ class MediaRepositoryImpl @Inject constructor(
         thirdPartyCache = thirdPartyCache.filterNot { it.id == mediaId || (path.isNotBlank() && it.path == path) }
         thirdPartyCacheTime = 0L
         mediaStoreDataSource.invalidateBucketsCache()
+        invalidateSnapshotCache()
     }
 
     override suspend fun purgeThumbnailCaches(): Int = withContext(Dispatchers.IO) {
@@ -2591,6 +2698,7 @@ class MediaRepositoryImpl @Inject constructor(
         thirdPartyCacheTime = 0L
         thirdPartyCacheChecked = false
         mediaStoreDataSource.invalidateBucketsCache()
+        invalidateSnapshotCache()
     }
 
     override fun getSecondaryDiskMedia(): List<MediaItem> = mediaStoreDataSource.getSecondaryDiskMedia()

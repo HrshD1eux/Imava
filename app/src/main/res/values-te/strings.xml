@@ -1814,4 +1814,12 @@
     <string name="wn_v145_temp_move_recovery_desc">గత 7 రోజుల్లో Imava మూవ్ వల్ల పోయిన ఫోటోలకు మాత్రమే పరిమితం చేసి, సైజ్ తనిఖీతో లోతైన స్ట్రీమింగ్ .thumbdata* JPEG వెలికితీతను జోడించాము.</string>
     <string name="wn_v145_legal_disclaimer_title">వారంటీ &amp; డేటా బాధ్యత నోటీసు</string>
     <string name="wn_v145_legal_disclaimer_desc">మొత్తం 13 భాషల్లో About &amp; Legal, డాక్యుమెంటేషన్ మరియు స్టోర్ వివరాలలో స్పష్టమైన GPL-3.0 వారంటీ లేని మరియు డేటా-నష్ట నిరాకరణను జోడించాము.</string>
+    <string name="wn_v146_paging_parity_title">గ్రిడ్ &amp; వ్యూవర్‌లో సమాన పేజింగ్</string>
+    <string name="wn_v146_paging_parity_desc">స్క్రోల్ చేసేటప్పుడు ఫోటోలు మిస్ కాకుండా లేదా డూప్లికేట్ అవ్వకుండా MediaStore క్రమం, విలీన ఆల్బమ్‌లు మరియు క్యాష్ ఏకీకృతమయ్యాయి.</string>
+    <string name="wn_v146_thumbnail_cancel_title">నమ్మకమైన గ్రిడ్ థంబ్‌నెయిల్స్</string>
+    <string name="wn_v146_thumbnail_cancel_desc">స్క్రోల్‌లో OS థంబ్‌నెయిల్ రద్దు, శుభ్రమైన ప్లేస్‌హోల్డర్ టైల్స్ మరియు సురక్షిత డీకోడింగ్ జోడించబడ్డాయి.</string>
+    <string name="wn_v146_viewer_back_scroll_title">వెనుకకు వచ్చినప్పుడు స్వైప్ చేసిన ఫోటో</string>
+    <string name="wn_v146_viewer_back_scroll_desc">వ్యూవర్ నుండి Back నొక్కినప్పుడు స్క్రీన్ బయట ఉన్న ఫోటోను చూపడానికి టైమ్‌లైన్ స్వయంచాలకంగా స్క్రోల్ అవుతుంది.</string>
+    <string name="wn_v146_regression_tests_title">విస్తృత పేజింగ్ &amp; థంబ్‌నెయిల్ పరీక్షలు</string>
+    <string name="wn_v146_regression_tests_desc">మిశ్రమ .nomedia పేజింగ్, విలీన ఆల్బమ్‌లు, థంబ్‌నెయిల్ రద్దు మరియు బ్యాక్-స్క్రోల్ కోసం 13 భాషలలో యూనిట్ పరీక్షలు చేర్చబడ్డాయి.</string>
 </resources>
