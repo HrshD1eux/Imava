@@ -61,7 +61,6 @@ interface MediaRepository {
     suspend fun purgeExpiredTrashMedia(): Int
     suspend fun recoverLostMovedMedia(): Int = 0
     suspend fun runLostMediaRecovery(
-        restoreTrashFiles: Boolean = false,
         salvageCachedPreviews: Boolean = false
     ): com.hrshd1eux.imava.core.util.LostMediaScanReport = com.hrshd1eux.imava.core.util.LostMediaScanReport()
     suspend fun clearVaultCache(context: android.content.Context)

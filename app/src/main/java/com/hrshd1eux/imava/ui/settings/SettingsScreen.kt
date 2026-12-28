@@ -1249,7 +1249,6 @@ fun SettingsScreen(
                             report = lostReport,
                             isRunning = isRecovering,
                             onRescan = { viewModel.runLostMediaRecovery() },
-                            onRestoreTrashFiles = { viewModel.runLostMediaRecovery(restoreTrashFiles = true) },
                             onSalvagePreviews = { viewModel.runLostMediaRecovery(salvageCachedPreviews = true) },
                             onDismiss = {
                                 showRecoveryDialog = false

@@ -1,0 +1,4 @@
+- Upgraded on-demand Lost Photo Recovery to scan all of internal storage, mounted SD cards, and .nomedia/hidden folders with no depth limit.
+- Added streaming .thumbdata* JPEG carving alongside standalone .thumbnails salvage to Pictures/Recovered_Previews (low-res thumbnails).
+- Removed the Trash restore section to focus strictly on image/media recovery and added an in-dialog All Files Access prompt on Android 11+.
+- Added .thumbdata JPEG parser tests and updated all 13 language translations.

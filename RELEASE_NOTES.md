@@ -1,3 +1,12 @@
+## 🚀 What's New in Imava v1.1.144
+
+* **Full-Storage & Multi-Volume Unlimited-Depth Recovery (`MediaRecoveryHelper`, `MediaRepositoryImpl`)**: Removed the 4-folder and depth-4 cap for on-demand **Recover Lost Photos**, adding `collectFullRecoveryRoots()` and `scanFullStorageForUnindexed(..., maxDepth = Int.MAX_VALUE)` to scan all of `/storage/emulated/0/`, mounted SD cards/USB OTG volumes, `.nomedia` directories, hidden dot-folders, `Android/media`, and custom paths while still excluding Trash, vault, and cache folders.
+* **Streaming `.thumbdata*` JPEG Carving (`MediaRecoveryHelper`, `LostMediaRecoveryDialog`)**: Added an O(1)-memory 64 KB buffered streaming JPEG parser (`streamCarveThumbdataJpegs`) across `.thumbnails/.thumbdata*` and `cacheDir/image_cache`, skipping nested EXIF APP1 thumbnails, handling progressive multi-scan JPEGs, deduplicating by SHA-256 + byte size, and saving carved previews to `Pictures/Recovered_Previews` with explicit low-resolution thumbnail caveats.
+* **Image-Focused Recovery UI & All Files Access Prompt (`LostMediaRecoveryDialog`, `MainViewModel`, `SettingsScreen`)**: Removed the Trash restore card from Lost Photo Recovery to focus strictly on surviving media and cached previews, added a direct **All Files Access** warning banner + **Grant Access** action when missing on Android 11+, and surfaced combined standalone + `.thumbdata` preview counts.
+* **Streaming Parser Tests & 13-Locale Parity (`MediaRecoveryHelperTest`, `strings.xml`)**: Rewrote `MediaRecoveryHelperTest` to verify unlimited-depth multi-volume walks, chunk-boundary zero padding, nested EXIF thumbnail skipping, progressive JPEG detection, and deduplication (`209` JVM unit tests across `42` files in both `github` and `fdroid` flavors), with full 13-language localization.
+
+---
+
 ## 🚀 What's New in Imava v1.1.143
 
 * **Expanded Lost-Media Recovery Engine (`MediaRecoveryHelper`, `MediaRepositoryImpl`, `MediaStoreDataSource`)**: Upgraded startup recovery (`moved_media_recovery_v2`) to walk all `Pictures/`, `DCIM/`, `Movies/`, and `Download/` subfolders (not just `created_albums`), publish stuck `IS_PENDING = 1` MediaStore rows, clear `isHidden = 1` on broken rows whose encrypted vault file is missing while the live original exists, and register `.nomedia` / unindexed files into `discovered_media`.

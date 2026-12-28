@@ -333,7 +333,6 @@ class MainViewModel @Inject constructor(
     val isRunningMediaRecovery: StateFlow<Boolean> = _isRunningMediaRecovery.asStateFlow()
 
     fun runLostMediaRecovery(
-        restoreTrashFiles: Boolean = false,
         salvageCachedPreviews: Boolean = false,
         onComplete: ((com.hrshd1eux.imava.core.util.LostMediaScanReport) -> Unit)? = null
     ) {
@@ -342,11 +341,10 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val report = repository.runLostMediaRecovery(
-                    restoreTrashFiles = restoreTrashFiles,
                     salvageCachedPreviews = salvageCachedPreviews
                 )
                 _lostMediaReport.value = report
-                if (report.autoRecoveredTotal > 0 || report.restoredTrashFilesCount > 0 || report.salvagedPreviewFilesCount > 0) {
+                if (report.autoRecoveredTotal > 0 || report.salvagedPreviewFilesCount > 0) {
                     refreshAll()
                 }
                 onComplete?.invoke(report)

@@ -1,12 +1,15 @@
 package com.hrshd1eux.imava.ui.common
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,7 +44,6 @@ fun LostMediaRecoveryDialog(
     report: LostMediaScanReport?,
     isRunning: Boolean,
     onRescan: () -> Unit,
-    onRestoreTrashFiles: () -> Unit,
     onSalvagePreviews: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -91,12 +93,55 @@ fun LostMediaRecoveryDialog(
                         )
                     }
                 } else {
-                    val totalTrashOnSystem = report.mediaStoreTrashCount + report.imavaTrashCount + report.oemTrashFiles.size
                     val nothingFoundAtAll = report.autoRecoveredTotal == 0 &&
-                        report.restoredTrashFilesCount == 0 &&
                         report.salvagedPreviewFilesCount == 0 &&
-                        totalTrashOnSystem == 0 &&
-                        report.previewCacheFiles.isEmpty()
+                        report.totalPreviewCandidates == 0
+
+                    if (!report.hasAllFilesAccess && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        Card(
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f)
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.recovery_all_files_needed_title),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onErrorContainer
+                                )
+                                Text(
+                                    text = stringResource(R.string.recovery_all_files_needed_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer
+                                )
+                                Button(
+                                    onClick = {
+                                        HapticUtil.performClick(context)
+                                        try {
+                                            context.startActivity(
+                                                Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
+                                                    data = Uri.parse("package:${context.packageName}")
+                                                }
+                                            )
+                                        } catch (_: Exception) {
+                                            runCatching {
+                                                context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(stringResource(R.string.settings_grant_access))
+                                }
+                            }
+                        }
+                    }
 
                     Card(
                         shape = RoundedCornerShape(12.dp),
@@ -130,52 +175,7 @@ fun LostMediaRecoveryDialog(
                         }
                     }
 
-                    if (totalTrashOnSystem > 0 || report.restoredTrashFilesCount > 0) {
-                        Card(
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.recovery_trash_sources_header),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = stringResource(
-                                        R.string.recovery_trash_counts_fmt,
-                                        report.mediaStoreTrashCount + report.imavaTrashCount,
-                                        report.oemTrashFiles.size
-                                    ),
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                                if (report.oemTrashFiles.isNotEmpty()) {
-                                    Button(
-                                        onClick = {
-                                            HapticUtil.performClick(context)
-                                            onRestoreTrashFiles()
-                                            Toast.makeText(
-                                                context,
-                                                context.getString(R.string.recovery_restored_trash_toast_fmt, report.oemTrashFiles.size),
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        },
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text(stringResource(R.string.recovery_restore_trash_btn_fmt, report.oemTrashFiles.size))
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    if (report.previewCacheFiles.isNotEmpty() || report.salvagedPreviewFilesCount > 0) {
+                    if (report.totalPreviewCandidates > 0 || report.salvagedPreviewFilesCount > 0) {
                         Card(
                             shape = RoundedCornerShape(12.dp),
                             colors = CardDefaults.cardColors(
@@ -193,7 +193,12 @@ fun LostMediaRecoveryDialog(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = stringResource(R.string.recovery_preview_count_fmt, report.previewCacheFiles.size),
+                                    text = stringResource(
+                                        R.string.recovery_preview_count_fmt,
+                                        report.totalPreviewCandidates,
+                                        report.previewCacheFiles.size,
+                                        report.carvedThumbdataCount
+                                    ),
                                     style = MaterialTheme.typography.bodySmall
                                 )
                                 Text(
@@ -201,20 +206,28 @@ fun LostMediaRecoveryDialog(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                if (report.previewCacheFiles.isNotEmpty()) {
+                                if (report.salvagedPreviewFilesCount > 0) {
+                                    Text(
+                                        text = stringResource(R.string.recovery_salvaged_previews_toast_fmt, report.salvagedPreviewFilesCount),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                if (report.totalPreviewCandidates > 0) {
                                     OutlinedButton(
                                         onClick = {
                                             HapticUtil.performClick(context)
                                             onSalvagePreviews()
                                             Toast.makeText(
                                                 context,
-                                                context.getString(R.string.recovery_salvaged_previews_toast_fmt, report.previewCacheFiles.size),
+                                                context.getString(R.string.recovery_salvaging_previews_started_fmt, report.totalPreviewCandidates),
                                                 Toast.LENGTH_SHORT
                                             ).show()
                                         },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text(stringResource(R.string.recovery_salvage_previews_btn_fmt, report.previewCacheFiles.size))
+                                        Text(stringResource(R.string.recovery_salvage_previews_btn_fmt, report.totalPreviewCandidates))
                                     }
                                 }
                             }

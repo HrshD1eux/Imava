@@ -2408,8 +2408,8 @@ class MediaRepositoryImpl @Inject constructor(
         val shouldScanStorage = !prefs.getBoolean("moved_media_recovery_v2", false)
         val report = executeRecoveryScan(
             scanStorage = shouldScanStorage,
+            fullStorageScan = false,
             collectDiagnostics = false,
-            restoreTrashFiles = false,
             salvageCachedPreviews = false
         )
         if (shouldScanStorage) {
@@ -2419,36 +2419,36 @@ class MediaRepositoryImpl @Inject constructor(
     }
 
     override suspend fun runLostMediaRecovery(
-        restoreTrashFiles: Boolean,
         salvageCachedPreviews: Boolean
     ): com.hrshd1eux.imava.core.util.LostMediaScanReport = withContext(Dispatchers.IO) {
         executeRecoveryScan(
             scanStorage = true,
+            fullStorageScan = true,
             collectDiagnostics = true,
-            restoreTrashFiles = restoreTrashFiles,
             salvageCachedPreviews = salvageCachedPreviews
         )
     }
 
     private suspend fun executeRecoveryScan(
         scanStorage: Boolean,
+        fullStorageScan: Boolean,
         collectDiagnostics: Boolean,
-        restoreTrashFiles: Boolean,
         salvageCachedPreviews: Boolean
     ): com.hrshd1eux.imava.core.util.LostMediaScanReport {
         var unhiddenCount = 0
         var pendingPublished = 0
         var reindexedCount = 0
-        var restoredTrashCount = 0
         var salvagedPreviewsCount = 0
-        var oemTrashFiles = emptyList<java.io.File>()
         var previewCacheFiles = emptyList<java.io.File>()
-        var mediaStoreTrashCount = 0
-        var imavaTrashCount = 0
+        var thumbdataFiles = emptyList<java.io.File>()
+        var carvedThumbdataCount = 0
+        var scannedVolumesCount = 0
+        val hasAllFilesAccess = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R ||
+            runCatching { android.os.Environment.isExternalStorageManager() }.getOrDefault(false)
 
         try {
             unhiddenCount += metadataDao.clearVaultlessHiddenFlags()
-            // Also restore any row marked hidden whose encrypted vault payload is missing while original still exists
+            // Restore any row marked hidden whose encrypted vault file is missing while original still exists
             val hiddenRows = try { metadataDao.getHiddenMetadata() } catch (_: Exception) { emptyList() }
             for (entity in hiddenRows) {
                 if (entity.vaultPath.isNotBlank() && !java.io.File(entity.vaultPath).exists()) {
@@ -2476,17 +2476,17 @@ class MediaRepositoryImpl @Inject constructor(
                 } catch (_: Exception) {
                     emptySet()
                 }
-                val roots = com.hrshd1eux.imava.core.util.MediaRecoveryHelper.collectPublicRecoveryRoots(context)
-                val oemDirs = if (collectDiagnostics) {
-                    com.hrshd1eux.imava.core.util.MediaRecoveryHelper.collectOemTrashDirs()
+                val roots = if (fullStorageScan) {
+                    com.hrshd1eux.imava.core.util.MediaRecoveryHelper.collectFullRecoveryRoots(context)
                 } else {
-                    emptyList()
+                    com.hrshd1eux.imava.core.util.MediaRecoveryHelper.collectPublicRecoveryRoots(context)
                 }
+                scannedVolumesCount = roots.size
 
-                val scanResult = com.hrshd1eux.imava.core.util.MediaRecoveryHelper.scanPublicRootsForUnindexed(
+                val scanResult = com.hrshd1eux.imava.core.util.MediaRecoveryHelper.scanFullStorageForUnindexed(
                     roots = roots,
                     indexedPaths = indexedPaths,
-                    oemTrashDirs = oemDirs
+                    maxDepth = if (fullStorageScan) Int.MAX_VALUE else 4
                 )
 
                 if (scanResult.normalFiles.isNotEmpty()) {
@@ -2514,36 +2514,32 @@ class MediaRepositoryImpl @Inject constructor(
                     reindexedCount += mediaStoreDataSource.upsertDiscoveredFiles(scanResult.noMediaFiles)
                 }
 
-                oemTrashFiles = scanResult.trashedFiles
-
-                if (restoreTrashFiles && oemTrashFiles.isNotEmpty()) {
-                    restoredTrashCount = com.hrshd1eux.imava.core.util.MediaRecoveryHelper.copyRecoveredFilesToPictures(
-                        context = context,
-                        sourceFiles = oemTrashFiles,
-                        targetSubfolder = "Recovered",
-                        previewOnly = false
-                    )
-                }
-
                 if (collectDiagnostics) {
-                    previewCacheFiles = com.hrshd1eux.imava.core.util.MediaRecoveryHelper.scanPreviewCaches(
-                        com.hrshd1eux.imava.core.util.MediaRecoveryHelper.collectPreviewCacheDirs(context)
+                    val previewDirs = com.hrshd1eux.imava.core.util.MediaRecoveryHelper.collectPreviewCacheDirs(context, roots)
+                    previewCacheFiles = com.hrshd1eux.imava.core.util.MediaRecoveryHelper.scanPreviewCaches(previewDirs)
+                    thumbdataFiles = com.hrshd1eux.imava.core.util.MediaRecoveryHelper.collectThumbdataFiles(previewDirs)
+                    carvedThumbdataCount = com.hrshd1eux.imava.core.util.MediaRecoveryHelper.countDistinctCarvedThumbdataJpegs(
+                        thumbdataFiles = thumbdataFiles
                     )
-                    if (salvageCachedPreviews && previewCacheFiles.isNotEmpty()) {
-                        salvagedPreviewsCount = com.hrshd1eux.imava.core.util.MediaRecoveryHelper.copyRecoveredFilesToPictures(
+
+                    if (salvageCachedPreviews) {
+                        val standaloneSaved = com.hrshd1eux.imava.core.util.MediaRecoveryHelper.copyRecoveredFilesToPictures(
                             context = context,
                             sourceFiles = previewCacheFiles,
                             targetSubfolder = "Recovered_Previews",
                             previewOnly = true
                         )
+                        val thumbdataSaved = com.hrshd1eux.imava.core.util.MediaRecoveryHelper.salvageThumbdataPreviewsToPictures(
+                            context = context,
+                            thumbdataFiles = thumbdataFiles,
+                            targetSubfolder = "Recovered_Previews"
+                        )
+                        salvagedPreviewsCount = standaloneSaved + thumbdataSaved
                     }
-                    mediaStoreTrashCount = try { mediaStoreDataSource.fetchTrashedMedia().size } catch (_: Exception) { 0 }
-                    val trashDir = try { java.io.File(context.filesDir, "imava_trash") } catch (_: Exception) { null }
-                    imavaTrashCount = trashDir?.listFiles()?.count { it.isFile && it.length() > 0L } ?: 0
                 }
             }
 
-            if (unhiddenCount > 0 || pendingPublished > 0 || reindexedCount > 0 || restoredTrashCount > 0 || salvagedPreviewsCount > 0) {
+            if (unhiddenCount > 0 || pendingPublished > 0 || reindexedCount > 0 || salvagedPreviewsCount > 0) {
                 invalidateHiddenTrashedCache()
                 invalidateThirdPartyCache()
                 mediaStoreDataSource.invalidateBucketsCache()
@@ -2556,12 +2552,12 @@ class MediaRepositoryImpl @Inject constructor(
             unhiddenFlagsRestored = unhiddenCount,
             pendingPublishedCount = pendingPublished,
             reindexedFilesCount = reindexedCount,
-            restoredTrashFilesCount = restoredTrashCount,
             salvagedPreviewFilesCount = salvagedPreviewsCount,
-            oemTrashFiles = oemTrashFiles,
-            mediaStoreTrashCount = mediaStoreTrashCount,
-            imavaTrashCount = imavaTrashCount,
-            previewCacheFiles = previewCacheFiles
+            previewCacheFiles = previewCacheFiles,
+            thumbdataFiles = thumbdataFiles,
+            carvedThumbdataCount = carvedThumbdataCount,
+            scannedVolumesCount = scannedVolumesCount,
+            hasAllFilesAccess = hasAllFilesAccess
         )
     }
 
