@@ -15,7 +15,9 @@ data class DatePositionHeader(
 data class MoveCopyResult(
     val successCount: Int,
     val failedDeleteItems: List<MediaItem> = emptyList(),
-    val createdTargetsForFailedDeletes: List<java.io.File> = emptyList()
+    val createdTargetsForFailedDeletes: List<java.io.File> = emptyList(),
+    val createdTargetUrisForFailedDeletes: List<android.net.Uri> = emptyList(),
+    val failedCount: Int = 0
 )
 
 interface MediaRepository {
@@ -57,6 +59,7 @@ interface MediaRepository {
     suspend fun batchRenameMedia(context: android.content.Context, itemsWithNewNames: List<Pair<MediaItem, String>>): Int
     suspend fun updateMediaDateTaken(context: android.content.Context, mediaItem: MediaItem, newDateMs: Long): Boolean
     suspend fun purgeExpiredTrashMedia(): Int
+    suspend fun recoverLostMovedMedia(): Int = 0
     suspend fun clearVaultCache(context: android.content.Context)
     suspend fun importUriToVault(context: android.content.Context, uri: android.net.Uri, isDecoy: Boolean = false): Boolean
     suspend fun restoreAllVaultMedia(context: android.content.Context): Int

@@ -67,6 +67,12 @@ interface MetadataDao {
     @Query("DELETE FROM media_metadata WHERE isHidden = 1")
     suspend fun deleteHiddenMetadata()
 
+    @Query("UPDATE media_metadata SET isHidden = 0 WHERE isHidden = 1 AND vaultPath = ''")
+    suspend fun clearVaultlessHiddenFlags(): Int
+
+    @Query("DELETE FROM media_metadata WHERE isHidden = 0 AND isTrashed = 0 AND isFavorite = 0 AND tags = '' AND dateTaken <= 0")
+    suspend fun purgeEmptyMetadataRows(): Int
+
     @Query("UPDATE media_metadata SET tags = :tags WHERE mediaId = :mediaId")
     suspend fun updateTags(mediaId: Long, tags: String)
 }

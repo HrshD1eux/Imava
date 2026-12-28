@@ -1,3 +1,12 @@
+## 🚀 What's New in Imava v1.1.142
+
+* **Scoped-Storage & FUSE-Safe Album Move/Copy (`MediaRepositoryImpl`, `MediaStoreDataSource`)**: Rebuilt `moveOrCopyMedia` to insert targets cleanly through MediaStore (`RELATIVE_PATH` / `IS_PENDING`) under Scoped Storage, prevent Android FUSE `renameTo` from calling `contentResolver.delete(item.uri)` on the moved file (deleting old MediaStore rows only when a strictly distinct stale row remains at `oldPath`), persist `.nomedia` destinations via `upsertDiscoveredItem`, and validate target file size and EXIF tags before deleting sources.
+* **Lost Move Recovery & Persistent User Albums (`MetadataDao`, `MainViewModel`, `MoveCopyAlbumDialog`)**: Removed the unsafe `isHidden = true` tombstone during album moves, added automatic `recoverLostMovedMedia()` on startup (`clearVaultlessHiddenFlags()` + background target path scan) to restore any orphaned hidden non-vault photos, persisted `+ Create New Album` and `materialized_albums` across refreshes, and added URI + file rollback if a `1007` delete confirmation is canceled.
+* **Instant Favorites & Empty Filter States (`TimelineScreen`, `MainViewModel`, `MediaRepositoryImpl`)**: Propagated explicit terminal `LoadStates` (`NotLoading(endOfPaginationReached = true)`) across in-memory `PagingData.from`/`empty` flows, routed `MediaFilterType.FAVORITES` directly to cached favorites, added per-source readiness flags (`hasMediaLoaded`, `hasFavoritesLoaded`, `hasTrashedLoaded`, `hasHiddenLoaded`), and added `thirdPartyCacheChecked` so empty filters, empty Favorites, and empty albums appear immediately without infinite shimmer skeletons.
+* **Expanded Regression Coverage (`MediaRepositoryImplTest`, `MainViewModelTest`, `GitLabFixesIntegrationTest`)**: Added 6 JVM unit tests (`205` total tests) and 2 Android 15 instrumented integration tests covering Scoped Storage moves, FUSE all-files moves, lost-media recovery, and instant empty filter states.
+
+---
+
 ## 🚀 What's New in Imava v1.1.141
 
 * **Cross-Device Vault Backups (`IMAVABK2`) & Picker Lock Guard (`VaultBackupManager`, `AppLockManager`)**: Vault export now prompts for the passphrase first, prevents `ON_STOP` from locking/bouncing the Vault out from under SAF `CreateDocument`/`OpenDocument` pickers, cleans failed empty files, and streams 64 KB AES-256-GCM chunks decrypting `AndroidKeyStore`-locked media on export and re-encrypting on import so backups restore cleanly across devices or reinstalls.

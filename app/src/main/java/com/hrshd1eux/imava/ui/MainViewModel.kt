@@ -991,6 +991,18 @@ class MainViewModel @Inject constructor(
 
 
 
+    private val _hasMediaLoaded = MutableStateFlow(false)
+    val hasMediaLoaded: StateFlow<Boolean> = _hasMediaLoaded.asStateFlow()
+
+    private val _hasFavoritesLoaded = MutableStateFlow(false)
+    val hasFavoritesLoaded: StateFlow<Boolean> = _hasFavoritesLoaded.asStateFlow()
+
+    private val _hasTrashedLoaded = MutableStateFlow(false)
+    val hasTrashedLoaded: StateFlow<Boolean> = _hasTrashedLoaded.asStateFlow()
+
+    private val _hasHiddenLoaded = MutableStateFlow(false)
+    val hasHiddenLoaded: StateFlow<Boolean> = _hasHiddenLoaded.asStateFlow()
+
     private val _favorites = MutableStateFlow<List<MediaItem>>(emptyList())
     val favorites: StateFlow<List<MediaItem>> = _favorites.asStateFlow()
 
@@ -1658,6 +1670,16 @@ class MainViewModel @Inject constructor(
         return title
     }
 
+    private val completedPagingLoadStates = androidx.paging.LoadStates(
+        refresh = androidx.paging.LoadState.NotLoading(endOfPaginationReached = true),
+        prepend = androidx.paging.LoadState.NotLoading(endOfPaginationReached = true),
+        append = androidx.paging.LoadState.NotLoading(endOfPaginationReached = true)
+    )
+
+    private fun toCompletedPagingData(items: List<MediaItem>): PagingData<MediaItem> =
+        if (items.isEmpty()) PagingData.empty(completedPagingLoadStates)
+        else PagingData.from(items, completedPagingLoadStates)
+
     val pagingDataFlow: Flow<PagingData<TimelineItem>> = combine(
         combine(snapshotFlow { currentBucketId }, _currentCategoryName) { bId, cat -> Pair(bId, cat) },
         combine(snapshotFlow { sortMode }, snapshotFlow { sortOrder }) { mode, order -> Pair(mode, order) },
@@ -1665,62 +1687,70 @@ class MainViewModel @Inject constructor(
         com.hrshd1eux.imava.core.util.AppLockManager.lockStateVersion,
         combine(_selectedFilter, _selectedCustomTag, refreshTrigger, vaultState.vaultConfigVersion) { f, tag, r, _ -> Triple(f, tag, r) }
     ) { (bucketId, category), (mode, order), excluded, _, (filter, customTag, _) ->
+        val activeBucketIds = if (bucketId != null) {
+            currentBucketIds.ifEmpty { listOf(bucketId) }.toSet()
+        } else {
+            emptySet()
+        }
         val itemsFlow: Flow<PagingData<MediaItem>> = if (category == "Trash") {
             trashed.map { list ->
                 if (com.hrshd1eux.imava.core.util.AppLockManager.isTrashLocked(application)) {
-                    PagingData.empty()
+                    toCompletedPagingData(emptyList())
                 } else {
                     val sorted = list.sortedWith(
                         compareByDescending<MediaItem> { if (it.trashTime > 0L) it.trashTime else it.dateTaken }.thenByDescending { it.id }
                     )
-                    PagingData.from(sorted)
+                    toCompletedPagingData(sorted)
                 }
-            }
+            }.flowOn(Dispatchers.Default)
         } else if (category == "Hidden Vault") {
             hidden.map { list ->
                 val sorted = if (order == SortOrder.OLDEST_FIRST) list.sortedBy { it.dateTaken } else list.sortedByDescending { it.dateTaken }
-                PagingData.from(sorted)
-            }
+                toCompletedPagingData(sorted)
+            }.flowOn(Dispatchers.Default)
         } else if (category?.startsWith("Smart:") == true) {
             visibleMediaItems.map { allItems ->
-                val sorted = if (order == SortOrder.OLDEST_FIRST) allItems.sortedBy { it.dateTaken } else allItems.sortedByDescending { it.dateTaken }
-                PagingData.from(sorted)
+                toCompletedPagingData(allItems)
             }
         } else if (!customTag.isNullOrBlank()) {
             visibleMediaItems.map { allItems ->
                 val tagFiltered = allItems.filter { item ->
-                    val matchesBucket = if (bucketId != null) item.bucketId == bucketId else true
+                    val matchesBucket = if (bucketId != null) item.bucketId in activeBucketIds else true
                     matchesBucket && item.tags.any { t -> t.equals(customTag, ignoreCase = true) }
                 }
-                val sorted = if (order == SortOrder.OLDEST_FIRST) tagFiltered.sortedBy { it.dateTaken } else tagFiltered.sortedByDescending { it.dateTaken }
-                PagingData.from(sorted)
-            }
-        } else if (filter == MediaFilterType.SCREENSHOTS || filter == MediaFilterType.FAVORITES || filter == MediaFilterType.GIFS || filter == MediaFilterType.RAW) {
-            visibleMediaItems.map { allItems ->
-                val chipFiltered = allItems.filter { item ->
-                    val matchesBucket = if (bucketId != null) item.bucketId == bucketId else true
-                    matchesBucket && matchesFilter(item, filter)
-                }
-                val sorted = if (order == SortOrder.OLDEST_FIRST) chipFiltered.sortedBy { it.dateTaken } else chipFiltered.sortedByDescending { it.dateTaken }
-                PagingData.from(sorted)
-            }
-        } else when (category) {
-            "Favorites" -> favorites.map { list ->
+                toCompletedPagingData(tagFiltered)
+            }.flowOn(Dispatchers.Default)
+        } else if (filter == MediaFilterType.FAVORITES || category == "Favorites") {
+            favorites.map { list ->
                 val lockSnapshot = com.hrshd1eux.imava.core.util.AppLockManager.getLockedSnapshot(application)
                 val filtered = if (bucketId != null) {
                     if (lockSnapshot.isLockedForSession(bucketId, currentBucketName)) emptyList()
-                    else list.filter { it.bucketId == bucketId }
-                } else list.filter { !excluded.contains(it.bucketId.toString()) && !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName) }
+                    else list.filter { it.bucketId in activeBucketIds }
+                } else {
+                    list.filter {
+                        !excluded.contains(it.bucketId.toString()) &&
+                            !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName)
+                    }
+                }
                 val sorted = if (order == SortOrder.OLDEST_FIRST) filtered.sortedBy { it.dateTaken } else filtered.sortedByDescending { it.dateTaken }
-                PagingData.from(sorted)
-            }
+                toCompletedPagingData(sorted)
+            }.flowOn(Dispatchers.Default)
+        } else if (filter == MediaFilterType.SCREENSHOTS || filter == MediaFilterType.GIFS || filter == MediaFilterType.RAW) {
+            visibleMediaItems.map { allItems ->
+                val chipFiltered = allItems.filter { item ->
+                    val matchesBucket = if (bucketId != null) item.bucketId in activeBucketIds else true
+                    matchesBucket && matchesFilter(item, filter)
+                }
+                toCompletedPagingData(chipFiltered)
+            }.flowOn(Dispatchers.Default)
+        } else when (category) {
             "Videos" -> Pager(
                 config = PagingConfig(pageSize = 100, prefetchDistance = 120, enablePlaceholders = false),
                 pagingSourceFactory = { MediaPagingSource(repository, bucketId, currentBucketIds.ifEmpty { null }, order, com.hrshd1eux.imava.data.media.MediaTypeFilter.VIDEOS) }
             ).flow.map { pagingData ->
                 val lockSnapshot = com.hrshd1eux.imava.core.util.AppLockManager.getLockedSnapshot(application)
                 if (bucketId != null) {
-                    if (lockSnapshot.isLockedForSession(bucketId, currentBucketName)) PagingData.empty()
+                    if (lockSnapshot.isLockedForSession(bucketId, currentBucketName)) toCompletedPagingData(emptyList())
                     else pagingData.filter { !it.isTrashed && !it.isHidden }
                 } else pagingData.filter { !it.isTrashed && !it.isHidden && !excluded.contains(it.bucketId.toString()) && !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName) }
             }
@@ -1732,7 +1762,7 @@ class MainViewModel @Inject constructor(
                 ).flow.map { pagingData ->
                     val lockSnapshot = com.hrshd1eux.imava.core.util.AppLockManager.getLockedSnapshot(application)
                     if (bucketId != null) {
-                        if (lockSnapshot.isLockedForSession(bucketId, currentBucketName)) PagingData.empty()
+                        if (lockSnapshot.isLockedForSession(bucketId, currentBucketName)) toCompletedPagingData(emptyList())
                         else pagingData.filter { !it.isTrashed && !it.isHidden }
                     } else pagingData.filter { !it.isTrashed && !it.isHidden && !excluded.contains(it.bucketId.toString()) && !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName) }
                 }
@@ -1783,6 +1813,7 @@ class MainViewModel @Inject constructor(
                 repository.getMediaFlow(bucketId, order)
             }.collect { items ->
                 _mediaItems.value = items
+                _hasMediaLoaded.value = true
                 _isInitialScanning.value = false
             }
         }
@@ -1795,11 +1826,13 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             repository.getFavoriteMediaFlow().collect {
                 _favorites.value = it
+                _hasFavoritesLoaded.value = true
             }
         }
         viewModelScope.launch {
             repository.getTrashedMediaFlow().collect {
                 _trashed.value = it
+                _hasTrashedLoaded.value = true
             }
         }
         viewModelScope.launch {
@@ -1809,6 +1842,7 @@ class MainViewModel @Inject constructor(
                 repository.getHiddenMediaFlow(isVaultUnlocked = unlocked, isDecoy = isDecoy)
             }.collect {
                 _hidden.value = it
+                _hasHiddenLoaded.value = true
             }
         }
         
@@ -1827,6 +1861,12 @@ class MainViewModel @Inject constructor(
         // Cold-boot lightweight maintenance (zero background filesystem deep scans on startup)
         viewModelScope.launch(Dispatchers.IO) {
             try {
+                val recovered = repository.recoverLostMovedMedia()
+                if (recovered > 0) {
+                    withContext(Dispatchers.Main) {
+                        refreshAll()
+                    }
+                }
                 repository.purgeExpiredTrashMedia()
                 com.hrshd1eux.imava.core.util.AppUpdateManager.cleanUpOldUpdates(application)
                 com.hrshd1eux.imava.core.util.VaultCacheManager.clearCache(application)
@@ -2015,16 +2055,22 @@ class MainViewModel @Inject constructor(
     fun createEmptyAlbum(context: Context, albumName: String) {
         viewModelScope.launch {
             try {
+                val cleanName = albumName.trim()
+                if (cleanName.isEmpty()) return@launch
+                val picturesDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_PICTURES)
+                val newAlbumDir = java.io.File(picturesDir, cleanName)
+                val materialized = newAlbumDir.exists() || try { newAlbumDir.mkdirs() } catch (_: Exception) { false }
+
                 val userPrefs = context.getSharedPreferences("user_albums", Context.MODE_PRIVATE)
                 val currentSet = userPrefs.getStringSet("created_albums", emptySet()) ?: emptySet()
-                val updatedSet = currentSet.toMutableSet().apply { add(albumName) }
-                userPrefs.edit().putStringSet("created_albums", updatedSet).commit()
-
-                val picturesDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_PICTURES)
-                val newAlbumDir = java.io.File(picturesDir, albumName)
-                if (!newAlbumDir.exists()) {
-                    newAlbumDir.mkdirs()
+                val updatedSet = currentSet.toMutableSet().apply { add(cleanName) }
+                val editor = userPrefs.edit().putStringSet("created_albums", updatedSet)
+                if (materialized) {
+                    val matSet = (userPrefs.getStringSet("materialized_albums", emptySet()) ?: emptySet()).toMutableSet().apply { add(cleanName) }
+                    editor.putStringSet("materialized_albums", matSet)
                 }
+                editor.commit()
+
                 refreshAll()
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -2045,7 +2091,12 @@ class MainViewModel @Inject constructor(
                 val userPrefs = context.getSharedPreferences("user_albums", Context.MODE_PRIVATE)
                 val currentSet = userPrefs.getStringSet("created_albums", emptySet()) ?: emptySet()
                 val updatedSet = currentSet.filter { !it.equals(bucketName, ignoreCase = true) }.toSet()
-                userPrefs.edit().putStringSet("created_albums", updatedSet).commit()
+                val matSet = userPrefs.getStringSet("materialized_albums", emptySet()) ?: emptySet()
+                val updatedMatSet = matSet.filter { !it.equals(bucketName, ignoreCase = true) }.toSet()
+                userPrefs.edit()
+                    .putStringSet("created_albums", updatedSet)
+                    .putStringSet("materialized_albums", updatedMatSet)
+                    .commit()
 
                 // 2. Immediately evict from ViewModel state
                 if (currentBucketId == bucketId) {
@@ -2293,6 +2344,8 @@ class MainViewModel @Inject constructor(
 
     private var pendingMoveSourceItems: List<MediaItem>? = null
     private var pendingMoveRollbackTargets: List<java.io.File>? = null
+    private var pendingMoveRollbackUris: List<Uri>? = null
+    private var pendingMovePreviousSuccessCount: Int = 0
     private var pendingMoveOnComplete: ((Int) -> Unit)? = null
 
     fun moveOrCopyMedia(
@@ -2316,10 +2369,13 @@ class MainViewModel @Inject constructor(
                 }
                 val moveResult = result.getOrNull()
                 val count = moveResult?.successCount ?: 0
+                val failedCount = moveResult?.failedCount ?: 0
 
                 if (moveResult != null && moveResult.failedDeleteItems.isNotEmpty()) {
                     pendingMoveSourceItems = moveResult.failedDeleteItems
                     pendingMoveRollbackTargets = moveResult.createdTargetsForFailedDeletes
+                    pendingMoveRollbackUris = moveResult.createdTargetUrisForFailedDeletes
+                    pendingMovePreviousSuccessCount = (count - moveResult.failedDeleteItems.size).coerceAtLeast(0)
                     pendingMoveOnComplete = onComplete
 
                     val activity = context.findActivity()
@@ -2341,16 +2397,22 @@ class MainViewModel @Inject constructor(
                                 )
                             } catch (e: Exception) {
                                 e.printStackTrace()
-                                moveResult.createdTargetsForFailedDeletes.forEach { it.delete() }
-                                pendingMoveSourceItems = null
-                                pendingMoveRollbackTargets = null
-                                pendingMoveOnComplete = null
+                                rollbackPendingMoveTargets(
+                                    context,
+                                    moveResult.createdTargetUrisForFailedDeletes,
+                                    moveResult.createdTargetsForFailedDeletes
+                                )
+                                clearPendingMoveState()
+                                refreshAll()
                                 safeToast(context, localizedString(context, R.string.vm_move_failed_fmt, e.message ?: ""))
                             }
                         } else if (android.os.Build.VERSION.SDK_INT == android.os.Build.VERSION_CODES.Q) {
                             try {
                                 val firstUri = moveResult.failedDeleteItems.first().uri
                                 context.contentResolver.delete(firstUri, null, null)
+                                clearPendingMoveState()
+                                refreshAll()
+                                onComplete(count)
                             } catch (secEx: android.app.RecoverableSecurityException) {
                                 val intentSender = secEx.userAction.actionIntent.intentSender
                                 activity.startIntentSenderForResult(
@@ -2363,30 +2425,37 @@ class MainViewModel @Inject constructor(
                                 )
                             } catch (e: Exception) {
                                 e.printStackTrace()
-                                moveResult.createdTargetsForFailedDeletes.forEach { it.delete() }
-                                pendingMoveSourceItems = null
-                                pendingMoveRollbackTargets = null
-                                pendingMoveOnComplete = null
+                                rollbackPendingMoveTargets(
+                                    context,
+                                    moveResult.createdTargetUrisForFailedDeletes,
+                                    moveResult.createdTargetsForFailedDeletes
+                                )
+                                clearPendingMoveState()
+                                refreshAll()
                             }
                         } else {
-                            loadBuckets()
                             refreshAll()
                             onComplete(count)
                         }
                     } else {
-                        moveResult.createdTargetsForFailedDeletes.forEach { it.delete() }
-                        pendingMoveSourceItems = null
-                        pendingMoveRollbackTargets = null
-                        pendingMoveOnComplete = null
+                        rollbackPendingMoveTargets(
+                            context,
+                            moveResult.createdTargetUrisForFailedDeletes,
+                            moveResult.createdTargetsForFailedDeletes
+                        )
+                        clearPendingMoveState()
+                        refreshAll()
                         safeToast(context, localizedString(context, R.string.vm_move_failed_no_activity))
                     }
                 } else {
-                    loadBuckets()
                     refreshAll()
                     if (count > 0) {
                         try { com.hrshd1eux.imava.core.util.HapticUtil.performSuccess(context) } catch (_: Exception) {}
                         val resId = if (isCopy) R.string.vm_copied_to_album_fmt else R.string.vm_moved_to_album_fmt
                         safeToast(context, localizedString(context, resId, count, targetDirectory.name))
+                    } else if (failedCount > 0) {
+                        try { com.hrshd1eux.imava.core.util.HapticUtil.performError(context) } catch (_: Exception) {}
+                        safeToast(context, localizedString(context, R.string.vm_move_failed_fmt, ""))
                     } else if (items.isNotEmpty()) {
                         safeToast(context, localizedString(context, R.string.vm_items_already_in_album))
                     }
@@ -2396,6 +2465,35 @@ class MainViewModel @Inject constructor(
                 _batchOperationProgress.value = null
             }
         }
+    }
+
+    private suspend fun rollbackPendingMoveTargets(
+        context: Context?,
+        targetUris: List<Uri>?,
+        targetFiles: List<java.io.File>?
+    ) {
+        if (context != null && !targetUris.isNullOrEmpty()) {
+            targetUris.forEach { uri ->
+                val targetId = try { android.content.ContentUris.parseId(uri) } catch (_: Exception) { 0L }
+                if (targetId > 0L) {
+                    try { repository.deleteMetadataPermanently(targetId) } catch (_: Exception) {}
+                }
+                try { context.contentResolver.delete(uri, null, null) } catch (_: Exception) {}
+            }
+        }
+        targetFiles?.forEach { tgt ->
+            try {
+                if (tgt.exists()) tgt.delete()
+            } catch (_: Exception) {}
+        }
+    }
+
+    private fun clearPendingMoveState() {
+        pendingMoveSourceItems = null
+        pendingMoveRollbackTargets = null
+        pendingMoveRollbackUris = null
+        pendingMovePreviousSuccessCount = 0
+        pendingMoveOnComplete = null
     }
 
     fun moveOrCopySelectedMedia(
@@ -3586,13 +3684,14 @@ class MainViewModel @Inject constructor(
                 1007 -> {
                     val sourceItems = pendingMoveSourceItems
                     val rollbackTargets = pendingMoveRollbackTargets
+                    val prevSuccessCount = pendingMovePreviousSuccessCount
                     val onCompleteCallback = pendingMoveOnComplete
                     if (sourceItems != null) {
                         viewModelScope.launch {
                             val scanned = mutableListOf<String>()
                             sourceItems.forEach { src ->
                                 repository.deleteMetadataPermanently(src.id)
-                                scanned.add(src.path)
+                                if (src.path.isNotBlank()) scanned.add(src.path)
                             }
                             rollbackTargets?.forEach { tgt ->
                                 scanned.add(tgt.absolutePath)
@@ -3611,16 +3710,14 @@ class MainViewModel @Inject constructor(
                                     advanceActiveMediaItem(currentActive)
                                 }
                             }
-                            pendingMoveSourceItems = null
-                            pendingMoveRollbackTargets = null
-                            pendingMoveOnComplete = null
-                            loadBuckets()
+                            val totalMoved = prevSuccessCount + sourceItems.size
+                            clearPendingMoveState()
                             refreshAll()
                             if (context != null) {
                                 try { com.hrshd1eux.imava.core.util.HapticUtil.performSuccess(context) } catch (_: Exception) {}
-                                safeToast(context, localizedString(context, R.string.vm_moved_success_fmt, sourceItems.size))
+                                safeToast(context, localizedString(context, R.string.vm_moved_success_fmt, totalMoved))
                             }
-                            onCompleteCallback?.invoke(sourceItems.size)
+                            onCompleteCallback?.invoke(totalMoved)
                         }
                     }
                 }
@@ -3665,15 +3762,14 @@ class MainViewModel @Inject constructor(
                     refreshAll()
                 }
             } else if (requestCode == 1007) {
-                // Rollback: delete newly copied target files so no duplicate is created
+                // Rollback: delete newly copied target files/URIs so no duplicate is created
                 viewModelScope.launch {
-                    pendingMoveRollbackTargets?.forEach { tgt ->
-                        try { tgt.delete() } catch (_: Exception) {}
-                    }
-                    pendingMoveSourceItems = null
-                    pendingMoveRollbackTargets = null
-                    pendingMoveOnComplete = null
-                    loadBuckets()
+                    rollbackPendingMoveTargets(
+                        context,
+                        pendingMoveRollbackUris,
+                        pendingMoveRollbackTargets
+                    )
+                    clearPendingMoveState()
                     refreshAll()
                     if (context != null) {
                         safeToast(context, localizedString(context, R.string.vm_move_cancelled_perm_denied))

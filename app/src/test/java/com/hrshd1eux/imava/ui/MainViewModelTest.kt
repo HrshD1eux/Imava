@@ -9,6 +9,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -493,5 +494,64 @@ class MainViewModelTest {
 
         assertEquals(2, callbackCount)
         coVerify(exactly = 2) { mockRepository.importUriToVault(any(), any()) }
+    }
+
+    @Test
+    fun testPagingDataFlow_emptyFavoritesFilter_emitsCompletedNotLoadingState() = runTest(testDispatcher) {
+        viewModel.setSelectedFilter(MediaFilterType.FAVORITES)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val differ = androidx.paging.AsyncPagingDataDiffer(
+            diffCallback = object : androidx.recyclerview.widget.DiffUtil.ItemCallback<com.hrshd1eux.imava.data.model.TimelineItem>() {
+                override fun areItemsTheSame(
+                    oldItem: com.hrshd1eux.imava.data.model.TimelineItem,
+                    newItem: com.hrshd1eux.imava.data.model.TimelineItem
+                ) = oldItem == newItem
+
+                override fun areContentsTheSame(
+                    oldItem: com.hrshd1eux.imava.data.model.TimelineItem,
+                    newItem: com.hrshd1eux.imava.data.model.TimelineItem
+                ) = oldItem == newItem
+            },
+            updateCallback = object : androidx.recyclerview.widget.ListUpdateCallback {
+                override fun onInserted(position: Int, count: Int) {}
+                override fun onRemoved(position: Int, count: Int) {}
+                override fun onMoved(fromPosition: Int, toPosition: Int) {}
+                override fun onChanged(position: Int, count: Int, payload: Any?) {}
+            },
+            mainDispatcher = testDispatcher,
+            workerDispatcher = testDispatcher
+        )
+
+        val job = backgroundScope.launch {
+            viewModel.pagingDataFlow.collect { pagingData ->
+                differ.submitData(pagingData)
+            }
+        }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(0, differ.itemCount)
+        org.junit.Assert.assertTrue(viewModel.hasFavoritesLoaded.value)
+        val latestLoadState = differ.loadStateFlow.first()
+        org.junit.Assert.assertTrue(latestLoadState.refresh is androidx.paging.LoadState.NotLoading)
+        job.cancel()
+    }
+
+    @Test
+    fun testInit_runsLostMovedMediaRecoveryAndRefreshesWhenRecovered() = runTest(testDispatcher) {
+        val mockRepo = mockk<MediaRepository>(relaxed = true)
+        every { mockRepo.getFavoriteMediaFlow() } returns flowOf(emptyList())
+        every { mockRepo.getHiddenMediaFlow() } returns flowOf(emptyList())
+        every { mockRepo.getTrashedMediaFlow() } returns flowOf(emptyList())
+        every { mockRepo.observeMediaChanges() } returns kotlinx.coroutines.flow.emptyFlow()
+        every { mockRepo.getMediaFlow(any(), any(), any()) } returns flowOf(emptyList())
+        coEvery { mockRepo.recoverLostMovedMedia() } returns 3
+
+        val vm = MainViewModel(mockApplication, mockRepo, SavedStateHandle())
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { mockRepo.recoverLostMovedMedia() }
+        coVerify(atLeast = 1) { mockRepo.getBuckets() }
+        assertEquals(true, vm.hasMediaLoaded.value)
     }
 }

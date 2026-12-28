@@ -473,10 +473,26 @@ fun TimelineScreen(
             }
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                val hasMediaLoaded by viewModel.hasMediaLoaded.collectAsState()
+                val hasFavoritesLoaded by viewModel.hasFavoritesLoaded.collectAsState()
+                val hasTrashedLoaded by viewModel.hasTrashedLoaded.collectAsState()
+                val hasHiddenLoaded by viewModel.hasHiddenLoaded.collectAsState()
                 val isPagingLoading = lazyPagingItems.loadState.refresh is androidx.paging.LoadState.Loading
 
+                val showLoadingSkeleton = lazyPagingItems.itemCount == 0 && when {
+                    currentCategory == "Hidden Vault" -> !hasHiddenLoaded
+                    currentCategory == "Trash" -> !hasTrashedLoaded
+                    currentCategory == "Favorites" || currentFilter == MediaFilterType.FAVORITES -> !hasFavoritesLoaded
+                    currentCategory?.startsWith("Smart:") == true ||
+                        !selectedCustomTag.isNullOrBlank() ||
+                        currentFilter == MediaFilterType.SCREENSHOTS ||
+                        currentFilter == MediaFilterType.GIFS ||
+                        currentFilter == MediaFilterType.RAW -> !hasMediaLoaded
+                    else -> isPagingLoading
+                }
+
                 if (lazyPagingItems.itemCount == 0) {
-                    if (isPagingLoading && currentCategory != "Hidden Vault") {
+                    if (showLoadingSkeleton) {
                         TimelineSkeletonGrid(columns = viewModel.gridColumnCount)
                     } else {
                         Box(

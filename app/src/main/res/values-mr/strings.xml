@@ -1750,4 +1750,12 @@
     <string name="wn_v141_gestures_and_viewer_desc">तिरपे स्वाइप अडकणे सुधारले, फोकल-पॉइंट झूम/फ्लिंग, स्मूद व्हिडिओ आवाज नियंत्रण, लॉंग-प्रेस निवड ड्रॅग आणि नेहमी-सक्रिय स्क्रबर जोडले.</string>
     <string name="wn_v141_webdav_tofu_perf_title">WebDAV TLS पडताळणी आणि संपादक वेग</string>
     <string name="wn_v141_webdav_tofu_perf_desc">WebDAV साठी SHA-256 प्रमाणपत्र तपासणी, रिमोट HTTP अटकाव, पार्श्वभूमी लॉक कॅशिंग आणि फोटो संपादकात GPU वेक्टर मार्कअप जोडले.</string>
+    <string name="wn_v142_scoped_move_safety_title">अल्बममध्ये सुरक्षित हलवणे व कॉपी करणे</string>
+    <string name="wn_v142_scoped_move_safety_desc">Scoped Storage मध्ये MediaStore द्वारे अचूक लेखन, FUSE डुप्लिकेट-URI हटवणे टाळणे आणि मूळ फाइल काढण्यापूर्वी आकार व EXIF तपासण्यासाठी हलवणे व कॉपी सुधारित केले.</string>
+    <string name="wn_v142_lost_media_recovery_title">हरवलेले फोटो पुनर्प्राप्ती व कायमचे अल्बम</string>
+    <string name="wn_v142_lost_media_recovery_desc">अल्बम हलवताना असुरक्षित लपवलेली खूण काढली, व्हॉल्टबाहेरील लपवलेल्या मीडियासाठी स्टार्टअप पुनर्प्राप्ती जोडली आणि तयार केलेले अल्बम रीस्टार्टनंतरही टिकतात.</string>
+    <string name="wn_v142_instant_empty_states_title">झटपट आवडते व रिकामे फिल्टर दृश्य</string>
+    <string name="wn_v142_instant_empty_states_desc">रिकामे आवडते, मीडिया फिल्टर आणि नवीन अल्बममधील अखंड लोडिंग शिमर काढून रिकामी स्थिती लगेच दिसेल अशी केली.</string>
+    <string name="wn_v142_move_rollback_and_tests_title">रद्द केल्यावर स्वच्छ रोलबॅक व चाचण्या</string>
+    <string name="wn_v142_move_rollback_and_tests_desc">प्रलंबित हलवण्याची परवानगी रद्द केल्यास अनावश्यक लक्ष्य फाइल्स आता स्वच्छ होतात, नवीन युनिट व Android 15 चाचण्यांसह.</string>
 </resources>

@@ -1750,4 +1750,12 @@
     <string name="wn_v141_gestures_and_viewer_desc">Устранены зависания при диагональном свайпе, добавлены зум к точке касания и инерция, плавная громкость в плеере, выделение перетаскиванием после долгого нажатия и постоянно активный скраббер.</string>
     <string name="wn_v141_webdav_tofu_perf_title">Проверка TLS WebDAV и ускорение редактора</string>
     <string name="wn_v141_webdav_tofu_perf_desc">Добавлена проверка SHA-256 TOFU и блокировка удалённого HTTP для WebDAV, фоновое кэширование блокировок альбомов и GPU-отрисовка разметки в редакторе.</string>
+    <string name="wn_v142_scoped_move_safety_title">Безопасное перемещение и копирование в альбомы</string>
+    <string name="wn_v142_scoped_move_safety_desc">Перемещение и копирование теперь корректно записывают файлы через MediaStore при Scoped Storage, исключают удаление дублирующихся URI в FUSE и проверяют размер и EXIF перед удалением оригинала.</string>
+    <string name="wn_v142_lost_media_recovery_title">Восстановление фото и сохранение альбомов</string>
+    <string name="wn_v142_lost_media_recovery_desc">Убрана небезопасная скрытая пометка при перемещении в альбомы, добавлено автовосстановление скрытых файлов вне сейфа при запуске и сохранение созданных альбомов.</string>
+    <string name="wn_v142_instant_empty_states_title">Мгновенный пустой экран в Избранном и фильтрах</string>
+    <string name="wn_v142_instant_empty_states_desc">Устранена бесконечная загрузка в пустом Избранном, фильтрах и новых альбомах — пустой статус отображается сразу.</string>
+    <string name="wn_v142_move_rollback_and_tests_title">Очистка при отмене и регрессионные тесты</string>
+    <string name="wn_v142_move_rollback_and_tests_desc">Отмена запроса на перемещение теперь корректно удаляет незавершённые копии, что защищено новыми модульными тестами и тестами Android 15.</string>
 </resources>

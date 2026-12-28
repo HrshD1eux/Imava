@@ -1751,4 +1751,12 @@
     <string name="wn_v141_gestures_and_viewer_desc">Se corrigieron bloqueos al deslizar en diagonal, se añadió zoom al punto táctil con límites, pasos suaves de volumen en vídeo, selección por pulsación larga y barra lateral siempre activa.</string>
     <string name="wn_v141_webdav_tofu_perf_title">Verificación TLS WebDAV y Rendimiento del Editor</string>
     <string name="wn_v141_webdav_tofu_perf_desc">Verificación SHA-256 TOFU y bloqueo HTTP remoto en WebDAV, caché en segundo plano para álbumes bloqueados y trazos vectoriales GPU en el editor.</string>
+    <string name="wn_v142_scoped_move_safety_title">Mover y copiar en álbumes de forma segura</string>
+    <string name="wn_v142_scoped_move_safety_desc">Se reescribieron mover y copiar para insertar correctamente mediante MediaStore con almacenamiento limitado, evitar eliminaciones por URI duplicada en FUSE y validar tamaño y EXIF antes de borrar el origen.</string>
+    <string name="wn_v142_lost_media_recovery_title">Recuperación automática y álbumes persistentes</string>
+    <string name="wn_v142_lost_media_recovery_desc">Se eliminó la marca oculta insegura al mover álbumes, se añadió recuperación automática al iniciar para elementos ocultos fuera de la bóveda y se guardan los álbumes creados tras reiniciar.</string>
+    <string name="wn_v142_instant_empty_states_title">Favoritos y filtros vacíos al instante</string>
+    <string name="wn_v142_instant_empty_states_desc">Se eliminó la animación de carga infinita en Favoritos vacíos, filtros de medios y álbumes nuevos para mostrar el estado vacío de inmediato.</string>
+    <string name="wn_v142_move_rollback_and_tests_title">Reversión limpia al cancelar y pruebas</string>
+    <string name="wn_v142_move_rollback_and_tests_desc">Cancelar un aviso pendiente al mover ahora limpia los archivos de destino huérfanos, respaldado por nuevas pruebas unitarias y de Android 15.</string>
 </resources>

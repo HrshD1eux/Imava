@@ -1229,6 +1229,22 @@ class MediaStoreDataSource @Inject constructor(
         }
     }
 
+    /** Inserts or updates a single discovered/non-MediaStore media item in memory cache and Room. */
+    suspend fun upsertDiscoveredItem(item: MediaItem) = withContext(Dispatchers.IO) {
+        if (item.path.isBlank() || isThumbnailOrCachePath(item.path)) return@withContext
+        ensureDiscoveredMediaLoaded()
+        secondaryDiskMediaCache.removeAll { it.id == item.id || it.path == item.path }
+        secondaryDiskMediaCache.add(item)
+        if (discoveredMediaDao != null) {
+            try {
+                discoveredMediaDao.insertOrUpdateBatch(
+                    listOf(com.hrshd1eux.imava.data.database.DiscoveredMediaEntity.fromMediaItem(item))
+                )
+            } catch (_: Exception) {}
+        }
+        invalidateBucketsCache()
+    }
+
     private fun readLegacyJsonCacheOnce(): List<MediaItem> {
         val items = mutableListOf<MediaItem>()
         try {

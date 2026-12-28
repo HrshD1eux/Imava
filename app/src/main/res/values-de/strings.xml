@@ -1750,4 +1750,12 @@
     <string name="wn_v141_gestures_and_viewer_desc">Diagonale Wischblockaden behoben, Fokuspunkt-Zoom mit Begrenzung ergänzt, sanfte Videolautstärke-Schritte integriert, Auswahlziehen auf Gedrückthalten umgestellt und die rechte Zeitleiste jederzeit greifbar gemacht.</string>
     <string name="wn_v141_webdav_tofu_perf_title">WebDAV-TLS-Prüfung &amp; Editor-Leistung</string>
     <string name="wn_v141_webdav_tofu_perf_desc">SHA-256-Zertifikatprüfung (TOFU) und Remote-HTTP-Sperre für WebDAV, zwischengespeicherte Sperrprüfungen im Hintergrund und GPU-Vektorstriche im Foto-Editor hinzugefügt.</string>
+    <string name="wn_v142_scoped_move_safety_title">Sicheres Verschieben &amp; Kopieren in Alben</string>
+    <string name="wn_v142_scoped_move_safety_desc">Verschieben und Kopieren nutzen jetzt MediaStore unter Scoped Storage sauber, verhindern doppeltes URI-Löschen unter FUSE und prüfen Größe sowie EXIF vor dem Löschen der Quelle.</string>
+    <string name="wn_v142_lost_media_recovery_title">Automatische Wiederherstellung &amp; feste Alben</string>
+    <string name="wn_v142_lost_media_recovery_desc">Unsichere Versteckt-Markierung beim Verschieben entfernt, automatische Start-Wiederherstellung für versteckte Nicht-Tresor-Medien ergänzt und erstellte Alben dauerhaft gespeichert.</string>
+    <string name="wn_v142_instant_empty_states_title">Sofortige leere Ansichten für Favoriten &amp; Filter</string>
+    <string name="wn_v142_instant_empty_states_desc">Endlose Lade-Animationen in leeren Favoriten, Medienfiltern und neuen Alben behoben, sodass leere Zustände sofort angezeigt werden.</string>
+    <string name="wn_v142_move_rollback_and_tests_title">Sauberes Rückgängigmachen &amp; Tests</string>
+    <string name="wn_v142_move_rollback_and_tests_desc">Das Abbrechen einer ausstehenden Verschiebe-Abfrage bereinigt verwaiste Zieldateien sauber, abgesichert durch neue Unit- und Android-15-Tests.</string>
 </resources>

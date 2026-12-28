@@ -30,13 +30,13 @@ object WhatsNewRepository {
 
     val CURRENT_VERSION_NAME: String
         get() = try {
-            sanitizeVersion(com.hrshd1eux.imava.BuildConfig.VERSION_NAME).ifBlank { "1.1.141" }
+            sanitizeVersion(com.hrshd1eux.imava.BuildConfig.VERSION_NAME).ifBlank { "1.1.142" }
         } catch (_: Throwable) {
-            "1.1.141"
+            "1.1.142"
         }
 
     fun getReleases(currentVersion: String = CURRENT_VERSION_NAME): List<VersionRelease> {
-        val v0 = sanitizeVersion(currentVersion).ifBlank { "1.1.141" }
+        val v0 = sanitizeVersion(currentVersion).ifBlank { "1.1.142" }
         val v1 = getPreviousVersion(v0, 1)
         val v2 = getPreviousVersion(v0, 2)
 
@@ -77,7 +77,29 @@ object WhatsNewRepository {
         val clean = sanitizeVersion(version)
         val patch = clean.substringAfterLast(".").toIntOrNull() ?: 0
         return when {
-            patch >= 141 -> listOf(
+            patch >= 142 -> listOf(
+                WhatsNewItem(
+                    titleRes = R.string.wn_v142_scoped_move_safety_title,
+                    descRes = R.string.wn_v142_scoped_move_safety_desc,
+                    category = WhatsNewCategory.STORAGE
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v142_lost_media_recovery_title,
+                    descRes = R.string.wn_v142_lost_media_recovery_desc,
+                    category = WhatsNewCategory.FIXES
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v142_instant_empty_states_title,
+                    descRes = R.string.wn_v142_instant_empty_states_desc,
+                    category = WhatsNewCategory.PERFORMANCE
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v142_move_rollback_and_tests_title,
+                    descRes = R.string.wn_v142_move_rollback_and_tests_desc,
+                    category = WhatsNewCategory.FIXES
+                )
+            )
+            patch == 141 -> listOf(
                 WhatsNewItem(
                     titleRes = R.string.wn_v141_vault_backup_and_share_title,
                     descRes = R.string.wn_v141_vault_backup_and_share_desc,

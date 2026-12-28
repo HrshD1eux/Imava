@@ -1,5 +1,7 @@
 package com.hrshd1eux.imava.fixes
 
+import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
@@ -16,10 +18,14 @@ import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.media.MediaMuxer
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
 import android.provider.MediaStore
 import androidx.exifinterface.media.ExifInterface
+import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.hrshd1eux.imava.core.util.ExifSanitizerUtil
 import com.hrshd1eux.imava.core.util.SharePrivacyMode
 import com.hrshd1eux.imava.core.util.SharingUtils
@@ -29,7 +35,9 @@ import com.hrshd1eux.imava.core.util.VaultCrypto
 import com.hrshd1eux.imava.core.util.VideoTrimmer
 import com.hrshd1eux.imava.data.database.GalleryDatabase
 import com.hrshd1eux.imava.data.database.MediaMetadataEntity
+import com.hrshd1eux.imava.data.media.MediaStoreDataSource
 import com.hrshd1eux.imava.data.model.MediaItem
+import com.hrshd1eux.imava.data.repository.MediaRepositoryImpl
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -381,6 +389,247 @@ class GitLabFixesIntegrationTest {
         } finally {
             trimRet.release()
             pfd.close()
+        }
+        Unit
+    }
+
+    @Test
+    fun moveToCreatedAlbum_scopedStorageAndRecovery_workEndToEnd(): Unit = runBlocking {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+            listOf(
+                "pm grant ${context.packageName} android.permission.READ_MEDIA_IMAGES",
+                "pm grant ${context.packageName} android.permission.READ_MEDIA_VIDEO"
+            ).forEach { cmd ->
+                automation.executeShellCommand(cmd)?.close()
+            }
+        }
+
+        val ts = System.currentTimeMillis()
+        val srcFolderName = "ImavaTestSrc_$ts"
+        val dstFolderName = "ImavaTestDst_$ts"
+        val srcJpeg = createTestJpegWithSensitiveExif()
+        val resolver = context.contentResolver
+
+        val insertValues = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, "family_move.jpg")
+            put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/$srcFolderName/")
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val srcUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, insertValues)
+        assertNotNull("Failed to seed source MediaStore image", srcUri)
+        mediaStoreUrisToDelete.add(srcUri!!)
+
+        srcJpeg.inputStream().use { input ->
+            resolver.openOutputStream(srcUri)!!.use { output ->
+                input.copyTo(output)
+            }
+        }
+        resolver.update(srcUri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+
+        var srcPath = ""
+        var srcBucketId = 0L
+        resolver.query(
+            srcUri,
+            arrayOf(MediaStore.MediaColumns.DATA, MediaStore.MediaColumns.BUCKET_ID),
+            null,
+            null,
+            null
+        )?.use { c ->
+            if (c.moveToFirst()) {
+                val dataIdx = c.getColumnIndex(MediaStore.MediaColumns.DATA)
+                val bIdx = c.getColumnIndex(MediaStore.MediaColumns.BUCKET_ID)
+                if (dataIdx >= 0) srcPath = c.getString(dataIdx) ?: ""
+                if (bIdx >= 0) srcBucketId = c.getLong(bIdx)
+            }
+        }
+        assertTrue("Expected non-empty source path", srcPath.isNotBlank())
+        val srcId = ContentUris.parseId(srcUri)
+
+        val db = Room.inMemoryDatabaseBuilder(context, GalleryDatabase::class.java).build()
+        val picturesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
+        val srcDir = File(picturesDir, srcFolderName).also { tempFilesToDelete.add(it) }
+        val dstDir = File(picturesDir, dstFolderName).also { tempFilesToDelete.add(it) }
+        dstDir.mkdirs()
+
+        try {
+            val dataSource = MediaStoreDataSource(context, db.discoveredMediaDao(), db.scannedDirectoryDao())
+            val repo = MediaRepositoryImpl(context, dataSource, db.metadataDao(), db.ocrDao())
+
+            db.metadataDao().insertOrUpdate(
+                MediaMetadataEntity(
+                    mediaId = srcId,
+                    isFavorite = true,
+                    tags = "family",
+                    originalPath = srcPath,
+                    bucketId = srcBucketId,
+                    bucketName = srcFolderName
+                )
+            )
+
+            val srcItem = MediaItem.Photo(
+                id = srcId,
+                uri = srcUri,
+                path = srcPath,
+                mimeType = "image/jpeg",
+                dateTaken = ts,
+                size = srcJpeg.length(),
+                width = 120,
+                height = 90,
+                isFavorite = true,
+                tags = listOf("family"),
+                bucketId = srcBucketId,
+                bucketName = srcFolderName
+            )
+
+            val moveRes = repo.moveOrCopyMedia(context, listOf(srcItem), dstDir, isCopy = false).getOrNull()
+            assertNotNull(moveRes)
+            assertEquals(1, moveRes!!.successCount)
+            assertTrue("Expected no leftover failedDeleteItems for owned move", moveRes.failedDeleteItems.isEmpty())
+            assertTrue("No vaultless isHidden=true tombstone may exist", db.metadataDao().getHiddenMetadata().isEmpty())
+
+            val dstBucketId = dstDir.canonicalPath.lowercase(java.util.Locale.ROOT).hashCode().toLong()
+            val pagedInDest = repo.loadMediaPaged(limit = 50, offset = 0, bucketId = dstBucketId)
+            assertEquals("Moved photo must appear in destination album", 1, pagedInDest.size)
+            val movedItem = pagedInDest.first()
+            mediaStoreUrisToDelete.add(movedItem.uri)
+
+            assertTrue("Moved photo must retain favorite flag", movedItem.isFavorite)
+            assertTrue("Moved photo must retain tags", movedItem.tags.contains("family"))
+            assertFalse("Source file should be gone after move", File(srcPath).exists())
+            assertTrue("Destination file must exist with non-zero bytes", File(movedItem.path).let { it.exists() && it.length() > 0L })
+
+            val decoded = resolver.openInputStream(movedItem.uri)?.use { BitmapFactory.decodeStream(it) }
+            assertNotNull("Moved URI must decode cleanly", decoded)
+            decoded?.recycle()
+
+            val buckets = repo.getBuckets()
+            val dstBucket = buckets.firstOrNull { it.name == dstFolderName }
+            assertNotNull("Destination album must exist in getBuckets()", dstBucket)
+            assertTrue("Destination album count must be >= 1", dstBucket!!.count >= 1)
+
+            // Verify startup recovery unhides any surviving vaultless hidden tombstone
+            db.metadataDao().insertOrUpdate(
+                MediaMetadataEntity(
+                    mediaId = movedItem.id,
+                    isHidden = true,
+                    vaultPath = "",
+                    originalPath = movedItem.path,
+                    bucketId = movedItem.bucketId,
+                    bucketName = movedItem.bucketName
+                )
+            )
+            repo.invalidateHiddenTrashedCache()
+            assertEquals(0, repo.loadMediaPaged(limit = 50, offset = 0, bucketId = dstBucketId).size)
+
+            val recovered = repo.recoverLostMovedMedia()
+            assertTrue("recoverLostMovedMedia must unhide ghost row", recovered >= 1)
+            assertTrue(db.metadataDao().getHiddenMetadata().isEmpty())
+            val restoredInDest = repo.loadMediaPaged(limit = 50, offset = 0, bucketId = dstBucketId)
+            assertEquals("Recovered photo must reappear in destination album", 1, restoredInDest.size)
+        } finally {
+            db.close()
+            srcDir.deleteRecursively()
+        }
+        Unit
+    }
+
+    @Test
+    fun moveToCreatedAlbum_withAllFilesAccessFuseRename_neverDeletesTarget(): Unit = runBlocking {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+            listOf(
+                "pm grant ${context.packageName} android.permission.READ_MEDIA_IMAGES",
+                "pm grant ${context.packageName} android.permission.READ_MEDIA_VIDEO"
+            ).forEach { cmd -> automation.executeShellCommand(cmd)?.close() }
+        }
+
+        val ts = System.currentTimeMillis() + 1L
+        val srcFolderName = "ImavaFuseSrc_$ts"
+        val dstFolderName = "ImavaFuseDst_$ts"
+        val srcJpeg = createTestJpegWithSensitiveExif()
+        val resolver = context.contentResolver
+        val picturesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
+        val srcDir = File(picturesDir, srcFolderName).also { tempFilesToDelete.add(it) }
+        val dstDir = File(picturesDir, dstFolderName).also { tempFilesToDelete.add(it) }
+        srcDir.mkdirs()
+        dstDir.mkdirs()
+
+        val db = Room.inMemoryDatabaseBuilder(context, GalleryDatabase::class.java).build()
+        try {
+            val insertValues = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, "fuse_move.jpg")
+                put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/$srcFolderName/")
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val srcUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, insertValues)
+            assertNotNull(srcUri)
+            mediaStoreUrisToDelete.add(srcUri!!)
+            srcJpeg.inputStream().use { input -> resolver.openOutputStream(srcUri)!!.use { out -> input.copyTo(out) } }
+            resolver.update(srcUri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+
+            var srcPath = ""
+            var srcBucketId = 0L
+            resolver.query(srcUri, arrayOf(MediaStore.MediaColumns.DATA, MediaStore.MediaColumns.BUCKET_ID), null, null, null)?.use { c ->
+                if (c.moveToFirst()) {
+                    val dIdx = c.getColumnIndex(MediaStore.MediaColumns.DATA)
+                    val bIdx = c.getColumnIndex(MediaStore.MediaColumns.BUCKET_ID)
+                    if (dIdx >= 0) srcPath = c.getString(dIdx) ?: ""
+                    if (bIdx >= 0) srcBucketId = c.getLong(bIdx)
+                }
+            }
+            val srcId = ContentUris.parseId(srcUri)
+            val dataSource = MediaStoreDataSource(context, db.discoveredMediaDao(), db.scannedDirectoryDao())
+            val repo = MediaRepositoryImpl(context, dataSource, db.metadataDao(), db.ocrDao()).apply {
+                overrideAllFilesAccessForTesting = true
+            }
+
+            db.metadataDao().insertOrUpdate(
+                MediaMetadataEntity(
+                    mediaId = srcId,
+                    isFavorite = true,
+                    tags = "fuse_ok",
+                    originalPath = srcPath,
+                    bucketId = srcBucketId,
+                    bucketName = srcFolderName
+                )
+            )
+            val srcItem = MediaItem.Photo(
+                id = srcId,
+                uri = srcUri,
+                path = srcPath,
+                mimeType = "image/jpeg",
+                dateTaken = ts,
+                size = srcJpeg.length(),
+                width = 120,
+                height = 90,
+                isFavorite = true,
+                tags = listOf("fuse_ok"),
+                bucketId = srcBucketId,
+                bucketName = srcFolderName
+            )
+
+            val moveRes = repo.moveOrCopyMedia(context, listOf(srcItem), dstDir, isCopy = false).getOrNull()
+            assertNotNull(moveRes)
+            assertEquals(1, moveRes!!.successCount)
+            assertTrue(db.metadataDao().getHiddenMetadata().isEmpty())
+
+            val expectedDstFile = File(dstDir, "fuse_move.jpg")
+            assertTrue("Moved FUSE file MUST still exist on disk", expectedDstFile.exists() && expectedDstFile.length() > 0L)
+            assertFalse("Old path must no longer exist", File(srcPath).exists())
+
+            val dstBucketId = dstDir.canonicalPath.lowercase(java.util.Locale.ROOT).hashCode().toLong()
+            val pagedInDest = repo.loadMediaPaged(limit = 50, offset = 0, bucketId = dstBucketId)
+            assertEquals("FUSE-renamed photo must appear in destination album", 1, pagedInDest.size)
+            val movedItem = pagedInDest.first()
+            mediaStoreUrisToDelete.add(movedItem.uri)
+            assertTrue("Moved item must retain favorite flag", movedItem.isFavorite)
+            assertTrue("Moved item must retain tag", movedItem.tags.contains("fuse_ok"))
+        } finally {
+            db.close()
+            srcDir.deleteRecursively()
         }
         Unit
     }

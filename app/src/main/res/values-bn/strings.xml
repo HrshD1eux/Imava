@@ -1750,4 +1750,12 @@
     <string name="wn_v141_gestures_and_viewer_desc">তির্যক সোয়াইপ আটকে যাওয়া সমাধান, ফিঙ্গার-ফোকাসড জুম/ফ্লিং, মসৃণ ভিডিও ভলিউম স্টেপ, লং-প্রেস সিলেকশন ড্র্যাগ এবং সবসময়-সক্রিয় টাইমলাইন স্ক্রাবার যুক্ত হয়েছে।</string>
     <string name="wn_v141_webdav_tofu_perf_title">WebDAV TLS যাচাই ও এডিটর পারফরম্যান্স</string>
     <string name="wn_v141_webdav_tofu_perf_desc">WebDAV-এর জন্য SHA-256 সার্টিফিকেট পিনিং, রিমোট HTTP ব্লকিং, ব্যাকগ্রাউন্ড লক ক্যাশিং এবং ফটো এডিটরে GPU ভেক্টর মার্কআপ যুক্ত হয়েছে।</string>
+    <string name="wn_v142_scoped_move_safety_title">অ্যালবামে নিরাপদ মুভ ও কপি</string>
+    <string name="wn_v142_scoped_move_safety_desc">Scoped Storage-এ MediaStore দিয়ে সঠিকভাবে লেখা, FUSE ডুপ্লিকেট-URI মুছে ফেলা রোধ করা এবং মূল ফাইল সরানোর আগে আকার ও EXIF যাচাই করার জন্য মুভ ও কপি নতুনভাবে তৈরি হয়েছে।</string>
+    <string name="wn_v142_lost_media_recovery_title">হারানো ছবি পুনরুদ্ধার ও স্থায়ী অ্যালবাম</string>
+    <string name="wn_v142_lost_media_recovery_desc">অ্যালবাম মুভের সময় অনিরাপদ লুকানো চিহ্ন সরানো হয়েছে, ভল্টের বাইরের লুকানো মিডিয়ার জন্য স্টার্টআপ পুনরুদ্ধার যুক্ত হয়েছে এবং তৈরি করা অ্যালবাম রিস্টার্টের পরেও থাকে।</string>
+    <string name="wn_v142_instant_empty_states_title">তাৎক্ষণিক পছন্দসই ও খালি ফিল্টার অবস্থা</string>
+    <string name="wn_v142_instant_empty_states_desc">খালি পছন্দসই, মিডিয়া ফিল্টার ও নতুন অ্যালবামে অবিরাম লোডিং শিমার দূর করা হয়েছে যাতে খালি অবস্থা সঙ্গে সঙ্গে দেখায়।</string>
+    <string name="wn_v142_move_rollback_and_tests_title">পরিষ্কার মুভ রোলব্যাক ও টেস্ট</string>
+    <string name="wn_v142_move_rollback_and_tests_desc">বকেয়া মুভ অনুমতি বাতিল করলে এখন অসম্পূর্ণ লক্ষ্য ফাইল পরিষ্কার হয়, এবং নতুন ইউনিট ও Android 15 টেস্ট যোগ হয়েছে।</string>
 </resources>

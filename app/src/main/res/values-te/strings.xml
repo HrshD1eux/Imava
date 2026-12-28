@@ -1750,4 +1750,12 @@
     <string name="wn_v141_gestures_and_viewer_desc">ఏటవాలు స్వైప్ ఆటంకం పరిష్కరించబడింది, వేలి-కేంద్రీకృత జూమ్/ఫ్లింగ్, మృదువైన వీడియో వాల్యూమ్ స్టెప్పులు, లాంగ్-ప్రెస్ ఎంపిక డ్రాగ్ మరియు ఎల్లప్పుడూ స్పందించే స్క్రబ్బర్ చేర్చబడ్డాయి.</string>
     <string name="wn_v141_webdav_tofu_perf_title">WebDAV TLS తనిఖీ &amp; ఎడిటర్ పనితీరు</string>
     <string name="wn_v141_webdav_tofu_perf_desc">WebDAV SHA-256 సర్టిఫికేట్ నిర్ధారణ, రిమోట్ HTTP నిరోధం, బ్యాక్‌గ్రౌండ్ లాక్ క్యాషింగ్ మరియు ఫోటో ఎడిటర్‌లో GPU వెక్టర్ మార్కప్ జోడించబడ్డాయి.</string>
+    <string name="wn_v142_scoped_move_safety_title">ఆల్బమ్‌లకు సురక్షిత మూవ్ &amp; కాపీ</string>
+    <string name="wn_v142_scoped_move_safety_desc">Scoped Storage లో MediaStore ద్వారా సరిగ్గా సేవ్ చేయడానికి, FUSE నకిలీ-URI తొలగింపును నివారించడానికి, మరియు అసలు ఫైల్ తొలగించే ముందు పరిమాణం, EXIF తనిఖీ చేయడానికి మూవ్ &amp; కాపీని పునర్నిర్మించాము.</string>
+    <string name="wn_v142_lost_media_recovery_title">కోల్పోయిన ఫోటోల రికవరీ &amp; స్థిర ఆల్బమ్‌లు</string>
+    <string name="wn_v142_lost_media_recovery_desc">ఆల్బమ్ మూవ్ సమయంలో అసురక్షిత హిడెన్ మార్క్ తొలగించబడింది, వాల్ట్ బయట దాచిన మీడియాల కోసం స్టార్టప్ రికవరీ జోడించబడింది, మరియు కొత్త ఆల్బమ్‌లు రీస్టార్ట్ తర్వాత కూడా ఉంటాయి.</string>
+    <string name="wn_v142_instant_empty_states_title">తక్షణ ఇష్టమైనవి &amp; ఖాళీ ఫిల్టర్ స్థితులు</string>
+    <string name="wn_v142_instant_empty_states_desc">ఖాళీ ఇష్టమైనవి, మీడియా ఫిల్టర్లు మరియు కొత్త ఆల్బమ్‌లలో నిరంతర లోడింగ్ షిమర్‌ను తొలగించి ఖాళీ స్థితి వెంటనే కనిపించేలా చేశాము.</string>
+    <string name="wn_v142_move_rollback_and_tests_title">రద్దు రోల్‌బ్యాక్ &amp; రిగ్రెషన్ పరీక్షలు</string>
+    <string name="wn_v142_move_rollback_and_tests_desc">పెండింగ్ మూవ్ అనుమతిని రద్దు చేసినప్పుడు అసంపూర్ణ లక్ష్య ఫైల్‌లు శుభ్రంగా తొలగించబడతాయి, కొత్త యూనిట్ మరియు Android 15 పరీక్షలు చేర్చబడ్డాయి.</string>
 </resources>

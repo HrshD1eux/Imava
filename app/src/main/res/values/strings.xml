@@ -1751,4 +1751,12 @@
     <string name="wn_v141_gestures_and_viewer_desc">Fixed diagonal swipe stalls, added focal-point zoom/fling bounds clamping, added accumulated video volume steps and center dismiss, switched selection drag to long-press, and made the right-edge timeline scrubber always responsive.</string>
     <string name="wn_v141_webdav_tofu_perf_title">WebDAV TLS Pinning &amp; Editor Efficiency</string>
     <string name="wn_v141_webdav_tofu_perf_desc">Added WebDAV SHA-256 TOFU certificate verification with remote cleartext blocking, scoped network security rules, cached album lock checks on background threads, and GPU vector markup strokes in the Photo Editor.</string>
+    <string name="wn_v142_scoped_move_safety_title">Safe Album Move &amp; Copy Across Storage</string>
+    <string name="wn_v142_scoped_move_safety_desc">Rebuilt move and copy to write cleanly via MediaStore under Scoped Storage, prevent FUSE duplicate-URI deletion, and validate size and EXIF data before removing sources.</string>
+    <string name="wn_v142_lost_media_recovery_title">Lost Move Recovery &amp; Persistent Albums</string>
+    <string name="wn_v142_lost_media_recovery_desc">Removed the unsafe hidden tombstone during album moves, added automatic startup recovery for previously hidden non-vault media, and persisted user-created albums across restarts.</string>
+    <string name="wn_v142_instant_empty_states_title">Instant Favorites &amp; Empty Filter States</string>
+    <string name="wn_v142_instant_empty_states_desc">Eliminated endless loading shimmers on empty Favorites, media filters, and newly created albums so empty states appear right away.</string>
+    <string name="wn_v142_move_rollback_and_tests_title">Clean Move Rollback &amp; Regression Tests</string>
+    <string name="wn_v142_move_rollback_and_tests_desc">Canceling a pending move permission prompt now cleans up orphaned targets reliably, backed by new unit and Android 15 end-to-end tests.</string>
 </resources>

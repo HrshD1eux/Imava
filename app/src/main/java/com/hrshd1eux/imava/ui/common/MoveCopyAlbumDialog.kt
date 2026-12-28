@@ -60,6 +60,7 @@ fun MoveCopyAlbumDialog(
     onDismiss: () -> Unit,
     onConfirm: (targetDirectory: File, isCopy: Boolean) -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var showCreateAlbumDialog by remember { mutableStateOf(false) }
     var selectedBucket by remember { mutableStateOf<BucketInfo?>(null) }
     var currentIsCopy by remember { mutableStateOf(isCopy) }
@@ -93,6 +94,12 @@ fun MoveCopyAlbumDialog(
                             val picturesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
                             val newDir = File(picturesDir, name)
                             newDir.mkdirs()
+                            try {
+                                val userPrefs = context.getSharedPreferences("user_albums", android.content.Context.MODE_PRIVATE)
+                                val currentSet = userPrefs.getStringSet("created_albums", emptySet()) ?: emptySet()
+                                val updatedSet = currentSet.toMutableSet().apply { add(name) }
+                                userPrefs.edit().putStringSet("created_albums", updatedSet).apply()
+                            } catch (_: Exception) {}
                             showCreateAlbumDialog = false
                             onConfirm(newDir, currentIsCopy)
                         }
@@ -332,7 +339,7 @@ fun MoveCopyAlbumDialog(
             Button(
                 onClick = {
                     val bucket = selectedBucket ?: return@Button
-                    val targetDir = if (!bucket.path.isNullOrBlank() && File(bucket.path).exists()) {
+                    val targetDir = if (!bucket.path.isNullOrBlank()) {
                         File(bucket.path)
                     } else {
                         val picturesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)

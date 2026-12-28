@@ -1750,4 +1750,12 @@
     <string name="wn_v141_gestures_and_viewer_desc">சாய்வு ஸ்வைப் தடங்கல் நீக்கப்பட்டது, விரல்-மைய ஜூம்/ஃபிளிங், மென்மையான வீடியோ ஒலிப் படிகள், நீண்ட அழுத்தத் தேர்வு மற்றும் எப்போதும் இயங்கும் ஸ்க்ரப்பர் சேர்க்கப்பட்டன.</string>
     <string name="wn_v141_webdav_tofu_perf_title">WebDAV TLS சரிபார்ப்பு &amp; எடிட்டர் வேகம்</string>
     <string name="wn_v141_webdav_tofu_perf_desc">WebDAV SHA-256 சான்றிதழ் சரிபார்ப்பு, தொலைநிலை HTTP தடுப்பு, பின்னணி பூட்டு கேஷிங் மற்றும் புகைப்பட எடிட்டரில் GPU வெக்டர் வரைவு சேர்க்கப்பட்டன.</string>
+    <string name="wn_v142_scoped_move_safety_title">ஆல்பங்களில் பாதுகாப்பான நகர்வு &amp; நகல்</string>
+    <string name="wn_v142_scoped_move_safety_desc">Scoped Storage-இல் MediaStore வழியே சரியாகச் சேமிக்கவும், FUSE நகல்-URI நீக்கத்தைத் தடுக்கவும், மூலக் கோப்பை நீக்கும் முன் அளவு மற்றும் EXIF சரிபார்க்கவும் நகர்வு மற்றும் நகல் மேம்படுத்தப்பட்டன.</string>
+    <string name="wn_v142_lost_media_recovery_title">தொலைந்த புகைப்பட மீட்பு &amp; நிலையான ஆல்பங்கள்</string>
+    <string name="wn_v142_lost_media_recovery_desc">ஆல்பம் நகர்வின் போது பாதுகாப்பற்ற மறைப்புக் குறி நீக்கப்பட்டது, வால்ட்டுக்கு வெளியே மறைக்கப்பட்ட மீடியாக்களுக்குத் தொடக்க மீட்பு சேர்க்கப்பட்டது, புதிய ஆல்பங்கள் மறுதொடக்கத்திற்குப் பிறகும் நிலைத்திருக்கும்.</string>
+    <string name="wn_v142_instant_empty_states_title">உடனடி விருப்பங்கள் &amp; காலி வடிகட்டி நிலைகள்</string>
+    <string name="wn_v142_instant_empty_states_desc">காலியான விருப்பங்கள், மீடியா வடிகட்டிகள் மற்றும் புதிய ஆல்பங்களில் முடிவில்லாத லோடிங் அனிமேஷன் நீக்கப்பட்டு காலி நிலை உடனே தோன்றும்.</string>
+    <string name="wn_v142_move_rollback_and_tests_title">ரத்து செய்யும்போது சுத்தமான மீட்டெடுப்பு &amp; சோதனைகள்</string>
+    <string name="wn_v142_move_rollback_and_tests_desc">நிலுவையில் உள்ள நகர்வு அனுமதியை ரத்து செய்யும்போது அனாதை இலக்கு கோப்புகள் சுத்தமாக நீக்கப்படும், புதிய யூனிட் மற்றும் Android 15 சோதனைகளுடன்.</string>
 </resources>

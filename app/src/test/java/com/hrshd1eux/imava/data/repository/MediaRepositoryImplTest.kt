@@ -119,6 +119,25 @@ class MediaRepositoryImplTest {
             toRemove.forEach { dbMap.remove(it) }
         }
 
+        override suspend fun clearVaultlessHiddenFlags(): Int {
+            var updated = 0
+            dbMap.entries.forEach { (id, entity) ->
+                if (entity.isHidden && entity.vaultPath.isEmpty()) {
+                    dbMap[id] = entity.copy(isHidden = false)
+                    updated++
+                }
+            }
+            return updated
+        }
+
+        override suspend fun purgeEmptyMetadataRows(): Int {
+            val toRemove = dbMap.values.filter {
+                !it.isHidden && !it.isTrashed && !it.isFavorite && it.tags.isEmpty() && it.dateTaken <= 0L
+            }.map { it.mediaId }
+            toRemove.forEach { dbMap.remove(it) }
+            return toRemove.size
+        }
+
         override suspend fun updateTags(mediaId: Long, tags: String) {
             val cur = dbMap[mediaId] ?: MediaMetadataEntity(mediaId = mediaId)
             dbMap[mediaId] = cur.copy(tags = tags)
@@ -898,5 +917,249 @@ class MediaRepositoryImplTest {
         assertEquals(501L, results[0].id)
         io.mockk.coVerify(exactly = 1) { mockDataSource.ensureDiscoveredMediaLoaded() }
         io.mockk.coVerify(exactly = 0) { mockDataSource.fetchThirdPartyAppMedia() }
+    }
+
+    @Test
+    fun testMoveOrCopyMedia_inPlaceRenameSameMediaId_neverDeletesTargetOrHidesItem(): Unit = runBlocking {
+        val fakeDao = FakeMetadataDao()
+        val tempRoot = java.nio.file.Files.createTempDirectory("move_same_id_test").toFile()
+        val sourceDir = java.io.File(tempRoot, "Camera").apply { mkdirs() }
+        val targetDir = java.io.File(tempRoot, "FamilyAlbum").apply { mkdirs() }
+        val sourceFile = java.io.File(sourceDir, "family_photo.jpg").apply {
+            writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8))
+        }
+        val expectedTargetFile = java.io.File(targetDir, "family_photo.jpg")
+
+        val mockContext = mockk<Context>(relaxed = true)
+        val resolver = mockk<android.content.ContentResolver>(relaxed = true)
+        val mockSharedPrefs = mockk<android.content.SharedPreferences>(relaxed = true)
+        val mockEditor = mockk<android.content.SharedPreferences.Editor>(relaxed = true)
+        every { mockEditor.putString(any(), any()) } returns mockEditor
+        every { mockSharedPrefs.edit() } returns mockEditor
+        every { mockContext.getSharedPreferences(any(), any()) } returns mockSharedPrefs
+        every { mockContext.contentResolver } returns resolver
+        val mockDataSource = mockk<MediaStoreDataSource>(relaxed = true)
+
+        val sameUri = mockk<Uri>(relaxed = true)
+        every { sameUri.scheme } returns android.content.ContentResolver.SCHEME_CONTENT
+
+        mockkStatic(android.content.ContentUris::class)
+        mockkStatic(android.media.MediaScannerConnection::class)
+        try {
+            every { android.content.ContentUris.parseId(sameUri) } returns 42L
+            every {
+                android.media.MediaScannerConnection.scanFile(any(), any(), any(), any())
+            } answers {
+                val paths = secondArg<Array<String>>()
+                val callback = arg<android.media.MediaScannerConnection.OnScanCompletedListener?>(3)
+                if (paths.isNotEmpty() && paths[0] == expectedTargetFile.absolutePath) {
+                    callback?.onScanCompleted(paths[0], sameUri)
+                } else {
+                    callback?.onScanCompleted(paths.firstOrNull().orEmpty(), null)
+                }
+            }
+
+            fakeDao.dbMap[42L] = MediaMetadataEntity(
+                mediaId = 42L,
+                isFavorite = true,
+                tags = "family",
+                isHidden = false,
+                originalPath = sourceFile.absolutePath
+            )
+
+            val item = MediaItem.Photo(
+                id = 42L,
+                uri = sameUri,
+                path = sourceFile.absolutePath,
+                mimeType = "image/jpeg",
+                dateTaken = 50000L,
+                size = sourceFile.length(),
+                width = 100,
+                height = 100,
+                isFavorite = true,
+                tags = listOf("family"),
+                bucketId = 10L,
+                bucketName = "Camera"
+            )
+
+            val repository = MediaRepositoryImpl(
+                context = mockContext,
+                mediaStoreDataSource = mockDataSource,
+                metadataDao = fakeDao
+            )
+
+            val result = repository.moveOrCopyMedia(mockContext, listOf(item), targetDir, isCopy = false)
+            assertTrue(result.isSuccess)
+            val moveResult = result.getOrNull()!!
+            assertEquals(1, moveResult.successCount)
+            assertEquals(0, moveResult.failedDeleteItems.size)
+
+            // File must survive at target and ContentResolver.delete must NEVER be invoked on same-ID FUSE rename
+            assertTrue(expectedTargetFile.exists())
+            assertEquals(8L, expectedTargetFile.length())
+            io.mockk.verify(exactly = 0) { resolver.delete(sameUri, any(), any()) }
+
+            val updatedMeta = fakeDao.getMetadataForMedia(42L)
+            assertNotNull(updatedMeta)
+            assertTrue(!updatedMeta!!.isHidden)
+            assertTrue(updatedMeta.isFavorite)
+            assertEquals("family", updatedMeta.tags)
+            assertEquals(expectedTargetFile.absolutePath, updatedMeta.originalPath)
+        } finally {
+            unmockkStatic(android.media.MediaScannerConnection::class)
+            unmockkStatic(android.content.ContentUris::class)
+            tempRoot.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun testMoveOrCopyMedia_scopedStorageDeniedDelete_writesTargetAndAvoidsIsHiddenTombstone(): Unit = runBlocking {
+        val fakeDao = FakeMetadataDao()
+        val tempRoot = java.nio.file.Files.createTempDirectory("move_scoped_test").toFile()
+        val targetDir = java.io.File(tempRoot, "CreatedAlbum").apply { mkdirs() }
+        val expectedTargetFile = java.io.File(targetDir, "media_77.jpg")
+
+        val mockContext = mockk<Context>(relaxed = true)
+        val resolver = mockk<android.content.ContentResolver>(relaxed = true)
+        val mockSharedPrefs = mockk<android.content.SharedPreferences>(relaxed = true)
+        every { mockContext.getSharedPreferences(any(), any()) } returns mockSharedPrefs
+        every { mockContext.contentResolver } returns resolver
+        val mockDataSource = mockk<MediaStoreDataSource>(relaxed = true)
+
+        val oldUri = mockk<Uri>(relaxed = true)
+        val newUri = mockk<Uri>(relaxed = true)
+        every { oldUri.scheme } returns android.content.ContentResolver.SCHEME_CONTENT
+        every { newUri.scheme } returns android.content.ContentResolver.SCHEME_CONTENT
+
+        val payload = byteArrayOf(10, 20, 30, 40, 50)
+        val mockAfd = mockk<android.content.res.AssetFileDescriptor>(relaxed = true)
+        every { mockAfd.length } returns payload.size.toLong()
+        every { resolver.openAssetFileDescriptor(oldUri, "r") } returns mockAfd
+        every { resolver.openInputStream(oldUri) } answers { java.io.ByteArrayInputStream(payload) }
+        every { resolver.delete(oldUri, any(), any()) } returns 0
+
+        mockkStatic(android.content.ContentUris::class)
+        mockkStatic(android.media.MediaScannerConnection::class)
+        try {
+            every { android.content.ContentUris.parseId(newUri) } returns 88L
+            every { android.content.ContentUris.parseId(oldUri) } returns 77L
+            every {
+                android.media.MediaScannerConnection.scanFile(any(), any(), any(), any())
+            } answers {
+                val paths = secondArg<Array<String>>()
+                val callback = arg<android.media.MediaScannerConnection.OnScanCompletedListener?>(3)
+                if (paths.isNotEmpty() && paths[0] == expectedTargetFile.absolutePath) {
+                    callback?.onScanCompleted(paths[0], newUri)
+                } else {
+                    callback?.onScanCompleted(paths.firstOrNull().orEmpty(), null)
+                }
+            }
+
+            val item = MediaItem.Photo(
+                id = 77L,
+                uri = oldUri,
+                path = "",
+                mimeType = "image/jpeg",
+                dateTaken = 70000L,
+                size = payload.size.toLong(),
+                width = 100,
+                height = 100,
+                bucketId = 10L,
+                bucketName = "OldAlbum"
+            )
+
+            val repository = MediaRepositoryImpl(
+                context = mockContext,
+                mediaStoreDataSource = mockDataSource,
+                metadataDao = fakeDao
+            )
+
+            val result = repository.moveOrCopyMedia(mockContext, listOf(item), targetDir, isCopy = false)
+            assertTrue(result.isSuccess)
+            val moveResult = result.getOrNull()!!
+            assertEquals(1, moveResult.successCount)
+            assertEquals(1, moveResult.failedDeleteItems.size)
+            assertEquals(1, moveResult.createdTargetUrisForFailedDeletes.size)
+            assertTrue(expectedTargetFile.exists())
+            assertEquals(payload.size.toLong(), expectedTargetFile.length())
+
+            // Must NEVER insert an isHidden = true tombstone for old or new media ID
+            val oldMeta = fakeDao.getMetadataForMedia(77L)
+            assertTrue(oldMeta == null || !oldMeta.isHidden)
+            val newMeta = fakeDao.getMetadataForMedia(88L)
+            assertNotNull(newMeta)
+            assertTrue(!newMeta!!.isHidden)
+        } finally {
+            unmockkStatic(android.media.MediaScannerConnection::class)
+            unmockkStatic(android.content.ContentUris::class)
+            tempRoot.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun testRecoverLostMovedMedia_clearsVaultlessHiddenFlagsAndPreservesRealVault(): Unit = runBlocking {
+        val fakeDao = FakeMetadataDao()
+        val tempRoot = java.nio.file.Files.createTempDirectory("recover_test").toFile()
+        val mockContext = mockk<Context>(relaxed = true)
+        val mockPrefs = mockk<android.content.SharedPreferences>(relaxed = true)
+        val mockEditor = mockk<android.content.SharedPreferences.Editor>(relaxed = true)
+        every { mockEditor.putBoolean(any(), any()) } returns mockEditor
+        every { mockPrefs.edit() } returns mockEditor
+        every { mockPrefs.getBoolean("moved_media_recovery_v1", false) } returns true
+        every { mockContext.getSharedPreferences(any(), any()) } returns mockPrefs
+
+        val mockDataSource = mockk<MediaStoreDataSource>(relaxed = true)
+
+        // Bug tombstone: isHidden = true with empty vaultPath
+        fakeDao.dbMap[101L] = MediaMetadataEntity(
+            mediaId = 101L,
+            isHidden = true,
+            vaultPath = "",
+            originalPath = "/storage/emulated/0/Pictures/Family/img.jpg"
+        )
+        // Genuine Vault entry: isHidden = true with non-empty vaultPath
+        fakeDao.dbMap[-999L] = MediaMetadataEntity(
+            mediaId = -999L,
+            isHidden = true,
+            vaultPath = "${tempRoot.absolutePath}/vault/vault_-999",
+            originalPath = "/storage/emulated/0/DCIM/Camera/secret.jpg"
+        )
+
+        val repository = MediaRepositoryImpl(
+            context = mockContext,
+            mediaStoreDataSource = mockDataSource,
+            metadataDao = fakeDao
+        )
+
+        val recovered = repository.recoverLostMovedMedia()
+        assertEquals(1, recovered)
+        assertTrue(fakeDao.getMetadataForMedia(101L) == null)
+        val realVault = fakeDao.getMetadataForMedia(-999L)
+        assertNotNull(realVault)
+        assertTrue(realVault!!.isHidden)
+        tempRoot.deleteRecursively()
+    }
+
+    @Test
+    fun testLoadMediaPaged_emptyBucket_cachesEmptyThirdPartyResultAcrossCalls(): Unit = runBlocking {
+        val fakeDao = FakeMetadataDao()
+        val mockContext = mockk<Context>(relaxed = true)
+        val mockDataSource = mockk<MediaStoreDataSource>(relaxed = true)
+
+        coEvery { mockDataSource.fetchMedia(any(), any(), any(), any(), any(), any(), any()) } returns emptyList()
+        coEvery { mockDataSource.getSecondaryDiskMedia() } returns emptyList()
+        coEvery { mockDataSource.fetchThirdPartyAppMedia() } returns emptyList()
+
+        val repository = MediaRepositoryImpl(
+            context = mockContext,
+            mediaStoreDataSource = mockDataSource,
+            metadataDao = fakeDao
+        )
+
+        val first = repository.loadMediaPaged(limit = 100, offset = 0, bucketId = 987654L)
+        val second = repository.loadMediaPaged(limit = 100, offset = 0, bucketId = 987655L)
+        assertEquals(0, first.size)
+        assertEquals(0, second.size)
+        io.mockk.coVerify(exactly = 1) { mockDataSource.fetchThirdPartyAppMedia() }
     }
 }

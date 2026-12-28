@@ -1,0 +1,4 @@
+- Fixed album move/copy data loss across Scoped Storage and FUSE storage, avoiding duplicate-URI deletion and validating target size and EXIF data before removing sources.
+- Removed the unsafe hidden tombstone during album moves, added automatic startup recovery for lost non-vault hidden media, and persisted user-created albums across restarts.
+- Eliminated endless loading shimmer on empty Favorites, media filters, and newly created albums so empty states appear right away.
+- Added clean move rollback on canceled permission prompts plus expanded unit and Android 15 end-to-end regression tests.
