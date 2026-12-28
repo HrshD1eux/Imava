@@ -1822,4 +1822,12 @@
     <string name="wn_v146_viewer_back_scroll_desc">Автоматически прокручивает ленту к фото за пределами экрана, к которому вы перелистнули, при нажатии «Назад» в просмотрщике.</string>
     <string name="wn_v146_regression_tests_title">Расширенные тесты пагинации и миниатюр</string>
     <string name="wn_v146_regression_tests_desc">Добавлены модульные тесты для смешанной пагинации с .nomedia, объединённых альбомов, отмены миниатюр и возврата.</string>
+    <string name="wn_v147_video_hours_format_title">Формат Ч:ММ:СС для длинных видео</string>
+    <string name="wn_v147_video_hours_format_desc">Исправлены метки длительности, показывавшие более 60 минут подряд (например 156:05), на формат Ч:ММ:СС в сетке, поиске и сейфе.</string>
+    <string name="wn_v147_trim_dialog_hours_title">Часы в диалоге обрезки видео</string>
+    <string name="wn_v147_trim_dialog_hours_desc">В окне обрезки видео метки начала, длины и конца для многочасовых записей теперь отображаются как Ч:ММ:СС.d.</string>
+    <string name="wn_v147_single_line_badge_title">Однострочные метки длительности</string>
+    <string name="wn_v147_single_line_badge_desc">Метки длительности видео ограничены одной строкой, чтобы Ч:ММ:СС не переносилось в узких столбцах.</string>
+    <string name="wn_v147_duration_tests_title">Тесты форматирования длительности</string>
+    <string name="wn_v147_duration_tests_desc">Добавлен FormatUtilsTest для проверки форматов секунд, минут и часов на всех 13 языках.</string>
 </resources>

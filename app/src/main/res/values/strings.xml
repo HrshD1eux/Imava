@@ -1823,4 +1823,12 @@
     <string name="wn_v146_viewer_back_scroll_desc">Automatically scrolls the timeline to reveal off-screen photos you swiped to when pressing Back from the viewer without disturbing visible items.</string>
     <string name="wn_v146_regression_tests_title">Expanded Paging &amp; Thumbnail Tests</string>
     <string name="wn_v146_regression_tests_desc">Added regression tests covering mixed .nomedia paging parity, merged albums, thumbnail cancellation, and viewer return scroll behavior across 13 locales.</string>
+    <string name="wn_v147_video_hours_format_title">Hour-Formatted Video Durations</string>
+    <string name="wn_v147_video_hours_format_desc">Fixed long video labels showing total minutes above 60 (like 156:05) so videos of 1 hour or more format cleanly as H:MM:SS across grid, search, and vault cards.</string>
+    <string name="wn_v147_trim_dialog_hours_title">Long-Video Trimmer Timestamps</string>
+    <string name="wn_v147_trim_dialog_hours_desc">Updated the video trim dialog start, length, and end indicators to display H:MM:SS.d for multi-hour recordings.</string>
+    <string name="wn_v147_single_line_badge_title">Crisp Single-Line Duration Badges</string>
+    <string name="wn_v147_single_line_badge_desc">Locked video duration pills to single-line rendering so H:MM:SS timestamps never wrap awkwardly on compact grid columns.</string>
+    <string name="wn_v147_duration_tests_title">Duration Formatting Test Coverage</string>
+    <string name="wn_v147_duration_tests_desc">Added FormatUtilsTest covering sub-minute, sub-hour, multi-hour H:MM:SS, tenth-second precision, and player timestamp parity across 13 locales.</string>
 </resources>

@@ -1822,4 +1822,12 @@
     <string name="wn_v146_viewer_back_scroll_desc">Scrollt die Zeitleiste beim Verlassen des Betrachters automatisch zu Fotos, zu denen Sie außerhalb des sichtbaren Bereichs gewischt haben.</string>
     <string name="wn_v146_regression_tests_title">Erweiterte Paging- &amp; Thumbnail-Tests</string>
     <string name="wn_v146_regression_tests_desc">Neue Unit-Tests für gemischte .nomedia-Seiten, zusammengeführte Alben, Thumbnail-Abbruch und automatisches Zurück-Scrollen.</string>
+    <string name="wn_v147_video_hours_format_title">Videodauer im Format Std:Min:Sek</string>
+    <string name="wn_v147_video_hours_format_desc">Fehler bei langen Videos behoben, die über 60 Minuten zeigten (z. B. 156:05), statt in Raster, Suche und Tresor sauber als H:MM:SS zu formatieren.</string>
+    <string name="wn_v147_trim_dialog_hours_title">Stundenanzeige beim Video-Zuschnitt</string>
+    <string name="wn_v147_trim_dialog_hours_desc">Start-, Längen- und Endzeit im Zuschneidedialog verwenden bei mehrstündigen Videos nun das Format H:MM:SS.d.</string>
+    <string name="wn_v147_single_line_badge_title">Einzeilige Videodauer-Badges</string>
+    <string name="wn_v147_single_line_badge_desc">Dauer-Badges auf einzeilige Darstellung umgestellt, damit H:MM:SS in schmalen Rasterspalten nicht umbricht.</string>
+    <string name="wn_v147_duration_tests_title">Unit-Tests für Zeitformate</string>
+    <string name="wn_v147_duration_tests_desc">FormatUtilsTest hinzugefügt, um Sekunden-, Minuten-, Stunden- und Zehntelsekunden-Formate in 13 Sprachen zu prüfen.</string>
 </resources>

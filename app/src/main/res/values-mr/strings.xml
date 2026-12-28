@@ -1822,4 +1822,12 @@
     <string name="wn_v146_viewer_back_scroll_desc">व्ह्यूअरमधून बॅक दाबल्यावर स्क्रीनबाहेर स्वाइप केलेला फोटो दाखवण्यासाठी टाइमलाइन आपोआप स्क्रोल होते.</string>
     <string name="wn_v146_regression_tests_title">विस्तारित पेजिंग आणि थंबनेल चाचण्या</string>
     <string name="wn_v146_regression_tests_desc">मिश्र .nomedia पेजिंग, एकत्रित अल्बम, थंबनेल रद्दीकरण आणि बॅक-स्क्रोलसाठी १३ भाषांमध्ये युनिट चाचण्या जोडल्या.</string>
+    <string name="wn_v147_video_hours_format_title">तासांसह व्हिडिओ कालावधी (H:MM:SS)</string>
+    <string name="wn_v147_video_hours_format_desc">६० पेक्षा जास्त मिनिटे दाखवणारी लांब व्हिडिओ लेबले (उदा. 156:05) दुरुस्त केली असून ग्रिड, शोध आणि व्हॉल्टवर H:MM:SS दिसते.</string>
+    <string name="wn_v147_trim_dialog_hours_title">लांब व्हिडिओ ट्रिमर वेळेची नोंद</string>
+    <string name="wn_v147_trim_dialog_hours_desc">अनेक तासांच्या व्हिडिओंसाठी ट्रिम संवादातील सुरुवात, लांबी आणि शेवटची वेळ H:MM:SS.d मध्ये अद्यतनित केली.</string>
+    <string name="wn_v147_single_line_badge_title">सिंगल-लाइन कालावधी बॅज</string>
+    <string name="wn_v147_single_line_badge_desc">लहान ग्रिड स्तंभांवर H:MM:SS वेळ ओळीत तुटू नये म्हणून व्हिडिओ बॅज सिंगल-लाइन केले.</string>
+    <string name="wn_v147_duration_tests_title">कालावधी स्वरूपण चाचण्या</string>
+    <string name="wn_v147_duration_tests_desc">१३ भाषांमध्ये सेकंद, मिनिटे आणि तास H:MM:SS तपासण्यासाठी FormatUtilsTest जोडले.</string>
 </resources>

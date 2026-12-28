@@ -2097,7 +2097,9 @@ fun MediaGridCell(
                 Text(
                     text = item.formattedDuration,
                     style = MaterialTheme.typography.labelMedium,
-                    color = Color.White
+                    color = Color.White,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }

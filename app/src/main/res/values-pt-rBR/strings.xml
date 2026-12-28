@@ -1822,4 +1822,12 @@
     <string name="wn_v146_viewer_back_scroll_desc">Rola automaticamente a linha do tempo para exibir fotos fora da tela que você visitou deslizando ao tocar em Voltar no visualizador.</string>
     <string name="wn_v146_regression_tests_title">Testes ampliados de paginação e miniaturas</string>
     <string name="wn_v146_regression_tests_desc">Adicionados testes unitários para paginação mista com .nomedia, álbuns mesclados, cancelamento de miniaturas e rolagem ao voltar.</string>
+    <string name="wn_v147_video_hours_format_title">Duração de vídeo com horas (H:MM:SS)</string>
+    <string name="wn_v147_video_hours_format_desc">Corrigidos os rótulos de vídeos longos que exibiam minutos totais acima de 60 (como 156:05) para mostrar H:MM:SS na grade, busca e cofre.</string>
+    <string name="wn_v147_trim_dialog_hours_title">Tempo em horas no corte de vídeo</string>
+    <string name="wn_v147_trim_dialog_hours_desc">Atualizado o diálogo de corte de vídeo para exibir início, duração e fim em H:MM:SS.d em gravações de várias horas.</string>
+    <string name="wn_v147_single_line_badge_title">Selos de duração em linha única</string>
+    <string name="wn_v147_single_line_badge_desc">Mantidos os selos de duração de vídeo em uma linha para que H:MM:SS não quebre em colunas menores da grade.</string>
+    <string name="wn_v147_duration_tests_title">Testes de formatação de duração</string>
+    <string name="wn_v147_duration_tests_desc">Adicionado FormatUtilsTest cobrindo segundos, minutos e várias horas em todos os 13 idiomas.</string>
 </resources>

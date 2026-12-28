@@ -1822,4 +1822,12 @@
     <string name="wn_v146_viewer_back_scroll_desc">વ્યૂઅરમાંથી બેક દબાવતાં સ્ક્રીનની બહાર સ્વાઇપ કરેલો ફોટો બતાવવા ટાઇમલાઇન આપમેળે સ્ક્રોલ થાય છે.</string>
     <string name="wn_v146_regression_tests_title">વિસ્તૃત પેજિંગ અને થંબનેલ પરીક્ષણો</string>
     <string name="wn_v146_regression_tests_desc">મિશ્ર .nomedia પેજિંગ, મર્જ આલ્બમ, થંબનેલ રદ અને બેક-સ્ક્રોલ માટે ૧૩ ભાષાઓમાં યુનિટ પરીક્ષણો ઉમેરાયા.</string>
+    <string name="wn_v147_video_hours_format_title">કલાક સાથે વિડિયો અવધિ (H:MM:SS)</string>
+    <string name="wn_v147_video_hours_format_desc">૬૦થી વધુ મિનિટ બતાવતા લાંબા વિડિયો લેબલ્સ (જેમ કે 156:05) સુધારીને ગ્રિડ, શોધ અને વૉલ્ટમાં H:MM:SS કર્યા છે.</string>
+    <string name="wn_v147_trim_dialog_hours_title">લાંબા વિડિયો ટ્રિમર ટાઇમસ્ટેમ્પ</string>
+    <string name="wn_v147_trim_dialog_hours_desc">ઘણા કલાકના વિડિયો માટે ટ્રિમ ડાયલોગમાં શરૂઆત, લંબાઈ અને અંતનો સમય H:MM:SS.d તરીકે અપડેટ કર્યો.</string>
+    <string name="wn_v147_single_line_badge_title">એક-લાઇન અવધિ બેજ</string>
+    <string name="wn_v147_single_line_badge_desc">નાના ગ્રિડ કૉલમમાં H:MM:SS તૂટે નહીં તે માટે વિડિયો અવધિ બેજને એક લાઇનમાં લૉક કર્યા.</string>
+    <string name="wn_v147_duration_tests_title">અવધિ ફોર્મેટિંગ ટેસ્ટ કવરેજ</string>
+    <string name="wn_v147_duration_tests_desc">૧૩ ભાષાઓમાં સેકન્ડ, મિનિટ અને બહુ-કલાક H:MM:SS ચકાસવા FormatUtilsTest ઉમેર્યો.</string>
 </resources>

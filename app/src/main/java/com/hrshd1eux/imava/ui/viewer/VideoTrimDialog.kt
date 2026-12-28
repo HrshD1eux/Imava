@@ -66,13 +66,8 @@ fun VideoTrimDialog(
     val endMs = sliderPosition.endInclusive.toLong()
     val selectedDurationMs = (endMs - startMs).coerceAtLeast(0L)
 
-    fun formatDuration(ms: Long): String {
-        val totalSec = ms / 1000
-        val min = totalSec / 60
-        val sec = totalSec % 60
-        val millis = (ms % 1000) / 100
-        return String.format(Locale.getDefault(), "%02d:%02d.%d", min, sec, millis)
-    }
+    fun formatDuration(ms: Long): String =
+        com.hrshd1eux.imava.core.util.FormatUtils.formatDuration(ms, padMinutes = true, includeTenths = true)
 
     AlertDialog(
         onDismissRequest = { if (!isProcessing) onDismiss() },

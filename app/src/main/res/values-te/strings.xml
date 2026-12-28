@@ -1822,4 +1822,12 @@
     <string name="wn_v146_viewer_back_scroll_desc">వ్యూవర్ నుండి Back నొక్కినప్పుడు స్క్రీన్ బయట ఉన్న ఫోటోను చూపడానికి టైమ్‌లైన్ స్వయంచాలకంగా స్క్రోల్ అవుతుంది.</string>
     <string name="wn_v146_regression_tests_title">విస్తృత పేజింగ్ &amp; థంబ్‌నెయిల్ పరీక్షలు</string>
     <string name="wn_v146_regression_tests_desc">మిశ్రమ .nomedia పేజింగ్, విలీన ఆల్బమ్‌లు, థంబ్‌నెయిల్ రద్దు మరియు బ్యాక్-స్క్రోల్ కోసం 13 భాషలలో యూనిట్ పరీక్షలు చేర్చబడ్డాయి.</string>
+    <string name="wn_v147_video_hours_format_title">గంటలతో వీడియో నిడివి (H:MM:SS)</string>
+    <string name="wn_v147_video_hours_format_desc">60 నిమిషాల కంటే ఎక్కువ మొత్తం నిమిషాలను చూపిన (ఉదా. 156:05) దీర్ఘ వీడియో లేబుల్స్ గ్రిడ్, శోధన మరియు వాల్ట్‌లో H:MM:SS గా సరిదిద్దబడ్డాయి.</string>
+    <string name="wn_v147_trim_dialog_hours_title">దీర్ఘ వీడియో ట్రిమ్మర్ సమయాలు</string>
+    <string name="wn_v147_trim_dialog_hours_desc">అనేక గంటల వీడియోల కోసం ట్రిమ్ డైలాగ్ ప్రారంభం, పొడవు మరియు ముగింపు సమయాలు H:MM:SS.d కు నవీకరించబడ్డాయి.</string>
+    <string name="wn_v147_single_line_badge_title">సింగిల్-లైన్ నిడివి బ్యాడ్జ్‌లు</string>
+    <string name="wn_v147_single_line_badge_desc">చిన్న గ్రిడ్ కాలమ్‌లలో H:MM:SS సమయం మడతపడకుండా సింగిల్-లైన్ రెండరింగ్ జోడించబడింది.</string>
+    <string name="wn_v147_duration_tests_title">నిడివి ఫార్మాటింగ్ టెస్ట్ కవరేజ్</string>
+    <string name="wn_v147_duration_tests_desc">13 భాషల్లో సెకన్లు, నిమిషాలు మరియు గంటల H:MM:SS ను తనిఖీ చేయడానికి FormatUtilsTest చేర్చబడింది.</string>
 </resources>

@@ -1,0 +1,3 @@
+- Fixed video duration labels showing total minutes above 60 (e.g. 156:05) instead of H:MM:SS (e.g. 2:36:05) for hour-long videos.
+- Unified hour formatting across timeline badges, search tiles, vault picker cards, the video player, and the video trimmer dialog.
+- Guarded video duration pills with single-line rendering and added FormatUtilsTest coverage.

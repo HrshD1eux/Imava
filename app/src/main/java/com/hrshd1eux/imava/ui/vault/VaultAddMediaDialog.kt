@@ -294,7 +294,9 @@ fun VaultAddMediaDialog(
                                             Text(
                                                 text = mediaItem.formattedDuration,
                                                 color = Color.White,
-                                                style = MaterialTheme.typography.labelSmall
+                                                style = MaterialTheme.typography.labelSmall,
+                                                maxLines = 1,
+                                                softWrap = false
                                             )
                                         }
                                     }

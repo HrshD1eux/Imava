@@ -1822,4 +1822,12 @@
     <string name="wn_v146_viewer_back_scroll_desc">व्यूअर से बैक दबाने पर स्क्रीन से बाहर स्वाइप की गई फ़ोटो को दिखाने के लिए टाइमलाइन अपने आप स्क्रॉल होती है।</string>
     <string name="wn_v146_regression_tests_title">विस्तारित पेजिंग और थंबनेल टेस्ट</string>
     <string name="wn_v146_regression_tests_desc">मिश्रित .nomedia पेजिंग, मर्ज एल्बम, थंबनेल रद्दीकरण और बैक-स्क्रॉल के लिए सभी 13 भाषाओं में यूनिट टेस्ट जोड़े गए।</string>
+    <string name="wn_v147_video_hours_format_title">घंटों के साथ वीडियो अवधि (H:MM:SS)</string>
+    <string name="wn_v147_video_hours_format_desc">60 से अधिक मिनट दिखाने वाले लंबे वीडियो लेबल (जैसे 156:05) ठीक किए गए ताकि 1+ घंटे के वीडियो ग्रिड, खोज और वॉल्ट में H:MM:SS दिखें।</string>
+    <string name="wn_v147_trim_dialog_hours_title">लंबे वीडियो ट्रिमर टाइमस्टैम्प</string>
+    <string name="wn_v147_trim_dialog_hours_desc">कई घंटों के वीडियो के लिए ट्रिम डायलॉग में शुरुआत, लंबाई और अंत समय को H:MM:SS.d में अपडेट किया गया।</string>
+    <string name="wn_v147_single_line_badge_title">साफ सिंगल-लाइन अवधि बैज</string>
+    <string name="wn_v147_single_line_badge_desc">वीडियो अवधि बैज को एक पंक्ति में लॉक किया गया ताकि छोटे कॉलम पर H:MM:SS समय टूटे नहीं।</string>
+    <string name="wn_v147_duration_tests_title">अवधि फ़ॉर्मेटिंग टेस्ट कवरेज</string>
+    <string name="wn_v147_duration_tests_desc">सभी 13 भाषाओं में सेकंड, मिनट, बहु-घंटे H:MM:SS और दशांश सेकंड सत्यापित करने हेतु FormatUtilsTest जोड़ा गया।</string>
 </resources>

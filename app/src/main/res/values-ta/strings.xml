@@ -1822,4 +1822,12 @@
     <string name="wn_v146_viewer_back_scroll_desc">வியூவரில் இருந்து Back அழுத்தும்போது திரைக்கு வெளியே ஸ்வைப் செய்த படத்திற்கு டைம்லைன் தானாக ஸ்க்ரோல் ஆகும்.</string>
     <string name="wn_v146_regression_tests_title">விரிவான பேஜிங் &amp; சிறுபட சோதனைகள்</string>
     <string name="wn_v146_regression_tests_desc">கலப்பு .nomedia பேஜிங், இணைந்த ஆல்பங்கள், சிறுபட ரத்து மற்றும் திரும்பும் ஸ்க்ரோலுக்கான 13 மொழி சோதனைகள் சேர்க்கப்பட்டன.</string>
+    <string name="wn_v147_video_hours_format_title">மணி நேர வீடியோ கால அளவு (H:MM:SS)</string>
+    <string name="wn_v147_video_hours_format_desc">60 நிமிடங்களுக்கு மேல் மொத்த நிமிடங்களைக் காட்டிய (எ.கா. 156:05) நீண்ட வீடியோக்கள் கிரிட், தேடல் மற்றும் வால்ட்டில் H:MM:SS என மாற்றப்பட்டன.</string>
+    <string name="wn_v147_trim_dialog_hours_title">நீண்ட வீடியோ டிரிம்மர் நேரங்கள்</string>
+    <string name="wn_v147_trim_dialog_hours_desc">பல மணி நேர வீடியோக்களுக்கு டிரிம் உரையாடலில் தொடக்கம், நீளம் மற்றும் முடிவு H:MM:SS.d ஆக புதுப்பிக்கப்பட்டது.</string>
+    <string name="wn_v147_single_line_badge_title">ஒற்றை வரி கால அளவு பேட்ஜ்</string>
+    <string name="wn_v147_single_line_badge_desc">சிறிய கிரிட் நெடுவரிசைகளில் H:MM:SS மடியாமல் இருக்க ஒற்றை வரி காட்சி சேர்க்கப்பட்டது.</string>
+    <string name="wn_v147_duration_tests_title">நேர வடிவமைப்பு சோதனைகள்</string>
+    <string name="wn_v147_duration_tests_desc">13 மொழிகளிலும் வினாடி, நிமிடம், மணி H:MM:SS வடிவங்களைச் சோதிக்க FormatUtilsTest சேர்க்கப்பட்டது.</string>
 </resources>

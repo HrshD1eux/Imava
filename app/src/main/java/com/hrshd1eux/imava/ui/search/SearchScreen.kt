@@ -521,7 +521,9 @@ fun SearchResultGridCell(
                     Text(
                         text = item.formattedDuration,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }

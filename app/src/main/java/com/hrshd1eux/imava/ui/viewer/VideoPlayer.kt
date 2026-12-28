@@ -94,20 +94,8 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.abs
 
-fun formatVideoTime(ms: Long): String {
-    val locale = Locale.getDefault()
-    if (ms <= 0L) return String.format(locale, "%02d:%02d", 0, 0)
-    val totalSeconds = ms / 1000
-    val seconds = totalSeconds % 60
-    val minutes = (totalSeconds / 60) % 60
-    val hours = totalSeconds / 3600
-
-    return if (hours > 0) {
-        String.format(locale, "%d:%02d:%02d", hours, minutes, seconds)
-    } else {
-        String.format(locale, "%02d:%02d", minutes, seconds)
-    }
-}
+fun formatVideoTime(ms: Long): String =
+    com.hrshd1eux.imava.core.util.FormatUtils.formatDuration(ms, padMinutes = true)
 
 /**
  * Accumulates vertical drag deltas across move events and converts whole threshold

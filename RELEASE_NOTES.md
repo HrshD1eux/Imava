@@ -1,3 +1,12 @@
+## 🚀 What's New in Imava v1.1.147
+
+* **Hour-Formatted Video Duration Labels (`FormatUtils`, `MediaItem`, `VideoPlayer`)**: Replaced total-minute formatting (`156:05`) with `H:MM:SS` formatting (`2:36:05`, `3:05:09`) whenever video duration is 1 hour or longer across Timeline grid badges, Search results, Vault picker grids, and player timers.
+* **Long-Video Trimmer Timestamps (`VideoTrimDialog`)**: Reused `FormatUtils.formatDuration(..., padMinutes = true, includeTenths = true)` in the video trimmer so multi-hour start, length, and end readouts display `H:MM:SS.d`.
+* **Single-Line Grid Badge Protection (`TimelineScreen`, `SearchScreen`, `VaultAddMediaDialog`)**: Enforced `maxLines = 1, softWrap = false` on video duration pills so `H:MM:SS` timestamps stay crisp on compact columns.
+* **Duration Formatting Unit Tests (`FormatUtilsTest`)**: Added unit tests verifying sub-minute, sub-hour, and multi-hour formatting, tenth-second precision, negative clamping, and non-video handling (`222` JVM unit tests across `45` files in both `github` and `fdroid` flavors).
+
+---
+
 ## 🚀 What's New in Imava v1.1.146
 
 * **Grid vs. Viewer Parity & Canonical Paging Cache (`MediaRepositoryImpl`, `MediaStoreDataSource`, `MainViewModel`)**: Added deterministic `(DATE_TAKEN, DATE_ADDED, _ID)` MediaStore tiebreakers, merged `bucketIds` support in `getMediaFlowForBuckets`, and a shared canonical `fullListSnapshotCache` with single-pass `MediaPagingSource.invalidate()` reconciliation so photos seen while swiping in `PhotoViewerScreen` never disappear, duplicate, or get truncated while scrolling `TimelineScreen`.

@@ -69,10 +69,7 @@ val MediaItem.isVideo: Boolean
 
 val MediaItem.formattedDuration: String
     get() = if (this is MediaItem.Video) {
-        val seconds = durationMs / 1000
-        val minutes = seconds / 60
-        val remainingSeconds = seconds % 60
-        String.format(java.util.Locale.getDefault(), "%d:%02d", minutes, remainingSeconds)
+        com.hrshd1eux.imava.core.util.FormatUtils.formatDuration(durationMs, padMinutes = false)
     } else {
         ""
     }

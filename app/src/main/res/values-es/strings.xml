@@ -1823,4 +1823,12 @@
     <string name="wn_v146_viewer_back_scroll_desc">Desplaza automáticamente la línea temporal para mostrar fotos fuera de pantalla a las que hayas deslizado al pulsar Atrás desde el visor.</string>
     <string name="wn_v146_regression_tests_title">Pruebas ampliadas de paginación y miniaturas</string>
     <string name="wn_v146_regression_tests_desc">Se añadieron pruebas unitarias para paginación mixta con .nomedia, álbumes combinados, cancelación de miniaturas y desplazamiento al volver.</string>
+    <string name="wn_v147_video_hours_format_title">Duración de vídeo con horas (H:MM:SS)</string>
+    <string name="wn_v147_video_hours_format_desc">Se corrigieron las etiquetas de vídeos largos que mostraban más de 60 minutos seguidos (como 156:05) para mostrar H:MM:SS en cuadrícula, búsqueda y bóveda.</string>
+    <string name="wn_v147_trim_dialog_hours_title">Marcas de tiempo para vídeos largos al recortar</string>
+    <string name="wn_v147_trim_dialog_hours_desc">Se actualizó el cuadro de recorte de vídeo para mostrar inicio, duración y fin en formato H:MM:SS.d en grabaciones de varias horas.</string>
+    <string name="wn_v147_single_line_badge_title">Insignias de duración en una sola línea</string>
+    <string name="wn_v147_single_line_badge_desc">Se fijó la etiqueta de duración en una línea para que el formato H:MM:SS no se parta en columnas estrechas de la cuadrícula.</string>
+    <string name="wn_v147_duration_tests_title">Pruebas unitarias de duración</string>
+    <string name="wn_v147_duration_tests_desc">Se añadió FormatUtilsTest para validar formatos de segundos, minutos, varias horas y décimas en todos los idiomas.</string>
 </resources>

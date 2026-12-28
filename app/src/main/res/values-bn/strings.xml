@@ -1822,4 +1822,12 @@
     <string name="wn_v146_viewer_back_scroll_desc">ভিউয়ার থেকে ব্যাক চাপলে স্ক্রিনের বাইরে সোয়াইপ করা ছবিটি দেখাতে টাইমলাইন স্বয়ংক্রিয়ভাবে স্ক্রল হয়।</string>
     <string name="wn_v146_regression_tests_title">বর্ধিত পেজিং ও থাম্বনেইল পরীক্ষা</string>
     <string name="wn_v146_regression_tests_desc">মিশ্র .nomedia পেজিং, মার্জ করা অ্যালবাম, থাম্বনেইল বাতিল এবং ব্যাক-স্ক্রলের জন্য ১৩টি ভাষায় ইউনিট টেস্ট যোগ করা হয়েছে।</string>
+    <string name="wn_v147_video_hours_format_title">ঘণ্টাসহ ভিডিওর দৈর্ঘ্য (H:MM:SS)</string>
+    <string name="wn_v147_video_hours_format_desc">৬০-এর বেশি মিনিট দেখানো দীর্ঘ ভিডিও লেবেল (যেমন 156:05) ঠিক করা হয়েছে যাতে গ্রিড, অনুসন্ধান ও ভল্টে H:MM:SS দেখা যায়।</string>
+    <string name="wn_v147_trim_dialog_hours_title">দীর্ঘ ভিডিও ট্রিমারের সময়</string>
+    <string name="wn_v147_trim_dialog_hours_desc">বহু ঘণ্টার রেকর্ডিংয়ের জন্য ট্রিম ডায়ালগে শুরু, দৈর্ঘ্য এবং শেষের সময় H:MM:SS.d হিসেবে আপডেট করা হয়েছে।</string>
+    <string name="wn_v147_single_line_badge_title">এক-লাইনের ভিডিও দৈর্ঘ্য ব্যাজ</string>
+    <string name="wn_v147_single_line_badge_desc">ছোট গ্রিড কলামে H:MM:SS ভেঙে যাওয়া এড়াতে ভিডিওর দৈর্ঘ্য ব্যাজে এক-লাইন রেন্ডারিং যুক্ত হয়েছে।</string>
+    <string name="wn_v147_duration_tests_title">দৈর্ঘ্য ফরম্যাটিং ইউনিট টেস্ট</string>
+    <string name="wn_v147_duration_tests_desc">১৩টি ভাষায় সেকেন্ড, মিনিট, ঘণ্টা H:MM:SS এবং দশমাংশ-সেকেন্ড পরীক্ষার জন্য FormatUtilsTest যোগ করা হয়েছে।</string>
 </resources>

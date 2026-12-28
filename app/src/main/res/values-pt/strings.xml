@@ -1822,4 +1822,12 @@
     <string name="wn_v146_viewer_back_scroll_desc">Desloca automaticamente a cronologia para mostrar fotos fora do ecrã a que acedeu ao deslizar, quando recua a partir do visualizador.</string>
     <string name="wn_v146_regression_tests_title">Testes alargados de paginação e miniaturas</string>
     <string name="wn_v146_regression_tests_desc">Adicionados testes unitários para paginação mista com .nomedia, álbuns agrupados, cancelamento de miniaturas e deslocamento ao recuar.</string>
+    <string name="wn_v147_video_hours_format_title">Duração de vídeo em horas (H:MM:SS)</string>
+    <string name="wn_v147_video_hours_format_desc">Corrigidas as etiquetas de vídeos longos que mostravam minutos totais acima de 60 (como 156:05) para formatar em H:MM:SS na grelha, pesquisa e cofre.</string>
+    <string name="wn_v147_trim_dialog_hours_title">Marcadores de horas no editor de corte</string>
+    <string name="wn_v147_trim_dialog_hours_desc">Atualizado o diálogo de corte de vídeo para apresentar início, duração e fim no formato H:MM:SS.d em gravações longas.</string>
+    <string name="wn_v147_single_line_badge_title">Etiquetas de duração numa linha</string>
+    <string name="wn_v147_single_line_badge_desc">Fixada a renderização numa só linha nas etiquetas de vídeo para que H:MM:SS não quebre em colunas compactas.</string>
+    <string name="wn_v147_duration_tests_title">Testes de formatação de duração</string>
+    <string name="wn_v147_duration_tests_desc">Adicionado FormatUtilsTest para validar durações curtas, médias e de várias horas em 13 idiomas.</string>
 </resources>

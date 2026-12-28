@@ -1822,4 +1822,12 @@
     <string name="wn_v146_viewer_back_scroll_desc">Fait défiler automatiquement la chronologie vers les photos parcourues hors écran lorsque vous quittez la visionneuse.</string>
     <string name="wn_v146_regression_tests_title">Tests étendus de pagination et miniatures</string>
     <string name="wn_v146_regression_tests_desc">Ajout de tests unitaires pour la pagination mixte avec .nomedia, les albums fusionnés, l\'annulation des miniatures et le retour.</string>
+    <string name="wn_v147_video_hours_format_title">Durée vidéo au format heures (H:MM:SS)</string>
+    <string name="wn_v147_video_hours_format_desc">Correction des vidéos longues affichant plus de 60 minutes cumulées (ex. 156:05) pour afficher H:MM:SS dans la grille, la recherche et le coffre.</string>
+    <string name="wn_v147_trim_dialog_hours_title">Horodatage en heures pour le découpage</string>
+    <string name="wn_v147_trim_dialog_hours_desc">Mise à jour de la fenêtre de découpage vidéo pour afficher début, durée et fin en H:MM:SS.d sur les longues vidéos.</string>
+    <string name="wn_v147_single_line_badge_title">Badges de durée sur une ligne</string>
+    <string name="wn_v147_single_line_badge_desc">Affichage monoligne forcé pour les badges de durée vidéo afin que H:MM:SS reste lisible sur les petites colonnes.</string>
+    <string name="wn_v147_duration_tests_title">Tests du formatage des durées</string>
+    <string name="wn_v147_duration_tests_desc">Ajout de FormatUtilsTest couvrant durées courtes, moyennes et multi-heures dans les 13 langues.</string>
 </resources>
