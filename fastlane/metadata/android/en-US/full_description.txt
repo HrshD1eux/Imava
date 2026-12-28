@@ -12,3 +12,6 @@ Imava Gallery is a modern, privacy-focused Android media gallery engineered with
 * <b>Photo & Video Suite:</b> Pinch-to-zoom 1–6 column grids, Natural/Square layouts, Memories stories, Photo Editor (rotate, flip, crop, color tuning, redaction/markup), 2–9 photo Collage Maker, Split Compare, Motion Photos, Camera RAW preview, Video Trimmer/GIF export, and on-device Tesseract 5 OCR text search.
 * <b>Storage Doctor:</b> Inspect large videos, stale screenshots, burst groups, blurry photos, and exact/perceptual duplicates.
 * <b>Opt-In Local Transfer & NAS Backup:</b> Browser-based local Wi-Fi P2P sharing (Imava Drop with 6-digit PIN & QR) and atomic WebDAV/NAS backup (disabled unless explicitly configured).
+
+<b>Open-Source Warranty & Data Responsibility:</b>
+Imava Gallery is free, open-source GPL-3.0 software provided "AS IS" without warranty. Please maintain independent backups of irreplaceable photos and videos; to the extent permitted by law, the author and contributors are not liable for any media or data loss caused by software bugs, file moves, OS storage behavior, or user actions.

@@ -1306,6 +1306,11 @@ class MainViewModel @Inject constructor(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val visibleMediaIds: StateFlow<Set<Long>> = visibleMediaItems
+        .map { items -> items.mapTo(HashSet(items.size)) { it.id } }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
     var activeMemoryStory by mutableStateOf<com.hrshd1eux.imava.ui.timeline.MemoryStory?>(null)
 
     private val _memoriesDismissedTimestamp = MutableStateFlow(prefs.getLong("memories_dismissed_at", 0L))
@@ -1379,9 +1384,14 @@ class MainViewModel @Inject constructor(
         visibleMediaItems,
         _selectedCustomTag,
         _selectedFilter,
-        _customViewerMediaItems
-    ) { visible, customTag, filter, customList ->
-        computeViewerItems(visible, customTag, filter, customList)
+        _customViewerMediaItems,
+        snapshotFlow { activeMediaItem != null }
+    ) { visible, customTag, filter, customList, isViewerOpen ->
+        when {
+            customList != null -> customList
+            !isViewerOpen -> visible
+            else -> computeViewerItems(visible, customTag, filter, null)
+        }
     }
     .flowOn(Dispatchers.Default)
     .stateIn(
@@ -1779,7 +1789,7 @@ class MainViewModel @Inject constructor(
             }.flowOn(Dispatchers.Default)
         } else when (category) {
             "Videos" -> Pager(
-                config = PagingConfig(pageSize = 100, prefetchDistance = 120, enablePlaceholders = false),
+                config = PagingConfig(pageSize = 60, initialLoadSize = 90, prefetchDistance = 90, enablePlaceholders = false),
                 pagingSourceFactory = { MediaPagingSource(repository, bucketId, currentBucketIds.ifEmpty { null }, order, com.hrshd1eux.imava.data.media.MediaTypeFilter.VIDEOS) }
             ).flow.map { pagingData ->
                 val lockSnapshot = com.hrshd1eux.imava.core.util.AppLockManager.getLockedSnapshot(application)
@@ -1791,7 +1801,7 @@ class MainViewModel @Inject constructor(
             else -> {
                 val mediaType = if (filter == MediaFilterType.PHOTOS) com.hrshd1eux.imava.data.media.MediaTypeFilter.IMAGES else com.hrshd1eux.imava.data.media.MediaTypeFilter.ALL
                 Pager(
-                    config = PagingConfig(pageSize = 100, prefetchDistance = 120, enablePlaceholders = false),
+                    config = PagingConfig(pageSize = 60, initialLoadSize = 90, prefetchDistance = 90, enablePlaceholders = false),
                     pagingSourceFactory = { MediaPagingSource(repository, bucketId, currentBucketIds.ifEmpty { null }, order, mediaType) }
                 ).flow.map { pagingData ->
                     val lockSnapshot = com.hrshd1eux.imava.core.util.AppLockManager.getLockedSnapshot(application)
@@ -2048,9 +2058,6 @@ class MainViewModel @Inject constructor(
         if (navigateToPhotos) {
             currentScreen = Screen.Photos
         }
-        // refreshTrigger++ is called inside loadNextPage() above, which invalidates
-        // both pagingDataFlow and getMediaFlow. No MAX_VALUE scan needed.
-        loadNextPage()
     }
 
     fun clearVaultCache(context: Context) {

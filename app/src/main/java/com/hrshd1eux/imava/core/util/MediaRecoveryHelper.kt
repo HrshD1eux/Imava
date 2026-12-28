@@ -9,9 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
-import android.os.storage.StorageManager
 import android.provider.MediaStore
-import androidx.core.content.ContextCompat
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -28,7 +26,8 @@ data class LostMediaScanReport(
     val thumbdataFiles: List<File> = emptyList(),
     val carvedThumbdataCount: Int = 0,
     val scannedVolumesCount: Int = 0,
-    val hasAllFilesAccess: Boolean = true
+    val hasAllFilesAccess: Boolean = true,
+    val recoveryWindowDays: Int = MediaRecoveryHelper.RECOVERY_WINDOW_DAYS
 ) {
     val autoRecoveredTotal: Int
         get() = unhiddenFlagsRestored + pendingPublishedCount + reindexedFilesCount
@@ -42,12 +41,19 @@ data class UnindexedScanResult(
     val noMediaFiles: List<File> = emptyList()
 )
 
+/**
+ * Temporary move-bug recovery helper scoped strictly to Imava Gallery's move destinations
+ * and cached/thumbnail image extraction over the recent 7-day window.
+ */
 object MediaRecoveryHelper {
 
-    private val SUPPORTED_MEDIA_EXTENSIONS = setOf(
+    const val RECOVERY_WINDOW_DAYS = 7
+    const val RECOVERY_WINDOW_MS = 7L * 24L * 60L * 60L * 1000L
+    const val DEFAULT_DEEP_SALVAGE_LIMIT = 5_000
+
+    private val SUPPORTED_IMAGE_EXTENSIONS = setOf(
         "jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "avif", "bmp",
-        "dng", "raw", "arw", "cr2", "cr3", "nef", "nrw", "raf", "orf", "rw2", "pef", "srw",
-        "mp4", "mkv", "mov", "webm", "3gp", "m4v", "avi"
+        "dng", "raw", "arw", "cr2", "cr3", "nef", "nrw", "raf", "orf", "rw2", "pef", "srw"
     )
 
     private val SKIPPED_SCAN_DIRS = setOf(
@@ -58,6 +64,7 @@ object MediaRecoveryHelper {
 
     private const val MIN_PREVIEW_BYTES = 4_096
     private const val MAX_CARVED_JPEG_BYTES = 2 * 1024 * 1024
+    private const val MIN_JPEG_DIMENSION_PX = 64
     private const val STREAM_BUFFER_SIZE = 64 * 1024
 
     private enum class JpegCarveState {
@@ -69,7 +76,7 @@ object MediaRecoveryHelper {
         IN_SOS
     }
 
-    fun isSupportedMediaFilename(name: String): Boolean {
+    fun isSupportedImageFilename(name: String): Boolean {
         if (name.startsWith(".trashed", ignoreCase = true) ||
             name.startsWith(".trash", ignoreCase = true) ||
             name.startsWith(".pending", ignoreCase = true)
@@ -77,7 +84,7 @@ object MediaRecoveryHelper {
             return false
         }
         val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
-        return ext in SUPPORTED_MEDIA_EXTENSIONS
+        return ext in SUPPORTED_IMAGE_EXTENSIONS
     }
 
     /**
@@ -113,83 +120,58 @@ object MediaRecoveryHelper {
     }
 
     /**
-     * Collects fast startup public roots (Pictures, DCIM, Movies, Downloads, user-created albums).
+     * Collects ONLY folders touched by Imava's Move-to-Album feature (Pictures, DCIM, and
+     * user-created/materialized album folders in user_albums preferences). Does NOT scan the
+     * whole phone, SD cards, Downloads, or unrelated third-party app directories.
      */
-    fun collectPublicRecoveryRoots(context: Context): List<File> {
+    fun collectMoveBugTargetRoots(context: Context): List<File> {
         val candidates = linkedSetOf<File>()
-        val rootTypes = listOf(
+        listOf(
             Environment.DIRECTORY_PICTURES,
-            Environment.DIRECTORY_DCIM,
-            Environment.DIRECTORY_MOVIES,
-            Environment.DIRECTORY_DOWNLOADS
-        )
-        rootTypes.forEach { type ->
+            Environment.DIRECTORY_DCIM
+        ).forEach { type ->
             try {
                 Environment.getExternalStoragePublicDirectory(type)?.let { candidates.add(it) }
             } catch (_: Exception) {}
         }
         try {
             val picturesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
-            val createdAlbums = context.getSharedPreferences("user_albums", Context.MODE_PRIVATE)
-                .getStringSet("created_albums", emptySet()) ?: emptySet()
-            createdAlbums.forEach { name ->
-                if (name.isNotBlank()) candidates.add(File(picturesDir, name))
+            val dcimDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM)
+            val userPrefs = context.getSharedPreferences("user_albums", Context.MODE_PRIVATE)
+            val albumNames = (userPrefs.getStringSet("created_albums", emptySet()) ?: emptySet()) +
+                (userPrefs.getStringSet("materialized_albums", emptySet()) ?: emptySet())
+            albumNames.forEach { name ->
+                if (name.isNotBlank()) {
+                    candidates.add(File(picturesDir, name))
+                    candidates.add(File(dcimDir, name))
+                }
             }
         } catch (_: Exception) {}
         return dedupReadableDirs(candidates)
     }
 
     /**
-     * Collects ALL readable storage volume roots: internal storage (/storage/emulated/0),
-     * mounted SD cards / USB OTG via StorageManager & getExternalFilesDirs & /storage/,
-     * secondary profile roots, and public directories as fallback when All Files Access is off.
+     * Returns canonical lowercase paths of folders explicitly created/materialized inside Imava.
      */
-    fun collectFullRecoveryRoots(context: Context): List<File> {
-        val candidates = linkedSetOf<File>()
+    fun collectUserAlbumCanonicalDirs(context: Context): Set<String> {
+        val dirs = HashSet<String>()
         try {
-            @Suppress("DEPRECATION")
-            Environment.getExternalStorageDirectory()?.let { candidates.add(it) }
-        } catch (_: Exception) {}
-
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val sm = context.getSystemService(StorageManager::class.java)
-                sm?.storageVolumes?.forEach { volume ->
-                    volume.directory?.let { candidates.add(it) }
-                }
-            }
-        } catch (_: Exception) {}
-
-        try {
-            ContextCompat.getExternalFilesDirs(context, null).forEach { extDir ->
-                if (extDir != null) {
-                    val rootPath = extDir.absolutePath.substringBefore("/Android/data", "")
-                    if (rootPath.isNotBlank()) {
-                        candidates.add(File(rootPath))
+            val picturesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
+            val dcimDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM)
+            val userPrefs = context.getSharedPreferences("user_albums", Context.MODE_PRIVATE)
+            val albumNames = (userPrefs.getStringSet("created_albums", emptySet()) ?: emptySet()) +
+                (userPrefs.getStringSet("materialized_albums", emptySet()) ?: emptySet())
+            for (name in albumNames) {
+                if (name.isBlank()) continue
+                listOf(File(picturesDir, name), File(dcimDir, name)).forEach { dir ->
+                    if (dir.exists() && dir.isDirectory) {
+                        val canon = try { dir.canonicalPath.lowercase(Locale.ROOT) } catch (_: Exception) { dir.absolutePath.lowercase(Locale.ROOT) }
+                        dirs.add(canon)
                     }
                 }
             }
         } catch (_: Exception) {}
-
-        try {
-            File("/storage").listFiles()?.forEach { entry ->
-                val name = entry.name
-                if (entry.isDirectory && name != "emulated" && name != "self" && entry.canRead()) {
-                    candidates.add(entry)
-                }
-            }
-        } catch (_: Exception) {}
-
-        listOf("/storage/emulated/999", "/storage/emulated/10", "/storage/emulated/1").forEach { alt ->
-            try {
-                File(alt).takeIf { it.exists() && it.isDirectory && it.canRead() }?.let { candidates.add(it) }
-            } catch (_: Exception) {}
-        }
-
-        // Also include standard public roots in case primary root listing is blocked on scoped storage
-        collectPublicRecoveryRoots(context).forEach { candidates.add(it) }
-
-        return dedupReadableDirs(candidates)
+        return dirs
     }
 
     private fun dedupReadableDirs(candidates: Iterable<File>): List<File> {
@@ -202,69 +184,89 @@ object MediaRecoveryHelper {
         }
     }
 
-    fun collectPreviewCacheDirs(context: Context, storageRoots: List<File> = emptyList()): List<File> {
+    /**
+     * Collects Imava's own image cache plus primary storage .thumbnails directories (DCIM/.thumbnails,
+     * Pictures/.thumbnails, .thumbnails) where cached thumbnails for recent move operations reside.
+     */
+    fun collectAppAndThumbnailCacheDirs(context: Context): List<File> {
         val dirs = linkedSetOf<File>()
-        val roots = if (storageRoots.isNotEmpty()) storageRoots else collectFullRecoveryRoots(context)
-        for (root in roots) {
+        try {
+            File(context.cacheDir, "image_cache")
+                .takeIf { it.exists() && it.isDirectory && it.canRead() }?.let { dirs.add(it) }
+            context.cacheDir
+                ?.takeIf { it.exists() && it.isDirectory && it.canRead() }?.let { dirs.add(it) }
+        } catch (_: Exception) {}
+
+        val primaryRoots = linkedSetOf<File>()
+        try {
+            @Suppress("DEPRECATION")
+            Environment.getExternalStorageDirectory()?.let { primaryRoots.add(it) }
+        } catch (_: Exception) {}
+        try {
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM)?.let { dcim ->
+                File(dcim, ".thumbnails").takeIf { it.exists() && it.isDirectory && it.canRead() }?.let { dirs.add(it) }
+            }
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)?.let { pics ->
+                File(pics, ".thumbnails").takeIf { it.exists() && it.isDirectory && it.canRead() }?.let { dirs.add(it) }
+            }
+        } catch (_: Exception) {}
+
+        for (root in primaryRoots) {
             listOf("DCIM/.thumbnails", "Pictures/.thumbnails", ".thumbnails").forEach { sub ->
                 try {
                     File(root, sub).takeIf { it.exists() && it.isDirectory && it.canRead() }?.let { dirs.add(it) }
                 } catch (_: Exception) {}
             }
         }
-        try {
-            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM), ".thumbnails")
-                .takeIf { it.exists() && it.isDirectory && it.canRead() }?.let { dirs.add(it) }
-        } catch (_: Exception) {}
-        try {
-            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), ".thumbnails")
-                .takeIf { it.exists() && it.isDirectory && it.canRead() }?.let { dirs.add(it) }
-        } catch (_: Exception) {}
-        try {
-            File(context.cacheDir, "image_cache")
-                .takeIf { it.exists() && it.isDirectory && it.canRead() }?.let { dirs.add(it) }
-        } catch (_: Exception) {}
         return dedupReadableDirs(dirs)
     }
 
     /**
-     * Walks [roots] with no folder or depth limit ([maxDepth] defaults to [Int.MAX_VALUE]) to find all
-     * surviving unindexed media files (both regular and .nomedia/hidden folders), ignoring Trash/cache dirs
-     * and paths already active in [indexedPaths].
+     * Walks Imava move-destination roots for surviving unindexed or .nomedia images.
+     * Matches images modified on or after [cutoffTimeMs] (last 7 days), whose parent folder
+     * was modified on or after [cutoffTimeMs], or that reside directly inside [userAlbumDirs]
+     * (because moveOrCopyMedia restores original EXIF/mtime onto newly moved target files).
      */
-    fun scanFullStorageForUnindexed(
+    fun scanMoveTargetsForUnindexed(
         roots: List<File>,
         indexedPaths: Set<String>,
-        maxDepth: Int = Int.MAX_VALUE
+        cutoffTimeMs: Long,
+        userAlbumDirs: Set<String> = emptySet(),
+        maxDepth: Int = 8
     ): UnindexedScanResult {
         val normalFiles = mutableListOf<File>()
         val noMediaFiles = mutableListOf<File>()
         val normalizedIndexed = indexedPaths.mapTo(HashSet(indexedPaths.size)) { it.lowercase(Locale.ROOT) }
+        val normalizedUserAlbums = userAlbumDirs.mapTo(HashSet(userAlbumDirs.size)) { it.lowercase(Locale.ROOT) }
         val visitedDirs = HashSet<String>()
         val seenFiles = HashSet<String>()
 
-        data class DirNode(val dir: File, val depth: Int, val insideNoMedia: Boolean)
+        data class DirNode(val dir: File, val depth: Int, val insideNoMedia: Boolean, val inUserAlbum: Boolean)
 
         val queue = ArrayDeque<DirNode>()
         roots.forEach { r ->
             if (r.exists() && r.isDirectory) {
-                queue.add(DirNode(r, 0, File(r, ".nomedia").exists()))
+                val canon = try { r.canonicalPath.lowercase(Locale.ROOT) } catch (_: Exception) { r.absolutePath.lowercase(Locale.ROOT) }
+                queue.add(DirNode(r, 0, File(r, ".nomedia").exists(), canon in normalizedUserAlbums))
             }
         }
 
         while (queue.isNotEmpty()) {
-            val (dir, depth, parentNoMedia) = queue.removeFirst()
+            val (dir, depth, parentNoMedia, parentInUserAlbum) = queue.removeFirst()
             val dirCanon = try { dir.canonicalPath.lowercase(Locale.ROOT) } catch (_: Exception) { dir.absolutePath.lowercase(Locale.ROOT) }
             if (!visitedDirs.add(dirCanon)) continue
 
+            val isUserAlbum = parentInUserAlbum || dirCanon in normalizedUserAlbums
+            val dirModifiedRecently = dir.lastModified() >= cutoffTimeMs
             val isNoMediaDir = parentNoMedia || File(dir, ".nomedia").exists() || dir.name.startsWith(".")
             val children = try { dir.listFiles() } catch (_: Exception) { null } ?: continue
+
             for (child in children) {
                 val childName = child.name
                 val childLower = childName.lowercase(Locale.ROOT)
                 if (child.isDirectory) {
                     if (depth < maxDepth && !shouldSkipRecoveryDirectory(child, childLower)) {
-                        queue.add(DirNode(child, depth + 1, isNoMediaDir))
+                        queue.add(DirNode(child, depth + 1, isNoMediaDir, isUserAlbum))
                     }
                     continue
                 }
@@ -273,8 +275,11 @@ object MediaRecoveryHelper {
                 val childCanonLower = try { child.canonicalPath.lowercase(Locale.ROOT) } catch (_: Exception) { childPathLower }
                 if (!seenFiles.add(childCanonLower)) continue
 
-                if (!isSupportedMediaFilename(childName)) continue
+                if (!isSupportedImageFilename(childName)) continue
                 if (childPathLower in normalizedIndexed || childCanonLower in normalizedIndexed) continue
+
+                val fileModifiedRecently = child.lastModified() >= cutoffTimeMs
+                if (!isUserAlbum && !fileModifiedRecently && !dirModifiedRecently) continue
 
                 if (isNoMediaDir) {
                     noMediaFiles.add(child)
@@ -310,33 +315,58 @@ object MediaRecoveryHelper {
     }
 
     /**
-     * Collects standalone raster preview blobs (>= 4 KB) from .thumbnails and cache directories.
+     * Collects ALL standalone raster preview blobs (>= 4 KB) across [previewDirs] whose
+     * file mtime is on or after [cutoffTimeMs] (last 7 days), sorted newest-first without
+     * cutting off unsorted directory listings early.
      */
-    fun scanPreviewCaches(previewDirs: List<File>, maxResults: Int = 500): List<File> {
+    fun scanRecentPreviewCaches(
+        previewDirs: List<File>,
+        cutoffTimeMs: Long,
+        maxResults: Int = DEFAULT_DEEP_SALVAGE_LIMIT
+    ): List<File> {
         val candidates = mutableListOf<File>()
         val seen = HashSet<String>()
-        for (dir in previewDirs) {
-            if (!dir.exists() || !dir.isDirectory) continue
+        val queue = ArrayDeque<Pair<File, Int>>()
+        previewDirs.forEach { d ->
+            if (d.exists() && d.isDirectory) queue.add(d to 0)
+        }
+        val visitedDirs = HashSet<String>()
+
+        while (queue.isNotEmpty()) {
+            val (dir, depth) = queue.removeFirst()
+            val dirCanon = try { dir.canonicalPath.lowercase(Locale.ROOT) } catch (_: Exception) { dir.absolutePath.lowercase(Locale.ROOT) }
+            if (!visitedDirs.add(dirCanon)) continue
+
             val children = try { dir.listFiles() } catch (_: Exception) { null } ?: continue
             for (file in children) {
+                if (file.isDirectory) {
+                    val lower = file.name.lowercase(Locale.ROOT)
+                    if (depth < 2 && lower != "oat" && lower != "code_cache") {
+                        queue.add(file to (depth + 1))
+                    }
+                    continue
+                }
                 if (!file.isFile) continue
+                if (file.lastModified() < cutoffTimeMs) continue
                 val canon = try { file.canonicalPath.lowercase(Locale.ROOT) } catch (_: Exception) { file.absolutePath.lowercase(Locale.ROOT) }
                 if (!seen.add(canon)) continue
                 if (detectImageExtension(file) != null) {
                     candidates.add(file)
-                    if (candidates.size >= maxResults) {
-                        return candidates.sortedByDescending { it.lastModified() }
-                    }
                 }
             }
         }
-        return candidates.sortedByDescending { it.lastModified() }
+        return candidates
+            .sortedByDescending { it.lastModified() }
+            .take(maxResults.coerceAtLeast(0))
     }
 
     /**
-     * Locates packed .thumbdata* files across .thumbnails directories.
+     * Locates packed .thumbdata* files across [previewDirs] whose lastModified >= [cutoffTimeMs].
      */
-    fun collectThumbdataFiles(previewDirs: List<File>): List<File> {
+    fun collectRecentThumbdataFiles(
+        previewDirs: List<File>,
+        cutoffTimeMs: Long
+    ): List<File> {
         val files = mutableListOf<File>()
         val seen = HashSet<String>()
         for (dir in previewDirs) {
@@ -345,6 +375,7 @@ object MediaRecoveryHelper {
             for (file in children) {
                 if (!file.isFile || file.length() < MIN_PREVIEW_BYTES) continue
                 if (!file.name.startsWith(".thumbdata", ignoreCase = true)) continue
+                if (file.lastModified() < cutoffTimeMs) continue
                 val canon = try { file.canonicalPath.lowercase(Locale.ROOT) } catch (_: Exception) { file.absolutePath.lowercase(Locale.ROOT) }
                 if (seen.add(canon)) {
                     files.add(file)
@@ -358,8 +389,10 @@ object MediaRecoveryHelper {
         return (marker in 0xE0..0xEF) ||
             marker == 0xDB ||
             marker == 0xC0 ||
+            marker == 0xC1 ||
             marker == 0xC2 ||
             marker == 0xC4 ||
+            marker == 0xDD ||
             marker == 0xFE
     }
 
@@ -368,6 +401,51 @@ object MediaRecoveryHelper {
             return false
         }
         return marker in 0xC0..0xFE
+    }
+
+    private fun isSofMarker(marker: Int): Boolean {
+        return marker in 0xC0..0xC3 ||
+            marker in 0xC5..0xC7 ||
+            marker in 0xC9..0xCB ||
+            marker in 0xCD..0xCF
+    }
+
+    /**
+     * Extracts image `(width, height)` from JPEG SOF markers without decoding pixels.
+     * Returns `null` if no SOF segment is found or segments are malformed.
+     */
+    internal fun parseJpegDimensions(bytes: ByteArray): Pair<Int, Int>? {
+        if (bytes.size < 12 || bytes[0] != 0xFF.toByte() || bytes[1] != 0xD8.toByte()) return null
+        var i = 2
+        while (i + 1 < bytes.size) {
+            while (i < bytes.size && (bytes[i].toInt() and 0xFF) != 0xFF) i++
+            while (i < bytes.size && (bytes[i].toInt() and 0xFF) == 0xFF) i++
+            if (i >= bytes.size) break
+            val marker = bytes[i].toInt() and 0xFF
+            i++
+            if (marker == 0xD9 || marker == 0xDA) break
+            if (marker == 0x00 || marker == 0x01 || marker in 0xD0..0xD8) continue
+            if (i + 1 >= bytes.size) break
+            val segLen = ((bytes[i].toInt() and 0xFF) shl 8) or (bytes[i + 1].toInt() and 0xFF)
+            if (segLen < 2 || i + segLen > bytes.size) break
+            if (isSofMarker(marker) && segLen >= 7 && i + 6 < bytes.size) {
+                val height = ((bytes[i + 3].toInt() and 0xFF) shl 8) or (bytes[i + 4].toInt() and 0xFF)
+                val width = ((bytes[i + 5].toInt() and 0xFF) shl 8) or (bytes[i + 6].toInt() and 0xFF)
+                if (width > 0 && height > 0) return width to height
+                return null
+            }
+            i += segLen
+        }
+        return null
+    }
+
+    private fun isAcceptableCarvedJpeg(bytes: ByteArray): Boolean {
+        if (bytes.size < MIN_PREVIEW_BYTES || bytes.size > MAX_CARVED_JPEG_BYTES) return false
+        val dims = parseJpegDimensions(bytes)
+        if (dims != null && (dims.first < MIN_JPEG_DIMENSION_PX || dims.second < MIN_JPEG_DIMENSION_PX)) {
+            return false
+        }
+        return true
     }
 
     private fun shortHashHex(bytes: ByteArray): String {
@@ -380,15 +458,15 @@ object MediaRecoveryHelper {
     }
 
     /**
-     * Streams a packed .thumbdata* file in fixed 64 KB chunks and extracts distinct embedded JPEG frames
-     * (FF D8 FF [APP/DQT/SOF/DHT/COM] ... SOS ... FF D9) while safely skipping EXIF sub-thumbnail segments.
-     * Invokes [onJpeg] for each distinct JPEG up to [maxStreams]. Returns count of distinct JPEGs emitted.
+     * Streams a packed .thumbdata* file in fixed 64 KB chunks from start to end (no 512 MB cap),
+     * extracting distinct embedded JPEG frames while safely skipping EXIF sub-thumbnails and
+     * filtering tiny icon slivers (< 64x64 when SOF metadata is present).
      */
     fun streamCarveThumbdataJpegs(
         thumbdataFile: File,
         seenHashes: MutableSet<String> = HashSet(),
-        maxStreams: Int = 500,
-        maxScanBytes: Long = 512L * 1024L * 1024L,
+        maxStreams: Int = DEFAULT_DEEP_SALVAGE_LIMIT,
+        maxScanBytes: Long = Long.MAX_VALUE,
         onJpeg: (bytes: ByteArray, fingerprint: String) -> Unit = { _, _ -> }
     ): Int {
         if (!thumbdataFile.exists() || !thumbdataFile.isFile || thumbdataFile.length() < MIN_PREVIEW_BYTES) return 0
@@ -569,7 +647,6 @@ object MediaRecoveryHelper {
                                     continue
                                 }
                                 if (!sawFf) {
-                                    // Fast scan to next 0xFF inside entropy chunk
                                     var ffIdx = i
                                     while (ffIdx < read && readBuf[ffIdx] != 0xFF.toByte()) {
                                         ffIdx++
@@ -606,10 +683,12 @@ object MediaRecoveryHelper {
                                             frameBuffer.write(0xD9)
                                             if (frameBuffer.size() >= MIN_PREVIEW_BYTES) {
                                                 val jpegBytes = frameBuffer.toByteArray()
-                                                val fp = shortHashHex(jpegBytes)
-                                                if (seenHashes.add("${fp}_${jpegBytes.size}")) {
-                                                    carvedCount++
-                                                    onJpeg(jpegBytes, fp)
+                                                if (isAcceptableCarvedJpeg(jpegBytes)) {
+                                                    val fp = shortHashHex(jpegBytes)
+                                                    if (seenHashes.add("${fp}_${jpegBytes.size}")) {
+                                                        carvedCount++
+                                                        onJpeg(jpegBytes, fp)
+                                                    }
                                                 }
                                             }
                                             resetState()
@@ -651,10 +730,10 @@ object MediaRecoveryHelper {
 
     fun countDistinctCarvedThumbdataJpegs(
         thumbdataFiles: List<File>,
-        maxTotal: Int = 500
+        seenHashes: MutableSet<String> = HashSet(),
+        maxTotal: Int = DEFAULT_DEEP_SALVAGE_LIMIT
     ): Int {
         if (thumbdataFiles.isEmpty()) return 0
-        val seenHashes = HashSet<String>()
         var total = 0
         for (file in thumbdataFiles) {
             if (total >= maxTotal) break
@@ -668,122 +747,132 @@ object MediaRecoveryHelper {
     }
 
     /**
-     * Extracts distinct carved JPEGs from [thumbdataFiles] into Pictures/[targetSubfolder].
+     * Publishes recent stale IS_PENDING = 1 image rows (within [cutoffTimeMs], older than [minAgeMs])
+     * inside move folders so interrupted MediaStore writes from Imava move operations reappear cleanly.
      */
-    suspend fun salvageThumbdataPreviewsToPictures(
+    fun publishRecentPendingMoveImages(
         context: Context,
-        thumbdataFiles: List<File>,
-        targetSubfolder: String = "Recovered_Previews",
-        maxTotal: Int = 500
+        cutoffTimeMs: Long = System.currentTimeMillis() - RECOVERY_WINDOW_MS,
+        minAgeMs: Long = 120_000L
     ): Int {
-        if (thumbdataFiles.isEmpty()) return 0
-        val seenHashes = HashSet<String>()
-        val extracted = mutableListOf<Triple<String, ByteArray, Long>>()
-        for (file in thumbdataFiles) {
-            if (extracted.size >= maxTotal) break
-            val mtime = file.lastModified().takeIf { it > 0L } ?: System.currentTimeMillis()
-            streamCarveThumbdataJpegs(
-                thumbdataFile = file,
-                seenHashes = seenHashes,
-                maxStreams = maxTotal - extracted.size
-            ) { bytes, fp ->
-                extracted.add(Triple("thumb_${fp}_${bytes.size}.jpg", bytes, mtime))
-            }
-        }
-        if (extracted.isEmpty()) return 0
-        return writeByteEntriesToPictures(context, extracted, targetSubfolder)
-    }
-
-    /**
-     * Publishes any stale IS_PENDING = 1 MediaStore items (older than [minAgeMs] or non-.pending- named)
-     * that already have non-empty data, making interrupted MediaStore writes visible again.
-     */
-    fun publishStalePendingMedia(context: Context, minAgeMs: Long = 120_000L): Int {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return 0
         val resolver = context.contentResolver
         val now = System.currentTimeMillis()
+        val cutoffSecs = cutoffTimeMs / 1000L
         var published = 0
 
-        data class PendingCandidate(val uri: Uri, val displayName: String, val dateModSec: Long, val mediaType: Int)
+        data class PendingCandidate(
+            val uri: Uri,
+            val displayName: String,
+            val dateModSec: Long,
+            val dateAddedSec: Long,
+            val mediaType: Int,
+            val path: String
+        )
         val candidates = mutableListOf<PendingCandidate>()
 
         val projection = arrayOf(
             MediaStore.MediaColumns._ID,
             MediaStore.MediaColumns.DISPLAY_NAME,
             MediaStore.MediaColumns.DATE_MODIFIED,
+            MediaStore.MediaColumns.DATE_ADDED,
             MediaStore.MediaColumns.SIZE,
-            MediaStore.Files.FileColumns.MEDIA_TYPE
+            MediaStore.Files.FileColumns.MEDIA_TYPE,
+            MediaStore.Files.FileColumns.DATA
         )
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val collection = MediaStore.Files.getContentUri("external")
             val args = Bundle().apply {
                 putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_ONLY)
-                putString(ContentResolver.QUERY_ARG_SQL_SELECTION, "${MediaStore.MediaColumns.SIZE} > 0")
+                putString(
+                    ContentResolver.QUERY_ARG_SQL_SELECTION,
+                    "${MediaStore.MediaColumns.SIZE} > 0 AND (${MediaStore.MediaColumns.DATE_MODIFIED} >= $cutoffSecs OR ${MediaStore.MediaColumns.DATE_ADDED} >= $cutoffSecs)"
+                )
             }
             try {
                 resolver.query(collection, projection, args, null)?.use { cursor ->
                     val idCol = cursor.getColumnIndex(MediaStore.MediaColumns._ID)
                     val nameCol = cursor.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
                     val modCol = cursor.getColumnIndex(MediaStore.MediaColumns.DATE_MODIFIED)
+                    val addCol = cursor.getColumnIndex(MediaStore.MediaColumns.DATE_ADDED)
                     val typeCol = cursor.getColumnIndex(MediaStore.Files.FileColumns.MEDIA_TYPE)
+                    val dataCol = cursor.getColumnIndex(MediaStore.Files.FileColumns.DATA)
                     while (cursor.moveToNext()) {
                         val id = if (idCol >= 0) cursor.getLong(idCol) else 0L
                         val name = if (nameCol >= 0) cursor.getString(nameCol) ?: "" else ""
                         val mod = if (modCol >= 0) cursor.getLong(modCol) else 0L
+                        val added = if (addCol >= 0) cursor.getLong(addCol) else 0L
                         val mType = if (typeCol >= 0) cursor.getInt(typeCol) else 0
-                        val itemUri = when (mType) {
-                            MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE ->
-                                ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
-                            MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO ->
-                                ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id)
-                            else -> ContentUris.withAppendedId(collection, id)
-                        }
-                        if (id > 0L) candidates.add(PendingCandidate(itemUri, name, mod, mType))
+                        val path = if (dataCol >= 0) cursor.getString(dataCol) ?: "" else ""
+                        val itemUri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
+                        if (id > 0L) candidates.add(PendingCandidate(itemUri, name, mod, added, mType, path))
                     }
                 }
             } catch (_: Exception) {}
         } else {
             @Suppress("DEPRECATION")
-            val collections = listOf(
-                MediaStore.setIncludePending(MediaStore.Images.Media.EXTERNAL_CONTENT_URI) to MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-                MediaStore.setIncludePending(MediaStore.Video.Media.EXTERNAL_CONTENT_URI) to MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-            )
-            for ((queryUri, baseUri) in collections) {
-                try {
-                    resolver.query(
-                        queryUri,
-                        arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.DATE_MODIFIED, MediaStore.MediaColumns.SIZE),
-                        "${MediaStore.MediaColumns.IS_PENDING} = 1 AND ${MediaStore.MediaColumns.SIZE} > 0",
-                        null,
-                        null
-                    )?.use { cursor ->
-                        val idCol = cursor.getColumnIndex(MediaStore.MediaColumns._ID)
-                        val nameCol = cursor.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
-                        val modCol = cursor.getColumnIndex(MediaStore.MediaColumns.DATE_MODIFIED)
-                        while (cursor.moveToNext()) {
-                            val id = if (idCol >= 0) cursor.getLong(idCol) else 0L
-                            val name = if (nameCol >= 0) cursor.getString(nameCol) ?: "" else ""
-                            val mod = if (modCol >= 0) cursor.getLong(modCol) else 0L
-                            if (id > 0L) {
-                                candidates.add(PendingCandidate(ContentUris.withAppendedId(baseUri, id), name, mod, 0))
-                            }
+            val queryUri = MediaStore.setIncludePending(MediaStore.Images.Media.EXTERNAL_CONTENT_URI)
+            try {
+                resolver.query(
+                    queryUri,
+                    arrayOf(
+                        MediaStore.MediaColumns._ID,
+                        MediaStore.MediaColumns.DISPLAY_NAME,
+                        MediaStore.MediaColumns.DATE_MODIFIED,
+                        MediaStore.MediaColumns.DATE_ADDED,
+                        MediaStore.MediaColumns.SIZE,
+                        MediaStore.Files.FileColumns.DATA
+                    ),
+                    "${MediaStore.MediaColumns.IS_PENDING} = 1 AND ${MediaStore.MediaColumns.SIZE} > 0",
+                    null,
+                    null
+                )?.use { cursor ->
+                    val idCol = cursor.getColumnIndex(MediaStore.MediaColumns._ID)
+                    val nameCol = cursor.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
+                    val modCol = cursor.getColumnIndex(MediaStore.MediaColumns.DATE_MODIFIED)
+                    val addCol = cursor.getColumnIndex(MediaStore.MediaColumns.DATE_ADDED)
+                    val dataCol = cursor.getColumnIndex(MediaStore.Files.FileColumns.DATA)
+                    while (cursor.moveToNext()) {
+                        val id = if (idCol >= 0) cursor.getLong(idCol) else 0L
+                        val name = if (nameCol >= 0) cursor.getString(nameCol) ?: "" else ""
+                        val mod = if (modCol >= 0) cursor.getLong(modCol) else 0L
+                        val added = if (addCol >= 0) cursor.getLong(addCol) else 0L
+                        val path = if (dataCol >= 0) cursor.getString(dataCol) ?: "" else ""
+                        if (id > 0L) {
+                            candidates.add(
+                                PendingCandidate(
+                                    ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id),
+                                    name,
+                                    mod,
+                                    added,
+                                    MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE,
+                                    path
+                                )
+                            )
                         }
                     }
-                } catch (_: Exception) {}
-            }
+                }
+            } catch (_: Exception) {}
         }
 
         val publishValues = ContentValues().apply {
             put(MediaStore.MediaColumns.IS_PENDING, 0)
         }
         for (c in candidates) {
-            val isStale = c.dateModSec <= 0L || (now - c.dateModSec * 1000L) > minAgeMs
+            val timestampMs = maxOf(c.dateModSec, c.dateAddedSec) * 1000L
+            if (timestampMs > 0L && timestampMs < cutoffTimeMs) continue
+            val isStale = timestampMs <= 0L || (now - timestampMs) > minAgeMs
             if (c.displayName.startsWith(".pending", ignoreCase = true) && !isStale) continue
-            val isMediaRow = c.mediaType == MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE ||
-                c.mediaType == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO ||
-                isSupportedMediaFilename(c.displayName)
-            if (!isMediaRow) continue
+            val isImageRow = c.mediaType == MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE ||
+                isSupportedImageFilename(c.displayName)
+            if (!isImageRow) continue
+            if (c.path.isNotBlank() &&
+                !c.path.contains("/Pictures/", ignoreCase = true) &&
+                !c.path.contains("/DCIM/", ignoreCase = true)
+            ) {
+                continue
+            }
 
             val ok = try {
                 resolver.update(c.uri, publishValues, null, null) > 0
@@ -796,143 +885,167 @@ object MediaRecoveryHelper {
     }
 
     /**
-     * Copies standalone [sourceFiles] safely into Pictures/[targetSubfolder] via MediaStore (with direct file fallback),
-     * skipping deterministic already-restored duplicates.
+     * Streams distinct standalone preview files + carved .thumbdata* JPEG frames directly to
+     * Pictures/[targetSubfolder] in O(1) peak memory without holding all frames in RAM.
      */
-    suspend fun copyRecoveredFilesToPictures(
+    suspend fun salvagePreviewsStreaming(
         context: Context,
-        sourceFiles: List<File>,
+        standaloneFiles: List<File>,
+        thumbdataFiles: List<File>,
         targetSubfolder: String = "Recovered_Previews",
-        previewOnly: Boolean = true
+        maxTotal: Int = DEFAULT_DEEP_SALVAGE_LIMIT
     ): Int {
-        if (sourceFiles.isEmpty()) return 0
-        val entries = mutableListOf<Triple<String, ByteArray, Long>>()
-        for (src in sourceFiles) {
-            if (!src.exists() || !src.isFile || src.length() <= 0L) continue
-            val detectedExt = detectImageExtension(src)
-            if (previewOnly && detectedExt == null) continue
-            val rawStem = src.nameWithoutExtension.ifBlank { "preview" }.take(32)
-            val ext = detectedExt ?: src.extension.ifBlank { "jpg" }
-            val name = "preview_${rawStem}_${src.length()}.$ext"
-            val bytes = try { src.readBytes() } catch (_: Exception) { continue }
-            val mtime = src.lastModified().takeIf { it > 0L } ?: System.currentTimeMillis()
-            entries.add(Triple(name, bytes, mtime))
-        }
-        if (entries.isEmpty()) return 0
-        return writeByteEntriesToPictures(context, entries, targetSubfolder)
-    }
+        if ((standaloneFiles.isEmpty() && thumbdataFiles.isEmpty()) || maxTotal <= 0) return 0
 
-    private suspend fun writeByteEntriesToPictures(
-        context: Context,
-        entries: List<Triple<String, ByteArray, Long>>,
-        targetSubfolder: String
-    ): Int {
-        val resolver = context.contentResolver
         val picturesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
         val targetDir = File(picturesDir, targetSubfolder)
         val pathsToScan = mutableListOf<String>()
-        var restored = 0
+        val seenHashes = HashSet<String>()
+        var salvaged = 0
 
-        for ((fileName, bytes, dateMs) in entries) {
-            if (bytes.isEmpty()) continue
-            val existingFile = File(targetDir, fileName)
-            if (existingFile.exists() && existingFile.length() == bytes.size.toLong()) {
-                continue
+        for (src in standaloneFiles) {
+            if (salvaged >= maxTotal) break
+            if (!src.exists() || !src.isFile || src.length() < MIN_PREVIEW_BYTES) continue
+            val detectedExt = detectImageExtension(src) ?: continue
+            val bytes = try { src.readBytes() } catch (_: Exception) { continue }
+            if (bytes.size < MIN_PREVIEW_BYTES) continue
+            val fp = shortHashHex(bytes)
+            if (!seenHashes.add("${fp}_${bytes.size}")) continue
+
+            val rawStem = src.nameWithoutExtension.ifBlank { "preview" }.take(28)
+            val fileName = "preview_${rawStem}_${fp}_${bytes.size}.$detectedExt"
+            val mtime = src.lastModified().takeIf { it > 0L } ?: System.currentTimeMillis()
+            if (writeSinglePreviewToPictures(context, targetDir, targetSubfolder, fileName, bytes, mtime, pathsToScan)) {
+                salvaged++
             }
+        }
 
-            val lowerName = fileName.lowercase(Locale.ROOT)
-            val mime = when {
-                lowerName.endsWith(".png") -> "image/png"
-                lowerName.endsWith(".webp") -> "image/webp"
-                lowerName.endsWith(".gif") -> "image/gif"
-                else -> "image/jpeg"
-            }
-
-            var wroteViaMediaStore = false
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val values = ContentValues().apply {
-                    put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-                    put(MediaStore.MediaColumns.MIME_TYPE, mime)
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/$targetSubfolder/")
-                    if (dateMs > 0L) {
-                        put(MediaStore.MediaColumns.DATE_TAKEN, dateMs)
-                    }
-                    put(MediaStore.MediaColumns.IS_PENDING, 1)
+        for (file in thumbdataFiles) {
+            if (salvaged >= maxTotal) break
+            val mtime = file.lastModified().takeIf { it > 0L } ?: System.currentTimeMillis()
+            streamCarveThumbdataJpegs(
+                thumbdataFile = file,
+                seenHashes = seenHashes,
+                maxStreams = maxTotal - salvaged
+            ) { bytes, fp ->
+                val fileName = "thumb_${fp}_${bytes.size}.jpg"
+                if (writeSinglePreviewToPictures(context, targetDir, targetSubfolder, fileName, bytes, mtime, pathsToScan)) {
+                    salvaged++
                 }
-                val insertedUri = try {
-                    resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-                } catch (_: Exception) {
-                    null
-                }
-                if (insertedUri != null) {
-                    val copiedOk = try {
-                        resolver.openOutputStream(insertedUri)?.use { out ->
-                            out.write(bytes)
-                            out.flush()
-                            true
-                        } ?: false
-                    } catch (_: Exception) {
-                        false
-                    }
-                    if (copiedOk) {
-                        try {
-                            resolver.update(
-                                insertedUri,
-                                ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) },
-                                null,
-                                null
-                            )
-                        } catch (_: Exception) {}
-                        wroteViaMediaStore = true
-                        restored++
-                    } else {
-                        try { resolver.delete(insertedUri, null, null) } catch (_: Exception) {}
-                    }
-                }
-            }
-
-            if (!wroteViaMediaStore) {
-                try {
-                    if (!targetDir.exists()) targetDir.mkdirs()
-                    var candidate = File(targetDir, fileName)
-                    if (candidate.exists()) {
-                        val stem = candidate.nameWithoutExtension
-                        val ext = candidate.extension
-                        var counter = 1
-                        while (candidate.exists()) {
-                            candidate = File(targetDir, if (ext.isNotEmpty()) "${stem}_$counter.$ext" else "${stem}_$counter")
-                            counter++
-                        }
-                    }
-                    candidate.outputStream().use { out ->
-                        out.write(bytes)
-                        out.flush()
-                    }
-                    if (candidate.exists() && candidate.length() == bytes.size.toLong()) {
-                        if (dateMs > 0L) {
-                            try { candidate.setLastModified(dateMs) } catch (_: Exception) {}
-                        }
-                        pathsToScan.add(candidate.absolutePath)
-                        restored++
-                    } else {
-                        try { candidate.delete() } catch (_: Exception) {}
-                    }
-                } catch (_: Exception) {}
             }
         }
 
         if (pathsToScan.isNotEmpty()) {
-            suspendCancellableCoroutine<Unit> { cont ->
-                try {
-                    val remaining = java.util.concurrent.atomic.AtomicInteger(pathsToScan.size)
-                    MediaScannerConnection.scanFile(context, pathsToScan.toTypedArray(), null) { _, _ ->
-                        if (remaining.decrementAndGet() <= 0 && cont.isActive) cont.resume(Unit)
+            pathsToScan.chunked(200).forEach { chunk ->
+                suspendCancellableCoroutine<Unit> { cont ->
+                    try {
+                        val remaining = java.util.concurrent.atomic.AtomicInteger(chunk.size)
+                        MediaScannerConnection.scanFile(context, chunk.toTypedArray(), null) { _, _ ->
+                            if (remaining.decrementAndGet() <= 0 && cont.isActive) cont.resume(Unit)
+                        }
+                    } catch (_: Exception) {
+                        if (cont.isActive) cont.resume(Unit)
                     }
-                } catch (_: Exception) {
-                    if (cont.isActive) cont.resume(Unit)
                 }
             }
         }
-        return restored
+
+        return salvaged
+    }
+
+    private fun writeSinglePreviewToPictures(
+        context: Context,
+        targetDir: File,
+        targetSubfolder: String,
+        fileName: String,
+        bytes: ByteArray,
+        dateMs: Long,
+        pathsToScan: MutableList<String>
+    ): Boolean {
+        if (bytes.isEmpty()) return false
+        val existingFile = File(targetDir, fileName)
+        if (existingFile.exists() && existingFile.length() == bytes.size.toLong()) {
+            return false
+        }
+
+        val lowerName = fileName.lowercase(Locale.ROOT)
+        val mime = when {
+            lowerName.endsWith(".png") -> "image/png"
+            lowerName.endsWith(".webp") -> "image/webp"
+            lowerName.endsWith(".gif") -> "image/gif"
+            else -> "image/jpeg"
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val resolver = context.contentResolver
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/$targetSubfolder/")
+                if (dateMs > 0L) {
+                    put(MediaStore.MediaColumns.DATE_TAKEN, dateMs)
+                }
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val insertedUri = try {
+                resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            } catch (_: Exception) {
+                null
+            }
+            if (insertedUri != null) {
+                val copiedOk = try {
+                    resolver.openOutputStream(insertedUri)?.use { out ->
+                        out.write(bytes)
+                        out.flush()
+                        true
+                    } ?: false
+                } catch (_: Exception) {
+                    false
+                }
+                if (copiedOk) {
+                    try {
+                        resolver.update(
+                            insertedUri,
+                            ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) },
+                            null,
+                            null
+                        )
+                    } catch (_: Exception) {}
+                    return true
+                } else {
+                    try { resolver.delete(insertedUri, null, null) } catch (_: Exception) {}
+                }
+            }
+        }
+
+        return try {
+            if (!targetDir.exists()) targetDir.mkdirs()
+            var candidate = File(targetDir, fileName)
+            if (candidate.exists()) {
+                val stem = candidate.nameWithoutExtension
+                val ext = candidate.extension
+                var counter = 1
+                while (candidate.exists()) {
+                    candidate = File(targetDir, if (ext.isNotEmpty()) "${stem}_$counter.$ext" else "${stem}_$counter")
+                    counter++
+                }
+            }
+            candidate.outputStream().use { out ->
+                out.write(bytes)
+                out.flush()
+            }
+            if (candidate.exists() && candidate.length() == bytes.size.toLong()) {
+                if (dateMs > 0L) {
+                    try { candidate.setLastModified(dateMs) } catch (_: Exception) {}
+                }
+                pathsToScan.add(candidate.absolutePath)
+                true
+            } else {
+                try { candidate.delete() } catch (_: Exception) {}
+                false
+            }
+        } catch (_: Exception) {
+            false
+        }
     }
 }

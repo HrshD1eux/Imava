@@ -119,7 +119,7 @@ Imava is built specifically for users who refuse cloud telemetry, mandatory acco
 - **100% Self-Hosted & Local**: Automatically back up your library to home NAS appliances (Synology, Nextcloud, TrueNAS, QNAP, ownCloud) or custom WebDAV endpoints over your local network.
 - **Hardware Keystore Credential Encryption**: Server passwords and access tokens are encrypted with hardware-backed AES-256-GCM via AndroidKeyStore before being stored on disk, with automatic migration from legacy configurations.
 - **Locked Album & Vault Zero-Leak Isolation**: Strict pre-flight privacy checks guarantee that media located in locked albums or private vaults is permanently excluded from cloud sync and background backup workers.
-- **Atomic Two-Phase Upload Engine**: Staged upload to `.imava_tmp` followed by atomic RFC 4918 `MOVE` destination rename. Network drops or power loss will never leave half-written, corrupted files on your NAS.
+- **Atomic Two-Phase Upload Engine**: Staged upload to `.imava_tmp` followed by atomic RFC 4918 `MOVE` destination rename, reducing the risk of half-written destination files on your NAS if network drops or power is interrupted.
 - **Redundant Upload Suppression & Room Ledger**: High-performance Room SQLite synced entity table (`webdav_synced_media`) with indexed lookups skips already backed-up files and saves mobile bandwidth and battery.
 - **Zero Third-Party Cloud**: No external servers, no subscriptions, and zero telemetry. Media never touches commercial cloud providers.
 - **Automated WorkManager Scheduling**: Incremental paginated background sync worker processes the entire gallery in chunked batches, adhering to strict **Wi-Fi Only** and **Device Charging** constraints.
@@ -291,6 +291,15 @@ cd Imava
 # Build optimized release APKs (requires keystore.properties; use assembleFdroidRelease for F-Droid variant)
 ./gradlew assembleFdroidRelease
 ```
+
+---
+
+## Disclaimer & Limitation of Liability
+
+> [!IMPORTANT]
+> **Always Keep Backups:** Imava Gallery directly manages, moves, encrypts, and deletes files on your device storage. Before bulk moving, editing, encrypting, or shredding irreplaceable photos and videos, maintain independent backups on another device or drive.
+
+Imava Gallery is free, open-source software licensed under the **GNU General Public License v3.0 (GPL-3.0-or-later)** and is provided **"AS IS"** and **"AS AVAILABLE"**, without warranty of any kind, expressed or implied (see [LICENSE](LICENSE) Sections 15–17). To the maximum extent permitted by applicable law, the author and contributors are **not responsible or liable** for any loss, deletion, corruption, or unavailability of images, videos, metadata, vault contents, or other data resulting from software bugs, file moves, Android OS / Scoped Storage behavior, hardware failure, or user actions.
 
 ---
 

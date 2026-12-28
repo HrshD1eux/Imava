@@ -204,6 +204,10 @@ fun AlbumsScreen(
     val isPinConfigured = remember(vaultConfigVersion, isVaultUnlocked) {
         vaultPrefs.getString("vault_pin_hash", null) != null || vaultPrefs.getString("vault_pin", null) != null
     }
+    val lockVersion by com.hrshd1eux.imava.core.util.AppLockManager.lockStateVersion.collectAsState()
+    val lockSnapshot = remember(lockVersion, vaultConfigVersion) {
+        com.hrshd1eux.imava.core.util.AppLockManager.getLockedSnapshot(context)
+    }
 
     val storageStats by viewModel.storageBreakdown.collectAsState()
     val isDeepScanning by viewModel.isDeepScanning.collectAsState()
@@ -926,14 +930,14 @@ fun AlbumsScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             rowBuckets.forEach { bucket ->
-                                val liveCount = resolveAlbumCount(bucket)
                                 val coverUri = resolveAlbumCoverUri(bucket)
                                 val isBucketSelected = isWideScreen && activeCategory == null && (activeBucketId == bucket.id || (bucket.mergedBucketIds.isNotEmpty() && activeBucketId in bucket.mergedBucketIds))
                                 Box(modifier = Modifier.weight(1f)) {
                                     AlbumGridCard(
-                                        bucket = bucket.copy(count = liveCount),
+                                        bucket = bucket,
                                         coverUri = coverUri,
                                         isPinned = true,
+                                        isLocked = lockSnapshot.isConfiguredLocked(bucket.id, bucket.name),
                                         isSelected = isBucketSelected,
                                         onClick = { openBucket(bucket) },
                                         onLongClick = { activeOptionsBucket = bucket },
@@ -988,14 +992,14 @@ fun AlbumsScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             rowBuckets.forEach { bucket ->
-                                val liveCount = resolveAlbumCount(bucket)
                                 val coverUri = resolveAlbumCoverUri(bucket)
                                 val isBucketSelected = isWideScreen && activeCategory == null && (activeBucketId == bucket.id || (bucket.mergedBucketIds.isNotEmpty() && activeBucketId in bucket.mergedBucketIds))
                                 Box(modifier = Modifier.weight(1f)) {
                                     AlbumGridCard(
-                                        bucket = bucket.copy(count = liveCount),
+                                        bucket = bucket,
                                         coverUri = coverUri,
                                         isPinned = false,
+                                        isLocked = lockSnapshot.isConfiguredLocked(bucket.id, bucket.name),
                                         isSelected = isBucketSelected,
                                         onClick = { openBucket(bucket) },
                                         onLongClick = { activeOptionsBucket = bucket },
@@ -1698,18 +1702,39 @@ fun AlbumsScreen(
     }
 }
 
+private fun buildCoverImageRequest(
+    context: Context,
+    coverUri: Uri,
+    sizePx: Int
+): coil.request.ImageRequest =
+    coil.request.ImageRequest.Builder(context)
+        .data(coverUri)
+        .crossfade(false)
+        .allowHardware(true)
+        .bitmapConfig(android.graphics.Bitmap.Config.RGB_565)
+        .size(sizePx, sizePx)
+        .precision(coil.size.Precision.EXACT)
+        .diskCachePolicy(coil.request.CachePolicy.ENABLED)
+        .memoryCachePolicy(coil.request.CachePolicy.ENABLED)
+        .build()
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AlbumGridCard(
     bucket: BucketInfo,
     coverUri: Uri?,
     isPinned: Boolean,
+    isLocked: Boolean = false,
     isSelected: Boolean = false,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     layoutMode: MainViewModel.AlbumLayoutMode
 ) {
+    val context = LocalContext.current
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val coverRequest = remember(coverUri) {
+        coverUri?.let { buildCoverImageRequest(context, it, 320) }
+    }
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -1739,9 +1764,9 @@ fun AlbumGridCard(
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
-                if (coverUri != null) {
+                if (coverRequest != null) {
                     AsyncImage(
-                        model = coverUri,
+                        model = coverRequest,
                         contentDescription = bucket.name,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
@@ -1775,8 +1800,7 @@ fun AlbumGridCard(
                     }
                 }
 
-                val isAlbumLocked = com.hrshd1eux.imava.core.util.AppLockManager.isAlbumConfiguredLocked(LocalContext.current, bucket.id, bucket.name)
-                if (isAlbumLocked) {
+                if (isLocked) {
                     Surface(
                         color = MaterialTheme.colorScheme.errorContainer,
                         shape = CircleShape,
@@ -1852,7 +1876,11 @@ fun AlbumRowItem(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null
 ) {
+    val context = LocalContext.current
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val rowCoverRequest = remember(coverUri) {
+        coverUri?.let { buildCoverImageRequest(context, it, 160) }
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1880,9 +1908,9 @@ fun AlbumRowItem(
             .padding(vertical = 10.dp, horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (coverUri != null) {
+        if (rowCoverRequest != null) {
             AsyncImage(
-                model = coverUri,
+                model = rowCoverRequest,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

@@ -14,6 +14,7 @@ import android.os.FileObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
+import androidx.compose.runtime.Immutable
 import com.hrshd1eux.imava.data.model.MediaItem
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -127,6 +128,8 @@ class MediaStoreDataSource @Inject constructor(
     private val cacheLoadMutex = Mutex()
     @Volatile
     private var isCacheLoaded = false
+    @Volatile
+    private var lastFreshMediaScanMs = 0L
 
     /**
      * Loads persisted discovered media directly from Room SQLite (`discovered_media`) on first access.
@@ -405,10 +408,10 @@ class MediaStoreDataSource @Inject constructor(
         }
 
         // Check for freshly captured media (last 15 mins) or media whose DATE_TAKEN is not yet populated.
-        // Run this in a fire-and-forget background coroutine so it never delays the return of the
-        // primary cursor result. If new items are found, MediaScannerConnection triggers a
-        // ContentObserver change that causes a natural refresh through observeMediaStore().
-        if (offset == 0 && !isAscending && limit > 0) {
+        // Throttled to once every 15 seconds so rapid tab switches / reloads do not cascade MediaScanner refreshes.
+        val nowCheckMs = System.currentTimeMillis()
+        if (offset == 0 && !isAscending && limit > 0 && (nowCheckMs - lastFreshMediaScanMs) >= 15_000L) {
+            lastFreshMediaScanMs = nowCheckMs
             kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
                 try {
                     val nowSecs = System.currentTimeMillis() / 1000L
@@ -1729,6 +1732,7 @@ class MediaStoreDataSource @Inject constructor(
     }
 }
 
+@Immutable
 data class BucketInfo(
     val id: Long,
     val name: String,

@@ -1,10 +1,12 @@
 package com.hrshd1eux.imava.ui.selection
 
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.hrshd1eux.imava.data.model.MediaItem
 
+@Stable
 class SelectionState {
 
     var selectedIds by mutableStateOf<Set<Long>>(emptySet())
@@ -52,5 +54,9 @@ class SelectionState {
 
     fun clear() {
         selectedIds = emptySet()
+    }
+
+    fun replaceSelection(ids: Set<Long>) {
+        selectedIds = ids
     }
 }

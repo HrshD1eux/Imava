@@ -1,3 +1,12 @@
+## 🚀 What's New in Imava v1.1.145
+
+* **Timeline Lag, Recomposition & Memory Optimization (`MainViewModel`, `MainActivity`, `AlbumsScreen`, `MediaStoreDataSource`, `MemoryStoryCalculator`)**: Throttled redundant background `freshCutoffSecs` rescans (`15s` cooldown), moved selection ID checks and viewer filtering off browsing paths, tuned `Pager` (`pageSize = 60`, `initialLoadSize = 90`, `prefetchDistance = 90`), added `HorizontalPager(beyondBoundsPageCount = 1)`, switched album/memory/search cards to sized `RGB_565` hardware thumbnails, hoisted album lock snapshots, and replaced `O(N*M)` story matching with a `HashSet`.
+* **Rebuilt Contiguous Drag-to-Select (`TimelineScreen`, `TimelineDragSelectionTest`)**: Moved drag-to-select onto an unconditional `PointerEventPass.Initial` gesture handler so one long-press and slide selects or deselects contiguous ranges across grid gaps, auto-scroll edges, and pinch-to-resize without gesture drops.
+* **Temporary 7-Day Move Recovery & Deep `.thumbdata*` Salvage (`MediaRecoveryHelper`, `LostMediaRecoveryDialog`)**: Focused Lost Photo Recovery strictly on last-7-day Imava Move-to-Album image losses with a clear temporary-tool notice, removed the `500`-frame / `512 MB` cutoff in `streamCarveThumbdataJpegs` (`5,000` preview ceiling via `O(1)` streaming disk writes), and validated JPEG `SOF >= 64x64` dimensions.
+* **Open-Source Warranty & Data Responsibility Notice (`README.md`, `AboutLegalScreen`, `docs/terms.html`, `full_description.txt`)**: Added plain-language GPL-3.0 `"AS IS"` warranty and data-loss responsibility notices across documentation, store metadata, and a passive About & Legal card localized in all 13 languages (`212` JVM unit tests across `43` files).
+
+---
+
 ## 🚀 What's New in Imava v1.1.144
 
 * **Full-Storage & Multi-Volume Unlimited-Depth Recovery (`MediaRecoveryHelper`, `MediaRepositoryImpl`)**: Removed the 4-folder and depth-4 cap for on-demand **Recover Lost Photos**, adding `collectFullRecoveryRoots()` and `scanFullStorageForUnindexed(..., maxDepth = Int.MAX_VALUE)` to scan all of `/storage/emulated/0/`, mounted SD cards/USB OTG volumes, `.nomedia` directories, hidden dot-folders, `Android/media`, and custom paths while still excluding Trash, vault, and cache folders.

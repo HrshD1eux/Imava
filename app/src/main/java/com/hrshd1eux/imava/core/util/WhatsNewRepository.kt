@@ -30,13 +30,13 @@ object WhatsNewRepository {
 
     val CURRENT_VERSION_NAME: String
         get() = try {
-            sanitizeVersion(com.hrshd1eux.imava.BuildConfig.VERSION_NAME).ifBlank { "1.1.144" }
+            sanitizeVersion(com.hrshd1eux.imava.BuildConfig.VERSION_NAME).ifBlank { "1.1.145" }
         } catch (_: Throwable) {
-            "1.1.144"
+            "1.1.145"
         }
 
     fun getReleases(currentVersion: String = CURRENT_VERSION_NAME): List<VersionRelease> {
-        val v0 = sanitizeVersion(currentVersion).ifBlank { "1.1.144" }
+        val v0 = sanitizeVersion(currentVersion).ifBlank { "1.1.145" }
         val v1 = getPreviousVersion(v0, 1)
         val v2 = getPreviousVersion(v0, 2)
 
@@ -77,7 +77,29 @@ object WhatsNewRepository {
         val clean = sanitizeVersion(version)
         val patch = clean.substringAfterLast(".").toIntOrNull() ?: 0
         return when {
-            patch >= 144 -> listOf(
+            patch >= 145 -> listOf(
+                WhatsNewItem(
+                    titleRes = R.string.wn_v145_smooth_grid_perf_title,
+                    descRes = R.string.wn_v145_smooth_grid_perf_desc,
+                    category = WhatsNewCategory.PERFORMANCE
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v145_drag_select_fix_title,
+                    descRes = R.string.wn_v145_drag_select_fix_desc,
+                    category = WhatsNewCategory.FEATURES
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v145_temp_move_recovery_title,
+                    descRes = R.string.wn_v145_temp_move_recovery_desc,
+                    category = WhatsNewCategory.FIXES
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v145_legal_disclaimer_title,
+                    descRes = R.string.wn_v145_legal_disclaimer_desc,
+                    category = WhatsNewCategory.SECURITY
+                )
+            )
+            patch == 144 -> listOf(
                 WhatsNewItem(
                     titleRes = R.string.wn_v144_full_storage_scan_title,
                     descRes = R.string.wn_v144_full_storage_scan_desc,

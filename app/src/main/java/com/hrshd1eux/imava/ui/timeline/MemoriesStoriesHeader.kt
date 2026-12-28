@@ -134,6 +134,19 @@ fun MemoryStoryCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val coverRequest = remember(story.coverItem.uri, story.coverItem.dateTaken) {
+        coil.request.ImageRequest.Builder(context)
+            .data(story.coverItem.uri)
+            .crossfade(false)
+            .allowHardware(true)
+            .bitmapConfig(android.graphics.Bitmap.Config.RGB_565)
+            .size(360, 480)
+            .precision(coil.size.Precision.EXACT)
+            .diskCachePolicy(coil.request.CachePolicy.ENABLED)
+            .memoryCachePolicy(coil.request.CachePolicy.ENABLED)
+            .build()
+    }
     Card(
         shape = RoundedCornerShape(16.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
@@ -144,7 +157,7 @@ fun MemoryStoryCard(
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             AsyncImage(
-                model = story.coverItem.uri,
+                model = coverRequest,
                 contentDescription = story.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()

@@ -22,6 +22,8 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.cancel
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModelTest {
@@ -29,7 +31,13 @@ class MainViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private val mockRepository = mockk<MediaRepository>(relaxed = true)
     private val mockApplication = mockk<android.app.Application>(relaxed = true)
+    private val createdViewModels = mutableListOf<MainViewModel>()
     private lateinit var viewModel: MainViewModel
+
+    private fun trackVm(vm: MainViewModel): MainViewModel {
+        createdViewModels.add(vm)
+        return vm
+    }
 
     @Before
     fun setUp() {
@@ -48,12 +56,17 @@ class MainViewModelTest {
         coEvery { mockRepository.loadMediaPaged(any(), any(), any(), any(), any(), any()) } returns emptyList()
         every { mockRepository.evictSecondaryDiskItem(any(), any()) } returns Unit
         
-        viewModel = MainViewModel(mockApplication, mockRepository, SavedStateHandle())
+        viewModel = trackVm(MainViewModel(mockApplication, mockRepository, SavedStateHandle()))
         testDispatcher.scheduler.advanceUntilIdle()
     }
 
     @After
     fun tearDown() {
+        createdViewModels.forEach { vm ->
+            try { vm.viewModelScope.cancel() } catch (_: Throwable) {}
+        }
+        createdViewModels.clear()
+        testDispatcher.scheduler.advanceUntilIdle()
         io.mockk.unmockkStatic(android.widget.Toast::class)
         Dispatchers.resetMain()
     }
@@ -206,7 +219,7 @@ class MainViewModelTest {
         every { mockApp.getSharedPreferences(any(), any()) } returns mockPrefs
         every { mockPrefs.getString("default_start_screen", "timeline") } returns "albums"
 
-        val vm = MainViewModel(mockApp, mockRepository, SavedStateHandle())
+        val vm = trackVm(MainViewModel(mockApp, mockRepository, SavedStateHandle()))
         assertEquals(Screen.Albums, vm.currentScreen)
     }
 
@@ -218,7 +231,7 @@ class MainViewModelTest {
         every { mockPrefs.getString("default_start_screen", "timeline") } returns "last_active"
         every { mockPrefs.getString("last_active_screen", "photos") } returns "albums"
 
-        val vm = MainViewModel(mockApp, mockRepository, SavedStateHandle())
+        val vm = trackVm(MainViewModel(mockApp, mockRepository, SavedStateHandle()))
         assertEquals(Screen.Albums, vm.currentScreen)
     }
 
@@ -231,7 +244,7 @@ class MainViewModelTest {
         every { mockPrefs.edit() } returns mockEditor
         every { mockEditor.putString(any(), any()) } returns mockEditor
 
-        val vm = MainViewModel(mockApp, mockRepository, SavedStateHandle())
+        val vm = trackVm(MainViewModel(mockApp, mockRepository, SavedStateHandle()))
         vm.currentScreen = Screen.Albums
 
         io.mockk.verify { mockEditor.putString("last_active_screen", "albums") }
@@ -246,7 +259,7 @@ class MainViewModelTest {
         every { mockPrefs.edit() } returns mockEditor
         every { mockEditor.putBoolean(any(), any()) } returns mockEditor
 
-        val vm = MainViewModel(mockApp, mockRepository, SavedStateHandle())
+        val vm = trackVm(MainViewModel(mockApp, mockRepository, SavedStateHandle()))
         testDispatcher.scheduler.advanceUntilIdle()
 
         // Cold boot must never auto-trigger filesystem deep scan
@@ -272,7 +285,7 @@ class MainViewModelTest {
 
         io.mockk.coEvery { mockRepository.scanSecondaryMediaDirectories() } returns com.hrshd1eux.imava.data.media.DeepScanResult(newCount = 5, totalCount = 69)
 
-        val vm = MainViewModel(mockApp, mockRepository, SavedStateHandle())
+        val vm = trackVm(MainViewModel(mockApp, mockRepository, SavedStateHandle()))
         val result = vm.scanSecondaryMediaDirectories()
 
         org.junit.Assert.assertEquals(5, result.newCount)
@@ -297,7 +310,7 @@ class MainViewModelTest {
 
         io.mockk.coEvery { mockRepository.scanSecondaryMediaDirectories(true) } returns com.hrshd1eux.imava.data.media.DeepScanResult(newCount = 3, totalCount = 42)
 
-        val vm = MainViewModel(mockApp, mockRepository, SavedStateHandle())
+        val vm = trackVm(MainViewModel(mockApp, mockRepository, SavedStateHandle()))
         vm.triggerDeepScan(forceFullScan = true)
         coVerify(timeout = 2000, exactly = 1) { mockRepository.scanSecondaryMediaDirectories(true) }
         Thread.sleep(50)
@@ -547,7 +560,7 @@ class MainViewModelTest {
         every { mockRepo.getMediaFlow(any(), any(), any()) } returns flowOf(emptyList())
         coEvery { mockRepo.recoverLostMovedMedia() } returns 3
 
-        val vm = MainViewModel(mockApplication, mockRepo, SavedStateHandle())
+        val vm = trackVm(MainViewModel(mockApplication, mockRepo, SavedStateHandle()))
         testDispatcher.scheduler.advanceUntilIdle()
 
         coVerify(exactly = 1) { mockRepo.recoverLostMovedMedia() }

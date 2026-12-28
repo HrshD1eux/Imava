@@ -209,3 +209,9 @@ Subtle, high-leverage features built natively into Imava that solve daily mobile
 20. **Responsive Zero-Latency App Updater**: Instantaneous download transition with direct GitHub asset byte sizing and automated fallback to browser downloads when standalone APK assets are absent.
 21. **Automatic Silent Metadata Backup & Cold-Boot Restore**: Silently writes custom tags and favorites to `imava_metadata_backup.json` in public storage (`Documents/Imava/`) using a resilient zero-dependency JSON serialization engine. Because public Documents survive app uninstallation, Imava detects existing backups upon reinstall and prompts the user with a 1-tap confirmation dialog to restore all tags and favorites deterministically without altering physical media files.
 22. **Sub-40ms Instant Startup & SQLite B-Tree Index Optimization**: Stripped unindexed wildcard `NOT LIKE` clauses and deferred deep background scans to eliminate SQLite thread lock contention, dropping cold boot timeline delivery down to ~30-40ms.
+
+---
+
+## Disclaimer & Warranty Notice
+
+Imava Gallery is free, open-source software distributed under **GPL-3.0** (`"AS IS"`, without warranty). The author and contributors assume no responsibility or liability for any lost, deleted, or corrupted photos, videos, or metadata due to software bugs, OS storage behavior, or user actions. Always maintain independent backups of important media.

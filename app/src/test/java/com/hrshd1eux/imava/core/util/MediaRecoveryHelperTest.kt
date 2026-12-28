@@ -10,6 +10,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.Locale
 
 class MediaRecoveryHelperTest {
 
@@ -19,6 +20,8 @@ class MediaRecoveryHelperTest {
     private fun buildSyntheticJpeg(
         payloadSize: Int = 5_000,
         seed: Byte = 0x5A,
+        width: Int = 320,
+        height: Int = 240,
         nestedApp1Thumb: ByteArray? = null,
         progressiveExtraScan: Boolean = false
     ): ByteArray {
@@ -34,6 +37,15 @@ class MediaRecoveryHelperTest {
         }
         // DQT segment (length 6)
         out.write(byteArrayOf(0xFF.toByte(), 0xDB.toByte(), 0x00, 0x06, 0x00, 0x11, 0x22, 0x33))
+        // SOF0 segment (baseline DCT, 1 component, length 11) carrying dimensions
+        out.write(
+            byteArrayOf(
+                0xFF.toByte(), 0xC0.toByte(), 0x00, 0x0B, 0x08,
+                ((height shr 8) and 0xFF).toByte(), (height and 0xFF).toByte(),
+                ((width shr 8) and 0xFF).toByte(), (width and 0xFF).toByte(),
+                0x01, 0x01, 0x11, 0x00
+            )
+        )
         // SOS segment + entropy payload
         out.write(byteArrayOf(0xFF.toByte(), 0xDA.toByte(), 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3F, 0x00))
         out.write(ByteArray(payloadSize) { idx -> if (idx % 251 == 0) 0x33 else seed })
@@ -48,118 +60,143 @@ class MediaRecoveryHelperTest {
     }
 
     @Test
-    fun `isSupportedMediaFilename rejects pending and trashed filenames`() {
-        assertTrue(MediaRecoveryHelper.isSupportedMediaFilename("family_01.jpg"))
-        assertTrue(MediaRecoveryHelper.isSupportedMediaFilename("clip.MP4"))
-        assertFalse(MediaRecoveryHelper.isSupportedMediaFilename(".pending-123-family.jpg"))
-        assertFalse(MediaRecoveryHelper.isSupportedMediaFilename(".trashed-999-family.jpg"))
-        assertFalse(MediaRecoveryHelper.isSupportedMediaFilename(".Trash-1000-photo.jpg"))
-        assertFalse(MediaRecoveryHelper.isSupportedMediaFilename("notes.txt"))
+    fun `isSupportedImageFilename accepts images only and rejects videos pending and trashed`() {
+        assertTrue(MediaRecoveryHelper.isSupportedImageFilename("family_01.jpg"))
+        assertTrue(MediaRecoveryHelper.isSupportedImageFilename("portrait.HEIC"))
+        assertFalse(MediaRecoveryHelper.isSupportedImageFilename("clip.MP4"))
+        assertFalse(MediaRecoveryHelper.isSupportedImageFilename(".pending-123-family.jpg"))
+        assertFalse(MediaRecoveryHelper.isSupportedImageFilename(".trashed-999-family.jpg"))
+        assertFalse(MediaRecoveryHelper.isSupportedImageFilename(".Trash-1000-photo.jpg"))
+        assertFalse(MediaRecoveryHelper.isSupportedImageFilename("notes.txt"))
     }
 
     @Test
-    fun `scanFullStorageForUnindexed scans unlimited depth across volumes and ignores trash and cache`() {
-        val internalRoot = tempFolder.newFolder("storage_emulated_0")
-        val sdRoot = tempFolder.newFolder("storage_ABCD_1234")
+    fun `scanMoveTargetsForUnindexed enforces 7 day window except inside Imava user albums`() {
+        val now = System.currentTimeMillis()
+        val cutoff = now - MediaRecoveryHelper.RECOVERY_WINDOW_MS
+        val twoDaysAgo = now - 2L * 86_400_000L
+        val twentyDaysAgo = now - 20L * 86_400_000L
 
-        val customRootFolder = File(internalRoot, "FamilyBackups/2023/India/Trip/Day1/SubA/SubB").apply { mkdirs() }
-        val hiddenNoMediaAlbum = File(sdRoot, "PrivateVaultBackup/.Secret").apply { mkdirs() }
-        File(hiddenNoMediaAlbum, ".nomedia").writeText("")
+        val picturesRoot = tempFolder.newFolder("Pictures")
+        val dcimRoot = tempFolder.newFolder("DCIM")
+        val userAlbum = File(picturesRoot, "FamilyMoveAlbum").apply { mkdirs() }
+        val oldUntouchedDir = File(dcimRoot, "OldTrip2023").apply { mkdirs() }
+        val recentMoveDir = File(picturesRoot, "RecentFolder").apply { mkdirs() }
 
-        val alreadyIndexed = File(internalRoot, "DCIM/Camera/indexed.jpg").apply {
-            parentFile?.mkdirs()
+        // Moved into Imava userAlbum: original mtime was preserved at 20 days ago, must STILL recover
+        val movedOldTimestampPhoto = File(userAlbum, "family_moved.jpg").apply {
             writeBytes(ByteArray(8_192) { 1 })
+            setLastModified(twentyDaysAgo)
         }
-        val deepSurviving = File(customRootFolder, "deep_photo.jpg").apply { writeBytes(ByteArray(8_192) { 2 }) }
-        val sdNoMediaPhoto = File(hiddenNoMediaAlbum, "sd_hidden.png").apply { writeBytes(ByteArray(8_192) { 3 }) }
+        // Unrelated older photo outside user albums with mtime older than 7 days: must be ignored
+        File(oldUntouchedDir, "ancient_unindexed.jpg").apply {
+            writeBytes(ByteArray(8_192) { 2 })
+            setLastModified(twentyDaysAgo)
+        }
+        oldUntouchedDir.setLastModified(twentyDaysAgo)
 
-        // Trash and cache folders must be completely excluded
-        File(internalRoot, "Pictures/.Trash/deleted.jpg").apply {
-            parentFile?.mkdirs()
+        // Recently touched unindexed .nomedia image inside Pictures within last 7 days: recovered
+        File(recentMoveDir, ".nomedia").writeText("")
+        val recentHiddenMoved = File(recentMoveDir, "recent_moved.png").apply {
+            writeBytes(ByteArray(8_192) { 3 })
+            setLastModified(twoDaysAgo)
+        }
+
+        // Video inside user album or recent dir: excluded because move recovery is images-only
+        File(userAlbum, "clip.mp4").apply {
             writeBytes(ByteArray(8_192) { 4 })
-        }
-        File(internalRoot, "DCIM/Camera/.trashed-1735001111-deleted.jpg").writeBytes(ByteArray(8_192) { 5 })
-        File(internalRoot, "DCIM/.thumbnails/thumb_123.jpg").apply {
-            parentFile?.mkdirs()
-            writeBytes(ByteArray(8_192) { 6 })
+            setLastModified(twoDaysAgo)
         }
 
-        val result = MediaRecoveryHelper.scanFullStorageForUnindexed(
-            roots = listOf(internalRoot, sdRoot),
-            indexedPaths = setOf(alreadyIndexed.absolutePath)
+        val userAlbumCanon = userAlbum.canonicalPath.lowercase(Locale.ROOT)
+        val result = MediaRecoveryHelper.scanMoveTargetsForUnindexed(
+            roots = listOf(picturesRoot, dcimRoot),
+            indexedPaths = emptySet(),
+            cutoffTimeMs = cutoff,
+            userAlbumDirs = setOf(userAlbumCanon)
         )
 
-        assertEquals(listOf(deepSurviving.absolutePath), result.normalFiles.map { it.absolutePath })
-        assertEquals(listOf(sdNoMediaPhoto.absolutePath), result.noMediaFiles.map { it.absolutePath })
+        assertEquals(listOf(movedOldTimestampPhoto.absolutePath), result.normalFiles.map { it.absolutePath })
+        assertEquals(listOf(recentHiddenMoved.absolutePath), result.noMediaFiles.map { it.absolutePath })
     }
 
     @Test
-    fun `detectImageExtension and scanPreviewCaches filter valid image signatures over 4KB`() {
+    fun `scanRecentPreviewCaches and collectRecentThumbdataFiles enforce 7 day cutoff without 500 cap`() {
+        val now = System.currentTimeMillis()
+        val cutoff = now - MediaRecoveryHelper.RECOVERY_WINDOW_MS
+        val oneDayAgo = now - 86_400_000L
+        val fifteenDaysAgo = now - 15L * 86_400_000L
+
         val cacheDir = tempFolder.newFolder("image_cache")
-        val validJpegBlob = File(cacheDir, "abcd1234.1").apply {
+        val recentJpeg = File(cacheDir, "recent.1").apply {
             writeBytes(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte()) + ByteArray(5_000))
+            setLastModified(oneDayAgo)
         }
-        val validPngBlob = File(cacheDir, "efgh5678.1").apply {
-            writeBytes(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A) + ByteArray(5_000))
-        }
-        val metadataFile = File(cacheDir, "abcd1234.0").apply {
+        File(cacheDir, "ancient.1").apply {
             writeBytes(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte()) + ByteArray(5_000))
+            setLastModified(fifteenDaysAgo)
         }
-        val packedThumbdata = File(cacheDir, ".thumbdata4--1967290299").apply {
+        val recentThumbdata = File(cacheDir, ".thumbdata4--1").apply {
             writeBytes(buildSyntheticJpeg(payloadSize = 6_000))
+            setLastModified(oneDayAgo)
         }
-        val tinyIcon = File(cacheDir, "tiny.jpg").apply {
-            writeBytes(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte()) + ByteArray(512))
+        File(cacheDir, ".thumbdata4--old").apply {
+            writeBytes(buildSyntheticJpeg(payloadSize = 6_000))
+            setLastModified(fifteenDaysAgo)
         }
 
-        assertEquals("jpg", MediaRecoveryHelper.detectImageExtension(validJpegBlob))
-        assertEquals("png", MediaRecoveryHelper.detectImageExtension(validPngBlob))
-        assertNull(MediaRecoveryHelper.detectImageExtension(metadataFile))
-        assertNull(MediaRecoveryHelper.detectImageExtension(packedThumbdata))
-        assertNull(MediaRecoveryHelper.detectImageExtension(tinyIcon))
+        val foundStandalone = MediaRecoveryHelper.scanRecentPreviewCaches(listOf(cacheDir), cutoffTimeMs = cutoff)
+        assertEquals(listOf(recentJpeg.absolutePath), foundStandalone.map { it.absolutePath })
 
-        val foundStandalone = MediaRecoveryHelper.scanPreviewCaches(listOf(cacheDir))
-        assertEquals(setOf(validJpegBlob.absolutePath, validPngBlob.absolutePath), foundStandalone.map { it.absolutePath }.toSet())
-
-        val foundThumbdata = MediaRecoveryHelper.collectThumbdataFiles(listOf(cacheDir))
-        assertEquals(listOf(packedThumbdata.absolutePath), foundThumbdata.map { it.absolutePath })
+        val foundThumbdata = MediaRecoveryHelper.collectRecentThumbdataFiles(listOf(cacheDir), cutoffTimeMs = cutoff)
+        assertEquals(listOf(recentThumbdata.absolutePath), foundThumbdata.map { it.absolutePath })
     }
 
     @Test
-    fun `streamCarveThumbdataJpegs extracts distinct JPEGs across padding, nested EXIF thumbs, and progressive scans`() {
+    fun `streamCarveThumbdataJpegs handles over 500 frames filters small SOF icons and skips nested EXIF`() {
         val thumbsDir = tempFolder.newFolder(".thumbnails")
         val nestedTinyExifThumb = byteArrayOf(
             0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xDB.toByte(), 0x00, 0x04, 0x11, 0x22,
             0xFF.toByte(), 0xD9.toByte()
         )
-        val jpeg1 = buildSyntheticJpeg(payloadSize = 6_500, seed = 0x11, nestedApp1Thumb = nestedTinyExifThumb)
-        val jpeg2 = buildSyntheticJpeg(payloadSize = 7_200, seed = 0x22, progressiveExtraScan = true)
-        val tinyNoiseJpeg = buildSyntheticJpeg(payloadSize = 512, seed = 0x44)
+        val tiny32x32Icon = buildSyntheticJpeg(payloadSize = 5_000, seed = 0x77, width = 32, height = 32)
+        val progressiveValid = buildSyntheticJpeg(
+            payloadSize = 5_200,
+            seed = 0x22,
+            width = 320,
+            height = 240,
+            nestedApp1Thumb = nestedTinyExifThumb,
+            progressiveExtraScan = true
+        )
 
-        val blob = ByteArrayOutputStream().apply {
-            write(ByteArray(1_024)) // zero header padding
-            write(jpeg1)
-            write(ByteArray(70_000)) // crosses 64KB chunk boundary with zeroes + random non-JPEG noise
-            write(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE1.toByte(), 0x00, 0x10, 0x00, 0x01)) // broken false header
-            write(tinyNoiseJpeg) // under 4KB threshold: ignored
-            write(jpeg2)
-            write(jpeg1) // exact duplicate of jpeg1: should be deduplicated
-        }.toByteArray()
+        val blobOut = ByteArrayOutputStream()
+        blobOut.write(ByteArray(1_024))
+        blobOut.write(tiny32x32Icon) // >= 4 KB bytes but 32x32 SOF0 -> filtered out!
+        // Emit 505 distinct valid JPEGs to prove deep extractor does NOT truncate at 500
+        for (idx in 0 until 505) {
+            val unique = buildSyntheticJpeg(
+                payloadSize = 4_200 + idx,
+                seed = ((idx % 200) + 1).toByte(),
+                width = 256,
+                height = 256
+            )
+            blobOut.write(unique)
+        }
+        blobOut.write(ByteArray(70_000)) // spans 64KB chunk boundary
+        blobOut.write(progressiveValid)
 
         val thumbdataFile = File(thumbsDir, ".thumbdata4--1763508120").apply {
-            writeBytes(blob)
+            writeBytes(blobOut.toByteArray())
         }
 
         val carved = mutableListOf<ByteArray>()
         val count = MediaRecoveryHelper.streamCarveThumbdataJpegs(
-            thumbdataFile = thumbdataFile,
-            maxStreams = 100
+            thumbdataFile = thumbdataFile
         ) { bytes, _ -> carved.add(bytes) }
 
-        assertEquals(2, count)
-        assertEquals(2, carved.size)
-        assertArrayEquals(jpeg1, carved[0])
-        assertArrayEquals(jpeg2, carved[1])
-        assertEquals(2, MediaRecoveryHelper.countDistinctCarvedThumbdataJpegs(listOf(thumbdataFile)))
+        assertEquals(506, count)
+        assertEquals(506, carved.size)
+        assertArrayEquals(progressiveValid, carved.last())
+        assertEquals(506, MediaRecoveryHelper.countDistinctCarvedThumbdataJpegs(listOf(thumbdataFile)))
     }
 }

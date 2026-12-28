@@ -63,10 +63,11 @@ object MemoryStoryCalculator {
             }
         }
 
+        val exactDayIds = exactDayItems.mapTo(HashSet(exactDayItems.size)) { it.id }
         val sameMonthPastYears = items.filter { item ->
             if (item.dateTaken <= 0) return@filter false
             val itemDate = Instant.ofEpochMilli(item.dateTaken).atZone(zoneId).toLocalDate()
-            itemDate.monthValue == todayMonth && itemDate.year < today.year && !exactDayItems.contains(item)
+            itemDate.monthValue == todayMonth && itemDate.year < today.year && item.id !in exactDayIds
         }
         if (sameMonthPastYears.isNotEmpty()) {
             val groupedByYear = sameMonthPastYears.groupBy { item ->

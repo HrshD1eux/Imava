@@ -1,0 +1,4 @@
+- Fixed timeline/tab lag with 15s rescan cooldown, sized hardware thumbnails, HashSet story lookup, and tuned Pager config.
+- Rebuilt timeline drag-to-select for smooth long-press range selection, gap snapping, and edge auto-scroll.
+- Focused temporary Lost Photo Recovery strictly on 7-day Move-to-Album image losses with deeper streaming .thumbdata* JPEG carving.
+- Added clear GPL-3.0 "AS IS" warranty & data-loss disclaimers across About & Legal, README, Terms, and store listing.

@@ -21,6 +21,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.scrollBy
@@ -60,6 +61,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.platform.LocalDensity
@@ -276,40 +279,84 @@ fun TimelineScreen(
         }
     }
 
-    fun findHitTimelineIndex(offset: Offset): Int? {
-        return if (viewModel.gridStyle == com.hrshd1eux.imava.ui.GridStyle.NATURAL) {
-            staggeredGridState.layoutInfo.visibleItemsInfo.firstOrNull { info ->
-                offset.x >= info.offset.x && offset.x <= (info.offset.x + info.size.width) &&
-                    offset.y >= info.offset.y && offset.y <= (info.offset.y + info.size.height)
-            }?.index
-        } else {
-            gridState.layoutInfo.visibleItemsInfo.firstOrNull { info ->
-                offset.x >= info.offset.x && offset.x <= (info.offset.x + info.size.width) &&
-                    offset.y >= info.offset.y && offset.y <= (info.offset.y + info.size.height)
-            }?.index
-        }
-    }
+    fun findHitTimelineIndex(
+        offset: Offset,
+        pagingItems: androidx.paging.compose.LazyPagingItems<TimelineItem>,
+        style: com.hrshd1eux.imava.ui.GridStyle
+    ): Int? {
+        val count = pagingItems.itemCount
+        if (count <= 0) return null
 
-    fun selectMediaAtIndex(hitIndex: Int) {
-        if (hitIndex in 0 until lazyPagingItems.itemCount) {
-            val timelineItem = lazyPagingItems.peek(hitIndex)
-            if (timelineItem is TimelineItem.Media && !selectionState.selectedIds.contains(timelineItem.item.id)) {
-                selectionState.select(timelineItem.item.id)
-                com.hrshd1eux.imava.core.util.HapticUtil.performSelection(context)
+        val rects = if (style == com.hrshd1eux.imava.ui.GridStyle.NATURAL) {
+            staggeredGridState.layoutInfo.visibleItemsInfo.mapNotNull { info ->
+                if (info.index in 0 until count && pagingItems.peek(info.index) is TimelineItem.Media) {
+                    DragTileBounds(
+                        index = info.index,
+                        left = info.offset.x.toFloat(),
+                        top = info.offset.y.toFloat(),
+                        right = (info.offset.x + info.size.width).toFloat(),
+                        bottom = (info.offset.y + info.size.height).toFloat()
+                    )
+                } else null
+            }
+        } else {
+            gridState.layoutInfo.visibleItemsInfo.mapNotNull { info ->
+                if (info.index in 0 until count && pagingItems.peek(info.index) is TimelineItem.Media) {
+                    DragTileBounds(
+                        index = info.index,
+                        left = info.offset.x.toFloat(),
+                        top = info.offset.y.toFloat(),
+                        right = (info.offset.x + info.size.width).toFloat(),
+                        bottom = (info.offset.y + info.size.height).toFloat()
+                    )
+                } else null
             }
         }
+        return resolveHitMediaIndex(offset, rects)
     }
 
+    var isDragSelecting by remember { mutableStateOf(false) }
     var activeDragPointer by remember { mutableStateOf<Offset?>(null) }
+    var dragStartIndex by remember { androidx.compose.runtime.mutableIntStateOf(-1) }
+    var dragLastIndex by remember { androidx.compose.runtime.mutableIntStateOf(-1) }
+    var dragSelectMode by remember { mutableStateOf(true) }
+    var preDragSelectedSnapshot by remember { mutableStateOf<Set<Long>>(emptySet()) }
+
+    val currentGridStyle by rememberUpdatedState(viewModel.gridStyle)
+    val currentLazyPagingItems by rememberUpdatedState(lazyPagingItems)
+    val currentInSelectionMode by rememberUpdatedState(selectionState.inSelectionMode)
+
+    fun applyDragRangeToIndex(hitIndex: Int, emitStepHaptic: Boolean = true) {
+        if (dragStartIndex < 0) return
+        val pagingItems = currentLazyPagingItems
+        val rangeIds = computeDragRangeIds(
+            itemCount = pagingItems.itemCount,
+            startIndex = dragStartIndex,
+            endIndex = hitIndex,
+            mediaIdAt = { idx -> (pagingItems.peek(idx) as? TimelineItem.Media)?.item?.id }
+        )
+        selectionState.replaceSelection(
+            computeUpdatedDragSelection(
+                preDragSelectedIds = preDragSelectedSnapshot,
+                rangeIds = rangeIds,
+                selectMode = dragSelectMode
+            )
+        )
+        if (emitStepHaptic && hitIndex != dragLastIndex) {
+            com.hrshd1eux.imava.core.util.HapticUtil.performSelection(context)
+        }
+        dragLastIndex = hitIndex
+    }
+
     val density = LocalDensity.current
     val autoScrollEdgePx = remember(density) { with(density) { 64.dp.toPx() } }
     val maxAutoScrollPxPerFrame = remember(density) { with(density) { 14.dp.toPx() } }
 
-    LaunchedEffect(selectionState.inSelectionMode, activeDragPointer != null, viewModel.gridStyle) {
-        if (!selectionState.inSelectionMode || activeDragPointer == null) return@LaunchedEffect
-        while (selectionState.inSelectionMode && activeDragPointer != null) {
+    LaunchedEffect(isDragSelecting, activeDragPointer != null, viewModel.gridStyle) {
+        if (!isDragSelecting || activeDragPointer == null) return@LaunchedEffect
+        while (isDragSelecting && activeDragPointer != null) {
             val pointer = activeDragPointer ?: break
-            val viewportHeight = if (viewModel.gridStyle == com.hrshd1eux.imava.ui.GridStyle.NATURAL) {
+            val viewportHeight = if (currentGridStyle == com.hrshd1eux.imava.ui.GridStyle.NATURAL) {
                 staggeredGridState.layoutInfo.viewportSize.height.toFloat()
             } else {
                 gridState.layoutInfo.viewportSize.height.toFloat()
@@ -324,45 +371,116 @@ fun TimelineScreen(
                 // Frame paced loop for smooth auto-scroll during drag selection
             }
             if (abs(scrollStep) > 0.1f) {
-                val scrolled = if (viewModel.gridStyle == com.hrshd1eux.imava.ui.GridStyle.NATURAL) {
+                val scrolled = if (currentGridStyle == com.hrshd1eux.imava.ui.GridStyle.NATURAL) {
                     staggeredGridState.scrollBy(scrollStep)
                 } else {
                     gridState.scrollBy(scrollStep)
                 }
                 if (abs(scrolled) > 0.1f) {
-                    findHitTimelineIndex(pointer)?.let { selectMediaAtIndex(it) }
+                    findHitTimelineIndex(pointer, currentLazyPagingItems, currentGridStyle)?.let { hitIdx ->
+                        if (hitIdx != dragLastIndex) {
+                            applyDragRangeToIndex(hitIdx, emitStepHaptic = true)
+                        }
+                    }
                 }
             }
         }
     }
 
-    val dragSelectionModifier = if (selectionState.inSelectionMode) {
-        Modifier.pointerInput(selectionState.inSelectionMode, viewModel.gridStyle) {
-            detectDragGesturesAfterLongPress(
-                onDragStart = { offset ->
-                    activeDragPointer = offset
-                    findHitTimelineIndex(offset)?.let { selectMediaAtIndex(it) }
-                },
-                onDragEnd = { activeDragPointer = null },
-                onDragCancel = { activeDragPointer = null },
-                onDrag = { change, _ ->
-                    change.consume()
-                    val offset = change.position
-                    activeDragPointer = offset
-                    findHitTimelineIndex(offset)?.let { selectMediaAtIndex(it) }
-                }
+    val dragSelectionModifier = Modifier.pointerInput(gridState, staggeredGridState) {
+        awaitEachGesture {
+            val down = awaitFirstDown(
+                requireUnconsumed = false,
+                pass = PointerEventPass.Initial
             )
+            val startPos = down.position
+            val pointerId = down.id
+            val pagingItems = currentLazyPagingItems
+            val anchorIndex = findHitTimelineIndex(startPos, pagingItems, currentGridStyle)
+            val anchorMedia = if (anchorIndex != null && anchorIndex in 0 until pagingItems.itemCount) {
+                pagingItems.peek(anchorIndex) as? TimelineItem.Media
+            } else null
+
+            if (anchorIndex == null || anchorMedia == null) {
+                return@awaitEachGesture
+            }
+
+            val touchSlop = viewConfiguration.touchSlop
+            val longPressTimeout = viewConfiguration.longPressTimeoutMillis
+
+            var cancelledBeforeLongPress = false
+            val endedEarly = withTimeoutOrNull(longPressTimeout) {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    if (event.changes.count { it.pressed } >= 2) {
+                        cancelledBeforeLongPress = true
+                        return@withTimeoutOrNull true
+                    }
+                    val tracked = event.changes.firstOrNull { it.id == pointerId } ?: event.changes.firstOrNull()
+                    if (tracked == null || !tracked.pressed) {
+                        cancelledBeforeLongPress = true
+                        return@withTimeoutOrNull true
+                    }
+                    if ((tracked.position - startPos).getDistance() > touchSlop) {
+                        cancelledBeforeLongPress = true
+                        return@withTimeoutOrNull true
+                    }
+                }
+            }
+
+            if (cancelledBeforeLongPress || endedEarly == true) {
+                return@awaitEachGesture
+            }
+
+            // Long-press succeeded in Initial pass: lock drag-selection so neither grid scroll nor pager nor child clicks steal it.
+            val preSnapshot = selectionState.selectedIds
+            val enteringSelect = !currentInSelectionMode || anchorMedia.item.id !in preSnapshot
+            dragStartIndex = anchorIndex
+            dragLastIndex = anchorIndex
+            dragSelectMode = enteringSelect
+            preDragSelectedSnapshot = preSnapshot
+            isDragSelecting = true
+            activeDragPointer = startPos
+            applyDragRangeToIndex(anchorIndex, emitStepHaptic = false)
+            com.hrshd1eux.imava.core.util.HapticUtil.performLongPress(context)
+
+            try {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val pressedChanges = event.changes.filter { it.pressed }
+                    event.changes.forEach { it.consume() }
+                    if (pressedChanges.isEmpty()) {
+                        break
+                    }
+                    val tracked = pressedChanges.firstOrNull { it.id == pointerId } ?: pressedChanges.first()
+                    val pos = tracked.position
+                    activeDragPointer = pos
+                    findHitTimelineIndex(pos, currentLazyPagingItems, currentGridStyle)?.let { hitIdx ->
+                        if (hitIdx != dragLastIndex) {
+                            applyDragRangeToIndex(hitIdx, emitStepHaptic = true)
+                        }
+                    }
+                }
+            } finally {
+                isDragSelecting = false
+                activeDragPointer = null
+                dragStartIndex = -1
+                dragLastIndex = -1
+                preDragSelectedSnapshot = emptySet()
+            }
         }
-    } else {
-        Modifier
     }
 
-    val pinchGestureModifier = if (!selectionState.inSelectionMode) {
-        Modifier.pointerInput(Unit) {
-            awaitPointerEventScope {
-                while (true) {
-                    val event = awaitPointerEvent()
-                    val activePointers = event.changes.filter { it.pressed }
+    val currentIsDragSelecting by rememberUpdatedState(isDragSelecting)
+    val pinchGestureModifier = Modifier.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent()
+                if (currentInSelectionMode || currentIsDragSelecting) {
+                    zoomAccumulator = 1f
+                    continue
+                }
+                val activePointers = event.changes.filter { it.pressed }
 
                     if (activePointers.size >= 2) {
                         event.changes.forEach { change ->
@@ -396,10 +514,9 @@ fun TimelineScreen(
                     } else {
                         zoomAccumulator = 1f
                     }
-                }
             }
         }
-    } else Modifier
+    }
 
     val currentFilter by viewModel.selectedFilter.collectAsState()
     val showFilterChips = !selectionState.inSelectionMode && viewModel.currentCategoryName == null && viewModel.currentBucketId == null
@@ -661,7 +778,9 @@ fun TimelineScreen(
                                         } else {
                                             emptyList()
                                         }
-                                        val isAllDateSelected = dateMediaIds.isNotEmpty() && selectionState.selectedIds.containsAll(dateMediaIds)
+                                        val isAllDateSelected = dateMediaIds.isNotEmpty() &&
+                                            selectionState.selectedIds.size >= dateMediaIds.size &&
+                                            selectionState.selectedIds.containsAll(dateMediaIds)
                                         TimelineHeader(
                                             title = item.title,
                                             inSelectionMode = selectionState.inSelectionMode,
@@ -698,10 +817,11 @@ fun TimelineScreen(
                                                     viewModel.activeMediaItem = mediaItem
                                                 }
                                             },
-                                            onLongClick = if (selectionState.inSelectionMode) null else {
-                                                {
+                                            onLongClick = null,
+                                            modifier = Modifier.semantics {
+                                                onLongClick {
                                                     selectionState.toggle(mediaItem.id)
-                                                    com.hrshd1eux.imava.core.util.HapticUtil.performLongPress(context)
+                                                    true
                                                 }
                                             },
                                             onImageError = {
@@ -771,7 +891,9 @@ fun TimelineScreen(
                                         } else {
                                             emptyList()
                                         }
-                                        val isAllDateSelected = dateMediaIds.isNotEmpty() && selectionState.selectedIds.containsAll(dateMediaIds)
+                                        val isAllDateSelected = dateMediaIds.isNotEmpty() &&
+                                            selectionState.selectedIds.size >= dateMediaIds.size &&
+                                            selectionState.selectedIds.containsAll(dateMediaIds)
                                         TimelineHeader(
                                             title = item.title,
                                             inSelectionMode = selectionState.inSelectionMode,
@@ -803,10 +925,11 @@ fun TimelineScreen(
                                                     viewModel.activeMediaItem = mediaItem
                                                 }
                                             },
-                                            onLongClick = if (selectionState.inSelectionMode) null else {
-                                                {
+                                            onLongClick = null,
+                                            modifier = Modifier.semantics {
+                                                onLongClick {
                                                     selectionState.toggle(mediaItem.id)
-                                                    com.hrshd1eux.imava.core.util.HapticUtil.performLongPress(context)
+                                                    true
                                                 }
                                             },
                                             onImageError = {
@@ -1723,6 +1846,65 @@ fun TimelineHeader(
                 )
             }
         }
+    }
+}
+
+internal data class DragTileBounds(
+    val index: Int,
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float
+)
+
+internal fun resolveHitMediaIndex(offset: Offset, tiles: List<DragTileBounds>): Int? {
+    if (tiles.isEmpty()) return null
+    tiles.firstOrNull {
+        offset.x >= it.left && offset.x <= it.right && offset.y >= it.top && offset.y <= it.bottom
+    }?.let { return it.index }
+
+    val minTop = tiles.minOf { it.top }
+    val maxBottom = tiles.maxOf { it.bottom }
+    if (offset.y < minTop) return tiles.first().index
+    if (offset.y > maxBottom) return tiles.last().index
+
+    val bandTiles = tiles.filter { offset.y >= (it.top - 24f) && offset.y <= (it.bottom + 24f) }
+    val pool = if (bandTiles.isNotEmpty()) bandTiles else tiles
+    return pool.minByOrNull { tile ->
+        val cx = (tile.left + tile.right) * 0.5f
+        val cy = (tile.top + tile.bottom) * 0.5f
+        val dx = offset.x - cx
+        val dy = offset.y - cy
+        dx * dx + dy * dy
+    }?.index
+}
+
+internal fun computeDragRangeIds(
+    itemCount: Int,
+    startIndex: Int,
+    endIndex: Int,
+    mediaIdAt: (Int) -> Long?
+): Set<Long> {
+    if (itemCount <= 0 || startIndex < 0 || endIndex < 0) return emptySet()
+    val lo = minOf(startIndex, endIndex).coerceIn(0, itemCount - 1)
+    val hi = maxOf(startIndex, endIndex).coerceIn(0, itemCount - 1)
+    val ids = LinkedHashSet<Long>((hi - lo + 1).coerceAtLeast(1))
+    for (idx in lo..hi) {
+        val id = mediaIdAt(idx)
+        if (id != null) ids.add(id)
+    }
+    return ids
+}
+
+internal fun computeUpdatedDragSelection(
+    preDragSelectedIds: Set<Long>,
+    rangeIds: Set<Long>,
+    selectMode: Boolean
+): Set<Long> {
+    return if (selectMode) {
+        preDragSelectedIds + rangeIds
+    } else {
+        preDragSelectedIds - rangeIds
     }
 }
 

@@ -738,9 +738,12 @@ fun MainScreenLayout(viewModel: MainViewModel) {
         topBar = {
             if (!isFullScreenOverlayActive) {
                 if (selectionState.inSelectionMode) {
-                    val allVisibleItems by viewModel.visibleMediaItems.collectAsState()
-                    val allIds = remember(allVisibleItems) { allVisibleItems.map { it.id }.toSet() }
-                    val isAllSelected = allIds.isNotEmpty() && selectionState.selectedIds.containsAll(allIds)
+                    val allIds by viewModel.visibleMediaIds.collectAsState()
+                    val isAllSelected = remember(allIds, selectionState.selectedIds) {
+                        allIds.isNotEmpty() &&
+                            selectionState.selectedIds.size >= allIds.size &&
+                            selectionState.selectedIds.containsAll(allIds)
+                    }
 
                     TopAppBar(
                         title = {
@@ -1185,7 +1188,6 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                 }
                             }
                         } else {
-                            val allVisibleItems by viewModel.visibleMediaItems.collectAsState()
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1217,7 +1219,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                         label = stringResource(R.string.action_edit),
                                         onClick = {
                                             val singleId = selectedIds.first()
-                                            val item = allVisibleItems.firstOrNull { it.id == singleId }
+                                            val item = viewModel.visibleMediaItems.value.firstOrNull { it.id == singleId }
                                             if (item is com.hrshd1eux.imava.data.model.MediaItem.Photo) {
                                                 selectionState.clear()
                                                 viewModel.editingMediaItem = item
@@ -1718,7 +1720,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                 val pagerContent: @Composable (Modifier) -> Unit = { pagerModifier ->
                     HorizontalPager(
                         state = mainPagerState,
-                        beyondBoundsPageCount = 0,
+                        beyondBoundsPageCount = 1,
                         modifier = pagerModifier,
                         userScrollEnabled = !isInsideSubView
                     ) { page ->
@@ -1976,26 +1978,28 @@ fun MainScreenLayout(viewModel: MainViewModel) {
         }
     }
 
-    val shareVisibleItems by viewModel.visibleMediaItems.collectAsState()
-    val hasSelectedVideos = remember(showSelectionShareDialog, selectionState.selectedIds, shareVisibleItems) {
-        showSelectionShareDialog && shareVisibleItems.any {
-            it.id in selectionState.selectedIds && it is com.hrshd1eux.imava.data.model.MediaItem.Video
+    if (showSelectionShareDialog) {
+        val shareVisibleItems by viewModel.visibleMediaItems.collectAsState()
+        val hasSelectedVideos = remember(selectionState.selectedIds, shareVisibleItems) {
+            shareVisibleItems.any {
+                it.id in selectionState.selectedIds && it is com.hrshd1eux.imava.data.model.MediaItem.Video
+            }
         }
+        com.hrshd1eux.imava.ui.selection.SelectionShareDialog(
+            show = true,
+            isViewingVault = viewModel.currentCategoryName == "Hidden Vault",
+            hasVideos = hasSelectedVideos,
+            onDismiss = { showSelectionShareDialog = false },
+            onConfirmShare = { mode ->
+                showSelectionShareDialog = false
+                viewModel.shareSelectedMedia(context, mode)
+            },
+            onDropClicked = {
+                showSelectionShareDialog = false
+                showImavaDropDialog = true
+            }
+        )
     }
-    com.hrshd1eux.imava.ui.selection.SelectionShareDialog(
-        show = showSelectionShareDialog,
-        isViewingVault = viewModel.currentCategoryName == "Hidden Vault",
-        hasVideos = hasSelectedVideos,
-        onDismiss = { showSelectionShareDialog = false },
-        onConfirmShare = { mode ->
-            showSelectionShareDialog = false
-            viewModel.shareSelectedMedia(context, mode)
-        },
-        onDropClicked = {
-            showSelectionShareDialog = false
-            showImavaDropDialog = true
-        }
-    )
 
     if (showImavaDropDialog) {
         val allVisible by viewModel.visibleMediaItems.collectAsState()
