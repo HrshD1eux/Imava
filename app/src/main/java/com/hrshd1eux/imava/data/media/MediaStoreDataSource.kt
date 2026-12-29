@@ -97,8 +97,8 @@ private val THIRD_PARTY_SELECTION: String by lazy {
     val videoExtensions = "(${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE '%.mp4' OR ${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE '%.mkv' OR ${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE '%.mov' OR ${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE '%.avi' OR ${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE '%.webm' OR ${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE '%.3gp' OR ${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE '%.m4v' OR ${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE '%.wmv' OR ${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE '%.flv' OR ${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE '%.asf' OR ${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE '%.3g2' OR ${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE '%.m2ts')"
     val mediaMatch = "($imageExtensions OR $videoExtensions OR ${MediaStore.Files.FileColumns.MIME_TYPE} LIKE 'image/%' OR ${MediaStore.Files.FileColumns.MIME_TYPE} LIKE 'video/%')"
 
-    // Strictly exclude all system thumbnail and cache directories from MediaStore queries
-    val notThumbnailSql = "(${MediaStore.Files.FileColumns.DATA} NOT LIKE '%/.thumbnails/%' AND ${MediaStore.Files.FileColumns.DATA} NOT LIKE '%/thumbnails/%' AND ${MediaStore.Files.FileColumns.DATA} NOT LIKE '%/.cache/%' AND ${MediaStore.Files.FileColumns.DATA} NOT LIKE '%/cache/%' AND ${MediaStore.Files.FileColumns.DATA} NOT LIKE '%/.thumbs/%' AND ${MediaStore.Files.FileColumns.DATA} NOT LIKE '%/thumbs/%' AND ${MediaStore.Files.FileColumns.DISPLAY_NAME} NOT LIKE '.thumb%' AND ${MediaStore.Files.FileColumns.DISPLAY_NAME} NOT LIKE 'thumb_%')"
+    // Strictly exclude system thumbnail and cache directories from MediaStore queries
+    val notThumbnailSql = "(${MediaStore.Files.FileColumns.DATA} NOT LIKE '%/.thumbnails/%' AND ${MediaStore.Files.FileColumns.DATA} NOT LIKE '%/.cache/%' AND ${MediaStore.Files.FileColumns.DATA} NOT LIKE '%/.thumbs/%' AND ${MediaStore.Files.FileColumns.DATA} NOT LIKE '%/Android/data/%/cache/%' AND ${MediaStore.Files.FileColumns.DISPLAY_NAME} NOT LIKE '.thumb%')"
 
     // Only target recognized app hidden media or user storage folders, strictly excluding thumbnail caches
     val userFolderNomedia = "(${MediaStore.Files.FileColumns.MEDIA_TYPE} = 0 AND (${MediaStore.Files.FileColumns.DATA} LIKE '%/Pictures/%' OR ${MediaStore.Files.FileColumns.DATA} LIKE '%/DCIM/%' OR ${MediaStore.Files.FileColumns.DATA} LIKE '%/Download/%' OR ${MediaStore.Files.FileColumns.DATA} LIKE '%/Documents/%' OR ${MediaStore.Files.FileColumns.DATA} LIKE '%/Movies/%'))"
@@ -122,6 +122,22 @@ class MediaStoreDataSource @Inject constructor(
     private val discoveredMediaDao: com.hrshd1eux.imava.data.database.DiscoveredMediaDao? = null,
     private val scannedDirectoryDao: com.hrshd1eux.imava.data.database.ScannedDirectoryDao? = null
 ) {
+    companion object {
+        /**
+         * Generates a deterministic negative 64-bit FNV-1a ID for unindexed / .nomedia files
+         * so discovered_media primary keys never collide with positive MediaStore _ID values.
+         */
+        fun computeStableDiscoveredId(path: String): Long {
+            var hash = -0x340d631b7bdddcdbL // FNV-1a 64-bit offset basis (0xcbf29ce484222325)
+            val prime = 0x100000001b3L
+            for (ch in path) {
+                hash = hash xor ch.code.toLong()
+                hash *= prime
+            }
+            val positive = hash and Long.MAX_VALUE
+            return if (positive == 0L) -1L else -positive
+        }
+    }
     private val contentResolver: ContentResolver get() = context.contentResolver
     private val _secondaryMediaChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val secondaryDiskMediaCache = java.util.concurrent.CopyOnWriteArrayList<MediaItem>()
@@ -267,7 +283,7 @@ class MediaStoreDataSource @Inject constructor(
     )
 
     private fun getMediaTypeCondition(mediaType: MediaTypeFilter): String {
-        val notThumbnail = "AND ${MediaStore.Files.FileColumns.DATA} NOT LIKE '%/.thumbnails/%' AND ${MediaStore.Files.FileColumns.DATA} NOT LIKE '%/thumbnails/%' AND ${MediaStore.Files.FileColumns.DATA} NOT LIKE '%/.cache/%' AND ${MediaStore.Files.FileColumns.DATA} NOT LIKE '%/cache/%' AND ${MediaStore.Files.FileColumns.DATA} NOT LIKE '%/.thumbs/%' AND ${MediaStore.Files.FileColumns.DATA} NOT LIKE '%/thumbs/%'"
+        val notThumbnail = "AND ${MediaStore.Files.FileColumns.DATA} NOT LIKE '%/.thumbnails/%' AND ${MediaStore.Files.FileColumns.DATA} NOT LIKE '%/.cache/%' AND ${MediaStore.Files.FileColumns.DATA} NOT LIKE '%/.thumbs/%' AND ${MediaStore.Files.FileColumns.DATA} NOT LIKE '%/Android/data/%/cache/%'"
         return when (mediaType) {
             MediaTypeFilter.ALL -> "(${MediaStore.Files.FileColumns.MEDIA_TYPE} IN (${MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE}, ${MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO}) OR (${MediaStore.Files.FileColumns.MEDIA_TYPE} = 0 AND (${MediaStore.Files.FileColumns.MIME_TYPE} LIKE 'image/%' OR ${MediaStore.Files.FileColumns.MIME_TYPE} LIKE 'video/%') $notThumbnail))"
             MediaTypeFilter.IMAGES -> "(${MediaStore.Files.FileColumns.MEDIA_TYPE} = ${MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE} OR (${MediaStore.Files.FileColumns.MEDIA_TYPE} = 0 AND ${MediaStore.Files.FileColumns.MIME_TYPE} LIKE 'image/%' $notThumbnail))"
@@ -513,7 +529,7 @@ class MediaStoreDataSource @Inject constructor(
             val indices = MediaCursorIndices(it)
             while (it.moveToNext()) {
                 val item = it.extractMediaItem(indices)
-                if (!item.isTrashed) {
+                if (item.isTrashed) {
                     mediaList.add(item)
                 }
             }
@@ -718,6 +734,7 @@ class MediaStoreDataSource @Inject constructor(
         val bucketPaths = mutableMapOf<Long, String>()
         val bucketCoverUris = mutableMapOf<Long, Uri>()
         val bucketLatestTimestamp = mutableMapOf<Long, Long>()
+        val seenMediaStorePaths = HashSet<String>(1024)
 
         val cursor = try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -786,6 +803,9 @@ class MediaStoreDataSource @Inject constructor(
 
                 val count = (bucketCounts[bucketId] ?: 0) + 1
                 bucketCounts[bucketId] = count
+                if (!filePath.isNullOrBlank()) {
+                    seenMediaStorePaths.add(filePath)
+                }
 
                 val parent = if (!filePath.isNullOrBlank()) filePath.substringBeforeLast('/', "") else ""
                 if (!bucketNames.containsKey(bucketId) || bucketNames[bucketId].isNullOrBlank() || bucketNames[bucketId] == "Unknown") {
@@ -836,24 +856,25 @@ class MediaStoreDataSource @Inject constructor(
             if (diskMedia.isNotEmpty()) {
                 diskMedia.groupBy { it.bucketId }.forEach { (bId, items) ->
                     val currentCount = bucketCounts[bId] ?: 0
-                    if (items.size > currentCount) {
-                        bucketCounts[bId] = items.size
+                    val extraItems = items.filter { it.path.isNotBlank() && it.path !in seenMediaStorePaths }
+                    if (extraItems.isNotEmpty()) {
+                        bucketCounts[bId] = currentCount + extraItems.size
                         if (!bucketNames.containsKey(bId) || bucketNames[bId] == "Unknown") {
-                            bucketNames[bId] = items.firstOrNull()?.bucketName ?: "Unknown"
+                            bucketNames[bId] = extraItems.firstOrNull()?.bucketName ?: "Unknown"
                         }
                         if (!bucketPaths.containsKey(bId)) {
-                            val p = items.firstOrNull()?.path
+                            val p = extraItems.firstOrNull()?.path
                             if (!p.isNullOrBlank()) {
                                 bucketPaths[bId] = p.substringBeforeLast('/', "")
                             }
                         }
-                        val newestItem = items.maxByOrNull { it.dateTaken }
+                        val newestItem = extraItems.maxByOrNull { it.dateTaken }
                         val prevTime = bucketLatestTimestamp[bId] ?: 0L
                         if (newestItem != null && newestItem.dateTaken > prevTime) {
                             bucketCoverUris[bId] = newestItem.uri
                             bucketLatestTimestamp[bId] = newestItem.dateTaken
                         } else if (!bucketCoverUris.containsKey(bId)) {
-                            items.firstOrNull()?.uri?.let { bucketCoverUris[bId] = it }
+                            extraItems.firstOrNull()?.uri?.let { bucketCoverUris[bId] = it }
                         }
                     }
                 }
@@ -977,7 +998,7 @@ class MediaStoreDataSource @Inject constructor(
 
     private val directoriesToSkip = setOf(
         "data", "obb", ".git", ".gradle", "node_modules", ".stversions",
-        ".thumbnails", "thumbnails", ".cache", "cache", ".thumbs", "thumbs",
+        ".thumbnails", ".cache", ".thumbs",
         ".trash", ".trashed", ".recycle", ".temp", ".tmp", "imava_trash", "lost.dir"
     )
 
@@ -990,7 +1011,6 @@ class MediaStoreDataSource @Inject constructor(
         }
         return directoriesToSkip.contains(nameLower) ||
             nameLower.startsWith(".thumb") ||
-            nameLower.contains("thumb") ||
             nameLower.startsWith(".cache") ||
             nameLower.startsWith(".trash") ||
             nameLower.startsWith(".recycle") ||
@@ -1226,13 +1246,10 @@ class MediaStoreDataSource @Inject constructor(
         val normalized = path.replace('\\', '/').lowercase(java.util.Locale.ROOT)
         val nameLower = fileDisplayName(path)
         return normalized.contains("/.thumbnails/") ||
-            normalized.contains("/thumbnails/") ||
             normalized.contains("/.cache/") ||
-            normalized.contains("/cache/") ||
             normalized.contains("/.thumbs/") ||
-            normalized.contains("/thumbs/") ||
-            nameLower.startsWith(".thumb") ||
-            nameLower.startsWith("thumb_")
+            (normalized.contains("/android/data/") && normalized.contains("/cache/")) ||
+            nameLower.startsWith(".thumb")
     }
 
     suspend fun purgeThumbnailCaches(): Int = withContext(Dispatchers.IO) {
@@ -1345,7 +1362,7 @@ class MediaStoreDataSource @Inject constructor(
                 grandparent != null && grandparent.name.isNotBlank() -> "${grandparent.name} $parentName"
             else -> parentName
         }
-        val id = kotlin.math.abs(absPath.hashCode().toLong()).coerceAtLeast(1L)
+        val id = computeStableDiscoveredId(absPath)
         val uri = safeUriFromFile(file)
         val dateTaken = file.lastModified()
         val size = file.length()

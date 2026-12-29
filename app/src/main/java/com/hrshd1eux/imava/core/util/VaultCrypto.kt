@@ -72,8 +72,20 @@ object VaultCrypto {
         if (header[0] == 0x47.toByte() && header[1] == 0x49.toByte() && header[2] == 0x46.toByte() && header[3] == 0x38.toByte()) return true
         // WEBP / RIFF: 52 49 46 46
         if (header[0] == 0x52.toByte() && header[1] == 0x49.toByte() && header[2] == 0x46.toByte() && header[3] == 0x46.toByte()) return true
-        // MP4 / QuickTime ftyp at offset 4: 66 74 79 70
+        // MP4 / QuickTime / HEIC / AVIF ftyp at offset 4: 66 74 79 70
         if (header.size >= 8 && header[4] == 0x66.toByte() && header[5] == 0x74.toByte() && header[6] == 0x79.toByte() && header[7] == 0x70.toByte()) return true
+        // MKV / WebM EBML: 1A 45 DF A3
+        if (header[0] == 0x1A.toByte() && header[1] == 0x45.toByte() && header[2] == 0xDF.toByte() && header[3] == 0xA3.toByte()) return true
+        // BMP: 42 4D
+        if (header[0] == 0x42.toByte() && header[1] == 0x4D.toByte()) return true
+        // TIFF / DNG (little-endian 49 49 2A 00 or big-endian 4D 4D 00 2A)
+        if ((header[0] == 0x49.toByte() && header[1] == 0x49.toByte() && header[2] == 0x2A.toByte() && header[3] == 0x00.toByte()) ||
+            (header[0] == 0x4D.toByte() && header[1] == 0x4D.toByte() && header[2] == 0x00.toByte() && header[3] == 0x2A.toByte())
+        ) return true
+        // SVG XML header ("<svg" or "<?xm")
+        if ((header[0] == '<'.code.toByte() && header[1] == 's'.code.toByte() && header[2] == 'v'.code.toByte() && header[3] == 'g'.code.toByte()) ||
+            (header[0] == '<'.code.toByte() && header[1] == '?'.code.toByte() && header[2] == 'x'.code.toByte() && header[3] == 'm'.code.toByte())
+        ) return true
         return false
     }
 

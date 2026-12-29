@@ -357,9 +357,12 @@ object SharingUtils {
                 val stagingFile = File(sharedFolder, "${index}_${item.id}_staging.tmp")
                 val inputStream = openInputStreamForItem(context, item) ?: return@mapIndexedNotNull null
 
+                val isAlreadyDecryptedCache = item.uri.path?.let { p ->
+                    p.contains("/vault_cache/") && File(p).name.startsWith("decrypted_")
+                } == true
                 inputStream.use { input ->
                     FileOutputStream(stagingFile).use { output ->
-                        if (item.isHidden) {
+                        if (item.isHidden && !isAlreadyDecryptedCache) {
                             // Do NOT fall back to copying encrypted/partial bytes if GCM decrypt fails.
                             VaultCrypto.decrypt(input, output)
                         } else {

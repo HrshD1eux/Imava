@@ -1215,7 +1215,7 @@
     <string name="viewer_mock_search">शोधा...</string>
     <string name="video_gesture_speed_2x">2x वेग ⏩</string>
     <string name="video_gesture_brightness_fmt">☀️ तेजस्वीपणा: %1$d%%</string>
-    <string name="video_gesture_volume_muted">🔇 आवाज: 0%</string>
+    <string name="video_gesture_volume_muted" formatted="false">🔇 आवाज: 0%</string>
     <string name="video_gesture_volume_fmt">🔊 आवाज: %1$d%%</string>
     <string name="video_play_cd">व्हिडिओ चालवा</string>
     <string name="video_pause_cd">थांबवा</string>

@@ -279,8 +279,36 @@ fun TimelineFastScroller(
 
     var isDragging by remember { mutableStateOf(false) }
     var dragProgress by remember { mutableFloatStateOf(0f) }
+    var pendingScrubTargetIndex by remember { mutableStateOf<Int?>(null) }
     var lastHapticLabel by remember { mutableStateOf<String?>(null) }
     var userInteractedTimestamp by remember { mutableStateOf(0L) }
+
+    // Drive incremental Paging 3 loads when user scrubs beyond currently loaded item count
+    LaunchedEffect(pendingScrubTargetIndex, lazyPagingItems.itemCount, lazyPagingItems.loadState.append) {
+        val targetIdx = pendingScrubTargetIndex ?: return@LaunchedEffect
+        val loadedCount = lazyPagingItems.itemCount
+        if (loadedCount <= 0) return@LaunchedEffect
+        if (targetIdx < loadedCount) {
+            staggeredGridState?.scrollToItem(targetIdx)
+            gridState?.scrollToItem(targetIdx)
+            pendingScrubTargetIndex = null
+        } else {
+            val appendState = lazyPagingItems.loadState.append
+            val endReached = appendState is androidx.paging.LoadState.NotLoading && appendState.endOfPaginationReached
+            if (endReached || appendState is androidx.paging.LoadState.Error) {
+                val safeIdx = (loadedCount - 1).coerceAtLeast(0)
+                staggeredGridState?.scrollToItem(safeIdx)
+                gridState?.scrollToItem(safeIdx)
+                pendingScrubTargetIndex = null
+            } else {
+                // Trigger next page load and scroll to furthest loaded item meanwhile
+                val lastIdx = loadedCount - 1
+                lazyPagingItems[lastIdx]
+                staggeredGridState?.scrollToItem(lastIdx)
+                gridState?.scrollToItem(lastIdx)
+            }
+        }
+    }
 
     val isScrolling = when {
         staggeredGridState != null -> staggeredGridState.isScrollInProgress
@@ -416,9 +444,14 @@ fun TimelineFastScroller(
                                 totalCount = totalCount
                             )
                             dragProgress = progress
-                            scope.launch {
-                                staggeredGridState?.scrollToItem(targetIdx)
-                                gridState?.scrollToItem(targetIdx)
+                            if (targetIdx < lazyPagingItems.itemCount) {
+                                pendingScrubTargetIndex = null
+                                scope.launch {
+                                    staggeredGridState?.scrollToItem(targetIdx)
+                                    gridState?.scrollToItem(targetIdx)
+                                }
+                            } else {
+                                pendingScrubTargetIndex = targetIdx
                             }
                         },
                         onDragEnd = {
@@ -427,6 +460,7 @@ fun TimelineFastScroller(
                         },
                         onDragCancel = {
                             isDragging = false
+                            pendingScrubTargetIndex = null
                             userInteractedTimestamp = System.currentTimeMillis()
                         },
                         onVerticalDrag = { change, _ ->
@@ -438,9 +472,14 @@ fun TimelineFastScroller(
                                 totalCount = totalCount
                             )
                             dragProgress = progress
-                            scope.launch {
-                                staggeredGridState?.scrollToItem(targetIdx)
-                                gridState?.scrollToItem(targetIdx)
+                            if (targetIdx < lazyPagingItems.itemCount) {
+                                pendingScrubTargetIndex = null
+                                scope.launch {
+                                    staggeredGridState?.scrollToItem(targetIdx)
+                                    gridState?.scrollToItem(targetIdx)
+                                }
+                            } else {
+                                pendingScrubTargetIndex = targetIdx
                             }
                         }
                     )

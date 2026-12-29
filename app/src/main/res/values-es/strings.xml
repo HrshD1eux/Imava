@@ -1090,7 +1090,7 @@
     <string name="vault_unlock_setup_step2">Seguridad de bóveda (2/2)</string>
     <string name="vault_unlock_lockout_fmt">Demasiados intentos incorrectos.\nReintenta en %1$d s</string>
     <string name="vault_unlock_zero_knowledge_title">Cero conocimiento y local</string>
-    <string name="vault_unlock_zero_knowledge_desc">La bóveda privada es 100 % local y sin rastreo. NO hay restablecimiento, puerta trasera ni recuperación en la nube. Si olvidas la clave, perderás tus archivos.\n\nEstablece una contraseña maestra para cifrar con AES-256.</string>
+    <string name="vault_unlock_zero_knowledge_desc" formatted="false">La bóveda privada es 100 % local y sin rastreo. NO hay restablecimiento, puerta trasera ni recuperación en la nube. Si olvidas la clave, perderás tus archivos.\n\nEstablece una contraseña maestra para cifrar con AES-256.</string>
     <string name="vault_unlock_choose_protect">Elige cómo proteger tu bóveda oculta:</string>
     <string name="vault_type_pin_chip">PIN</string>
     <string name="vault_unlock_type_pattern">Patrón</string>
@@ -1215,7 +1215,7 @@
     <string name="viewer_mock_search">Buscar...</string>
     <string name="video_gesture_speed_2x">Velocidad 2x ⏩</string>
     <string name="video_gesture_brightness_fmt">☀️ Brillo: %1$d%%</string>
-    <string name="video_gesture_volume_muted">🔇 Volumen: 0%</string>
+    <string name="video_gesture_volume_muted" formatted="false">🔇 Volumen: 0%</string>
     <string name="video_gesture_volume_fmt">🔊 Volumen: %1$d%%</string>
     <string name="video_play_cd">Reproducir vídeo</string>
     <string name="video_pause_cd">Pausar</string>

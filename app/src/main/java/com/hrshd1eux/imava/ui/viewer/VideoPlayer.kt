@@ -208,7 +208,22 @@ fun VideoPlayerContainer(
             .build().apply {
             val path = uri.path
             val isCachedDecrypted = path != null && (path.contains("vault_cache") || java.io.File(path).name.startsWith("decrypted_"))
-            val isEncryptedVaultCiphertext = path != null && !isCachedDecrypted && (path.contains("vault") || uri.scheme == "vault")
+            val isInternalVaultPath = if (path != null && !isCachedDecrypted) {
+                val filesDir = context.filesDir
+                val matchesInternal = if (filesDir != null) {
+                    val canon = try { java.io.File(path).canonicalPath } catch (_: Exception) { path }
+                    val vaultPrefix = try { java.io.File(filesDir, "vault").canonicalPath + java.io.File.separator } catch (_: Exception) { null }
+                    val decoyPrefix = try { java.io.File(filesDir, "decoy_vault").canonicalPath + java.io.File.separator } catch (_: Exception) { null }
+                    (vaultPrefix != null && canon.startsWith(vaultPrefix)) ||
+                        (decoyPrefix != null && canon.startsWith(decoyPrefix))
+                } else {
+                    false
+                }
+                matchesInternal || path.contains("/files/vault/") || path.contains("/files/decoy_vault/")
+            } else {
+                false
+            }
+            val isEncryptedVaultCiphertext = path != null && !isCachedDecrypted && (isInternalVaultPath || uri.scheme == "vault")
             if (path != null && isEncryptedVaultCiphertext) {
                 val file = java.io.File(path)
                 if (file.exists()) {

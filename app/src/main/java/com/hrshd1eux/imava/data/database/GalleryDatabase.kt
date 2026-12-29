@@ -38,7 +38,6 @@ abstract class GalleryDatabase : RoomDatabase() {
                 DatabaseModule.MIGRATION_10_11,
                 DatabaseModule.MIGRATION_11_12
             )
-            .fallbackToDestructiveMigration()
             .fallbackToDestructiveMigrationOnDowngrade()
             .build()
         }
@@ -48,16 +47,25 @@ abstract class GalleryDatabase : RoomDatabase() {
                 if (INSTANCE != null) return INSTANCE!!
                 var db = buildRoom(context)
                 try {
-                    // Eagerly execute and validate migrations inside try-catch to prevent launch crashes
+                    // Eagerly execute and validate migrations; only rebuild on genuine file corruption
                     db.openHelper.writableDatabase
-                } catch (e: Exception) {
+                } catch (e: android.database.sqlite.SQLiteDatabaseCorruptException) {
                     e.printStackTrace()
                     try { db.close() } catch (_: Exception) {}
                     try { context.deleteDatabase("private_gallery.db") } catch (_: Exception) {}
                     db = buildRoom(context)
                     try { db.openHelper.writableDatabase } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    e.printStackTrace()
                 }
                 db.also { INSTANCE = it }
+            }
+        }
+
+        internal fun resetInstanceForTesting() {
+            synchronized(this) {
+                try { INSTANCE?.close() } catch (_: Exception) {}
+                INSTANCE = null
             }
         }
     }

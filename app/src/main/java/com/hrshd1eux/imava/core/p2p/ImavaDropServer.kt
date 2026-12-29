@@ -136,7 +136,7 @@ object ImavaDropServer {
         preferredPort: Int = 8765,
         fromExternalShare: Boolean = false
     ): Boolean {
-        val safeItems = items.filter { !it.isHidden && !it.path.contains("vault") }
+        val safeItems = filterSafeShareItems(items, context)
         if (_state.value.isRunning) {
             launchedFromExternalShare = fromExternalShare
             updateItems(safeItems)
@@ -157,6 +157,7 @@ object ImavaDropServer {
         var socket: ServerSocket? = null
         try {
             socket = ServerSocket(port)
+            port = socket.localPort
         } catch (_: Exception) {
             try {
                 socket = ServerSocket(0)
@@ -252,9 +253,24 @@ object ImavaDropServer {
         return true
     }
 
+    private fun filterSafeShareItems(items: List<MediaItem>, ctx: Context?): List<MediaItem> {
+        val baseFilesDir = ctx?.filesDir?.path?.takeIf { it.isNotBlank() }?.let { File(it) }
+        val vaultRoot = baseFilesDir?.let { File(it, "vault").absolutePath }
+        val decoyVaultRoot = baseFilesDir?.let { File(it, "decoy_vault").absolutePath }
+        return items.filter { item ->
+            val p = item.path
+            val isInsideVaultDir = (vaultRoot != null && p.startsWith("$vaultRoot/")) ||
+                (decoyVaultRoot != null && p.startsWith("$decoyVaultRoot/")) ||
+                p.contains("/files/vault/") ||
+                p.contains("/files/decoy_vault/") ||
+                item.uri.scheme == "vault"
+            !item.isHidden && !isInsideVaultDir
+        }
+    }
+
     @Synchronized
     fun updateItems(items: List<MediaItem>) {
-        val safeItems = items.filter { !it.isHidden && !it.path.contains("vault") }
+        val safeItems = filterSafeShareItems(items, appContext)
         val totalSize = safeItems.sumOf { it.size }
         _state.value = _state.value.copy(
             sharedItems = safeItems,

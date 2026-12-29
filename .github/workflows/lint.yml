@@ -43,13 +43,18 @@ jobs:
           echo "Failed to provision Gradle after 5 attempts"
           exit 1
 
-      - name: Run Unit Tests & Scale Benchmarks
+      - name: Run Unit, Robolectric, E2E & Multi-Device UI Matrix Tests
         run: ./gradlew testGithubDebugUnitTest testFdroidDebugUnitTest --continue
 
-      - name: Upload Test Reports
+      - name: Run Android Lint
+        run: ./gradlew lintGithubDebug
+
+      - name: Upload Test & Lint Reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: unit-test-reports
-          path: app/build/reports/tests/
+          name: unit-test-and-lint-reports
+          path: |
+            app/build/reports/tests/
+            app/build/intermediates/lint_intermediate_text_report/
           if-no-files-found: ignore

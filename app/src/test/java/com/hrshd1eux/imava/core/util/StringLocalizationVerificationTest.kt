@@ -232,6 +232,92 @@ class StringLocalizationVerificationTest {
             .eachCount()
     }
 
+    private data class StringEntry(
+        val value: String,
+        val formatted: Boolean
+    )
+
+    private fun parseStringEntriesFull(file: File): Map<String, StringEntry> {
+        val entries = linkedMapOf<String, StringEntry>()
+        val factory = DocumentBuilderFactory.newInstance()
+        val builder = factory.newDocumentBuilder()
+        val doc = builder.parse(file)
+        val stringNodes = doc.getElementsByTagName("string")
+        for (i in 0 until stringNodes.length) {
+            val node = stringNodes.item(i)
+            val nameAttr = node.attributes.getNamedItem("name")?.nodeValue
+            val formattedAttr = node.attributes.getNamedItem("formatted")?.nodeValue
+            if (!nameAttr.isNullOrBlank()) {
+                entries[nameAttr] = StringEntry(
+                    value = node.textContent.orEmpty(),
+                    formatted = formattedAttr != "false"
+                )
+            }
+        }
+        return entries
+    }
+
+    private fun extractTypedPlaceholders(text: String): List<Pair<Int, Char>> {
+        val regex = Regex("""%(?:(\d+)\$)?[-+# 0,(]*(?:\d+)?(?:\.\d+)?([a-zA-Z%])""")
+        var sequential = 1
+        val result = mutableListOf<Pair<Int, Char>>()
+        for (m in regex.findAll(text)) {
+            val conv = m.groupValues[2].single()
+            if (conv == '%') continue
+            val idx = m.groupValues[1].toIntOrNull() ?: sequential++
+            result.add(idx to conv.lowercaseChar())
+        }
+        return result
+    }
+
+    private fun assertFormatsWithoutCrash(localeTag: String, key: String, entry: StringEntry) {
+        if (!entry.formatted) return
+        val text = entry.value
+        val hasPercent = text.contains('%')
+        if (!hasPercent) return
+        val placeholders = extractTypedPlaceholders(text)
+        val maxIdx = placeholders.maxOfOrNull { it.first } ?: 0
+        if (maxIdx == 0 && !text.contains("%%")) {
+            // Standalone '%' with formatted!=false crashes String.format and fails Android Lint!
+            throw AssertionError("Invalid lone '%' in $localeTag key '$key': \"$text\" (escape %% or set formatted=\"false\")")
+        }
+        val args = Array<Any>(maxIdx) { pos ->
+            val conv = placeholders.firstOrNull { it.first == pos + 1 }?.second ?: 's'
+            when (conv) {
+                'd', 'i', 'o', 'x' -> 42
+                'f', 'e', 'g' -> 3.14
+                'c' -> 'A'
+                'b' -> true
+                else -> "sample"
+            }
+        }
+        val locale = java.util.Locale.forLanguageTag(localeTag.removePrefix("values-").replace("-r", "-"))
+        try {
+            String.format(locale, text, *args)
+        } catch (e: Exception) {
+            throw AssertionError("String.format failed in $localeTag key '$key': \"$text\" -> ${e.message}", e)
+        }
+    }
+
+    @Test
+    fun testAllStringKeysFormatSafelyWithRealJavaFormatterAcrossAllLocales() {
+        val resDir = getResDir()
+        val baseEntries = parseStringEntriesFull(File(resDir, "values/strings.xml"))
+        assertTrue("Expected base strings.xml to be populated", baseEntries.isNotEmpty())
+
+        for ((key, entry) in baseEntries) {
+            assertTrue("Base key '$key' must not be blank", entry.value.isNotBlank())
+            assertFormatsWithoutCrash("values", key, entry)
+        }
+
+        for (folder in expectedLocaleFolders.drop(1)) {
+            val localeEntries = parseStringEntriesFull(File(resDir, "$folder/strings.xml"))
+            for ((key, entry) in localeEntries) {
+                assertFormatsWithoutCrash(folder, key, entry)
+            }
+        }
+    }
+
     @Test
     fun testAllStringKeysExistAndMatchPlaceholdersAcrossAllLocales() {
         val resDir = getResDir()

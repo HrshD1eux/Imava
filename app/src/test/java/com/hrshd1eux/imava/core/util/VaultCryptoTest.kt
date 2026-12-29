@@ -93,4 +93,19 @@ class VaultCryptoTest {
         val verifyFail = VaultCrypto.verifyPin("9999", hash, salt)
         assertFalse(verifyFail.isValid)
     }
+
+    @Test
+    fun testDecrypt_additionalUnencryptedMediaHeadersBypass() {
+        val headers = listOf(
+            byteArrayOf(0x1A, 0x45, 0xDF.toByte(), 0xA3.toByte(), 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09), // MKV
+            byteArrayOf(0x42, 0x4D, 0x36, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x36, 0x00, 0x00), // BMP
+            byteArrayOf(0x49, 0x49, 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00), // TIFF/DNG LE
+            "<svg xmlns=\"http://www.w3.org/2000/svg\"/>".toByteArray(Charsets.UTF_8) // SVG
+        )
+        for (raw in headers) {
+            val out = ByteArrayOutputStream()
+            VaultCrypto.decrypt(ByteArrayInputStream(raw), out)
+            assertArrayEquals(raw, out.toByteArray())
+        }
+    }
 }

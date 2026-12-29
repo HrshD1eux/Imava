@@ -405,8 +405,6 @@ class MainActivity : FragmentActivity() {
         }
         hasPermissionsState.value = isGranted
         if (isGranted) {
-            viewModel.refreshAll()
-
             // Request WRITE_EXTERNAL_STORAGE on Android 10 and lower if not yet granted
             if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q) {
                 val hasWrite = ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
@@ -917,43 +915,6 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                         }
 
                         val categoryName by viewModel.currentCategoryNameFlow.collectAsState()
-                        if (categoryName == "Trash") {
-                            var showEmptyTrashConfirm by remember { mutableStateOf(false) }
-
-                            IconButton(onClick = { showEmptyTrashConfirm = true }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.DeleteForever,
-                                    contentDescription = stringResource(R.string.empty_trash),
-                                    tint = MaterialTheme.colorScheme.error
-                                )
-                            }
-
-                            if (showEmptyTrashConfirm) {
-                                AlertDialog(
-                                    onDismissRequest = { showEmptyTrashConfirm = false },
-                                    icon = { Icon(Icons.Rounded.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-                                    title = { Text(stringResource(R.string.album_empty_trash_title)) },
-                                    text = { Text(stringResource(R.string.album_empty_trash_desc)) },
-                                    confirmButton = {
-                                        Button(
-                                            onClick = {
-                                                showEmptyTrashConfirm = false
-                                                viewModel.emptyTrash(context)
-                                            },
-                                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                                        ) {
-                                            Text(stringResource(R.string.empty_trash))
-                                        }
-                                    },
-                                    dismissButton = {
-                                        TextButton(onClick = { showEmptyTrashConfirm = false }) {
-                                            Text(stringResource(R.string.action_cancel))
-                                        }
-                                    }
-                                )
-                            }
-                        }
-
                         if (categoryName == "Hidden Vault") {
                             var showVaultMenu by remember { mutableStateOf(false) }
 
@@ -1052,6 +1013,41 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                                     }
                                 )
                             }
+                        }
+                    } else if (currentScreen == Screen.Photos && viewModel.currentCategoryName == "Trash") {
+                        var showEmptyTrashConfirm by remember { mutableStateOf(false) }
+
+                        IconButton(onClick = { showEmptyTrashConfirm = true }) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteForever,
+                                contentDescription = stringResource(R.string.empty_trash),
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
+
+                        if (showEmptyTrashConfirm) {
+                            AlertDialog(
+                                onDismissRequest = { showEmptyTrashConfirm = false },
+                                icon = { Icon(Icons.Rounded.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                                title = { Text(stringResource(R.string.album_empty_trash_title)) },
+                                text = { Text(stringResource(R.string.album_empty_trash_desc)) },
+                                confirmButton = {
+                                    Button(
+                                        onClick = {
+                                            showEmptyTrashConfirm = false
+                                            viewModel.emptyTrash(context)
+                                        },
+                                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                                    ) {
+                                        Text(stringResource(R.string.empty_trash))
+                                    }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { showEmptyTrashConfirm = false }) {
+                                        Text(stringResource(R.string.action_cancel))
+                                    }
+                                }
+                            )
                         }
                     }
                 },

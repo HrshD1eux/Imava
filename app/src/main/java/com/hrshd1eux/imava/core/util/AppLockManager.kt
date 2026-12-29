@@ -179,7 +179,9 @@ object AppLockManager {
             if (elapsed > 30_000L) {
                 isAppUnlockedInSession = false
                 isTrashUnlockedInSession = false
-                sessionUnlockedBuckets.clear()
+                synchronized(prefsCacheLock) {
+                    sessionUnlockedBuckets.clear()
+                }
                 notifyLockStateChanged()
             }
         }
@@ -193,7 +195,8 @@ object AppLockManager {
         val lockedIds = getLockedBucketIds(context)
         val lockedNames = getLockedBucketNames(context)
         val isConfigured = bucketId in lockedIds || (bucketName != null && bucketName.lowercase() in lockedNames)
-        return isConfigured && bucketId !in sessionUnlockedBuckets
+        val isUnlocked = synchronized(prefsCacheLock) { bucketId in sessionUnlockedBuckets }
+        return isConfigured && !isUnlocked
     }
 
     fun isAlbumConfiguredLocked(context: Context, bucketId: Long, bucketName: String? = null): Boolean {
@@ -237,7 +240,9 @@ object AppLockManager {
             } catch (_: Exception) {}
         }
 
-        sessionUnlockedBuckets.remove(bucketId)
+        synchronized(prefsCacheLock) {
+            sessionUnlockedBuckets.remove(bucketId)
+        }
         notifyLockStateChanged()
     }
 
@@ -245,15 +250,28 @@ object AppLockManager {
         val currentIds = getLockedBucketIds(context).toMutableSet().apply { remove(bucketId) }
         saveLockedBucketIds(context, currentIds)
 
-        if (!bucketName.isNullOrBlank()) {
-            val currentNames = getLockedBucketNames(context).toMutableSet().apply { remove(bucketName.trim().lowercase()) }
-            saveLockedBucketNames(context, currentNames)
+        val currentPathsSnapshot = getLockedFolderPaths(context)
+        val resolvedPath = folderPath ?: currentPathsSnapshot.find { it.endsWith(bucketName ?: "", ignoreCase = true) }
+        val remainingPaths = if (!resolvedPath.isNullOrBlank()) {
+            currentPathsSnapshot.toMutableSet().apply { remove(resolvedPath) }.also {
+                saveLockedFolderPaths(context, it)
+            }
+        } else {
+            currentPathsSnapshot
         }
 
-        val resolvedPath = folderPath ?: getLockedFolderPaths(context).find { it.endsWith(bucketName ?: "", ignoreCase = true) }
+        if (!bucketName.isNullOrBlank()) {
+            val normalizedName = bucketName.trim().lowercase()
+            val otherFolderSharesName = remainingPaths.any { path ->
+                path.substringAfterLast('/').equals(normalizedName, ignoreCase = true)
+            }
+            if (!otherFolderSharesName) {
+                val currentNames = getLockedBucketNames(context).toMutableSet().apply { remove(normalizedName) }
+                saveLockedBucketNames(context, currentNames)
+            }
+        }
+
         if (!resolvedPath.isNullOrBlank()) {
-            val currentPaths = getLockedFolderPaths(context).toMutableSet().apply { remove(resolvedPath) }
-            saveLockedFolderPaths(context, currentPaths)
 
             // Remove .nomedia so system restores it
             try {
@@ -273,12 +291,16 @@ object AppLockManager {
             } catch (_: Exception) {}
         }
 
-        sessionUnlockedBuckets.remove(bucketId)
+        synchronized(prefsCacheLock) {
+            sessionUnlockedBuckets.remove(bucketId)
+        }
         notifyLockStateChanged()
     }
 
     fun markAlbumUnlockedForSession(bucketId: Long) {
-        sessionUnlockedBuckets.add(bucketId)
+        synchronized(prefsCacheLock) {
+            sessionUnlockedBuckets.add(bucketId)
+        }
         notifyLockStateChanged()
     }
 

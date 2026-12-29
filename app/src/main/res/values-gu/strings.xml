@@ -1215,7 +1215,7 @@
     <string name="viewer_mock_search">શોધો...</string>
     <string name="video_gesture_speed_2x">2x ઝડપ ⏩</string>
     <string name="video_gesture_brightness_fmt">☀️ તેજ: %1$d%%</string>
-    <string name="video_gesture_volume_muted">🔇 અવાજ: 0%</string>
+    <string name="video_gesture_volume_muted" formatted="false">🔇 અવાજ: 0%</string>
     <string name="video_gesture_volume_fmt">🔊 અવાજ: %1$d%%</string>
     <string name="video_play_cd">વિડિઓ ચલાવો</string>
     <string name="video_pause_cd">થોભાવો</string>

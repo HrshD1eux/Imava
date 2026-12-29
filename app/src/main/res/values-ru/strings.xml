@@ -1215,7 +1215,7 @@
     <string name="viewer_mock_search">Поиск...</string>
     <string name="video_gesture_speed_2x">Скорость 2x ⏩</string>
     <string name="video_gesture_brightness_fmt">☀️ Яркость: %1$d%%</string>
-    <string name="video_gesture_volume_muted">🔇 Громкость: 0%</string>
+    <string name="video_gesture_volume_muted" formatted="false">🔇 Громкость: 0%</string>
     <string name="video_gesture_volume_fmt">🔊 Громкость: %1$d%%</string>
     <string name="video_play_cd">Воспроизвести видео</string>
     <string name="video_pause_cd">Пауза</string>

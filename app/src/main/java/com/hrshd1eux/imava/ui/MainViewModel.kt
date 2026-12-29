@@ -884,6 +884,10 @@ class MainViewModel @Inject constructor(
     var currentBucketId: Long?
         get() = _currentBucketIdState.value
         set(value) {
+            if (_currentBucketIdState.value != value) {
+                isCanonicalSnapshotReady = false
+                pagerNeedsSnapshotReconcile = true
+            }
             _currentBucketIdState.value = value
             savedStateHandle["current_bucket_id"] = value
             val targetOrder = if (value != null) {
@@ -1075,8 +1079,22 @@ class MainViewModel @Inject constructor(
         val formattedTrash: String get() = com.hrshd1eux.imava.core.util.FormatUtils.formatFileSize(trashBytes)
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val libraryMediaItems: StateFlow<List<MediaItem>> = combine(
+        snapshotFlow { currentBucketId == null },
+        refreshTrigger
+    ) { isUnscoped, _ -> isUnscoped }
+        .flatMapLatest { isUnscoped ->
+            if (isUnscoped) {
+                mediaItems
+            } else {
+                repository.getMediaFlow(bucketId = null, sortOrder = SortOrder.NEWEST_FIRST)
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     val storageBreakdown: StateFlow<StorageStats> = combine(
-        mediaItems, hidden, trashed, albumState.excludedBucketIds
+        libraryMediaItems, hidden, trashed, albumState.excludedBucketIds
     ) { raw, vault, trash, excluded ->
         var photosBytes = 0L
         var videosBytes = 0L
@@ -1110,18 +1128,15 @@ class MainViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), StorageStats())
 
     val videosCount: StateFlow<Int> = combine(
-        mediaItems,
+        libraryMediaItems,
         albumState.excludedBucketIds,
         com.hrshd1eux.imava.core.util.AppLockManager.lockStateVersion
     ) { list, excluded, _ ->
         val lockSnapshot = com.hrshd1eux.imava.core.util.AppLockManager.getLockedSnapshot(application)
         list.count {
-            it is MediaItem.Video && (
-                currentBucketId != null || (
-                    !excluded.contains(it.bucketId.toString()) &&
-                    !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName)
-                )
-            )
+            it is MediaItem.Video &&
+                !excluded.contains(it.bucketId.toString()) &&
+                !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName)
         }
     }
         .flowOn(Dispatchers.Default)
@@ -1136,7 +1151,7 @@ class MainViewModel @Inject constructor(
     )
 
     val smartAlbumCounts: StateFlow<SmartAlbumCounts> = combine(
-        mediaItems,
+        libraryMediaItems,
         albumState.excludedBucketIds,
         com.hrshd1eux.imava.core.util.AppLockManager.lockStateVersion
     ) { list, excluded, _ ->
@@ -1283,6 +1298,8 @@ class MainViewModel @Inject constructor(
             } else {
                 prefs.edit().putString("sort_order", value.name).apply()
             }
+            isCanonicalSnapshotReady = false
+            pagerNeedsSnapshotReconcile = true
             refreshTrigger.value++
         }
 
@@ -2135,7 +2152,7 @@ class MainViewModel @Inject constructor(
     }
 
     suspend fun getAllPhotosForDuplicateScan(): List<MediaItem.Photo> = withContext(Dispatchers.IO) {
-        val allMedia = repository.loadMediaPaged(limit = 5000, offset = 0, bucketId = null)
+        val allMedia = repository.loadMediaPaged(limit = Int.MAX_VALUE, offset = 0, bucketId = null)
         allMedia.filterIsInstance<MediaItem.Photo>()
     }
 
@@ -2146,6 +2163,8 @@ class MainViewModel @Inject constructor(
     }
 
     fun refreshAll() {
+        isCanonicalSnapshotReady = false
+        pagerNeedsSnapshotReconcile = true
         repository.invalidateThirdPartyCache()
         refreshTrigger.value++
         loadBuckets()
@@ -2212,7 +2231,7 @@ class MainViewModel @Inject constructor(
                 _buckets.value = _buckets.value.filter { it.id != bucketId }
 
                 // 3. Find items in album and candidate directories on disk
-                val itemsInAlbum = repository.loadMediaPaged(limit = 5000, offset = 0, bucketId = bucketId)
+                val itemsInAlbum = repository.loadMediaPaged(limit = Int.MAX_VALUE, offset = 0, bucketId = bucketId)
 
                 val candidateDirs = mutableListOf<java.io.File>()
                 if (!bucketPath.isNullOrBlank()) {
@@ -2240,19 +2259,35 @@ class MainViewModel @Inject constructor(
                         _batchOperationProgress.value = BatchProgress(title = deleteTitle, current = 0, total = itemsInAlbum.size)
                         val hasAllFilesAccess = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && android.os.Environment.isExternalStorageManager()
                         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && !hasAllFilesAccess) {
-                            pendingBatchActionItems = itemsInAlbum
                             val validUris = itemsInAlbum.mapNotNull { it.uri.takeIf { u -> u.scheme == android.content.ContentResolver.SCHEME_CONTENT } }
                             if (validUris.isNotEmpty()) {
                                 try {
+                                    pendingBatchActionItems = itemsInAlbum
+                                    pendingTrashUsedSystemRequest = true
+                                    pendingDeleteAlbumDirs = candidateDirs
+                                    pendingDeleteAlbumBucketId = bucketId
                                     val pendingIntent = android.provider.MediaStore.createTrashRequest(
                                         context.contentResolver,
                                         validUris,
                                         true
                                     )
                                     val activity = context.findActivity()
-                                    activity?.startIntentSenderForResult(pendingIntent.intentSender, 1005, null, 0, 0, 0)
+                                    if (activity != null) {
+                                        activity.startIntentSenderForResult(pendingIntent.intentSender, 1005, null, 0, 0, 0)
+                                        return@launch
+                                    } else {
+                                        pendingBatchActionItems = null
+                                        pendingTrashUsedSystemRequest = false
+                                        pendingDeleteAlbumDirs = null
+                                        pendingDeleteAlbumBucketId = null
+                                    }
                                 } catch (e: Exception) {
+                                    pendingBatchActionItems = null
+                                    pendingTrashUsedSystemRequest = false
+                                    pendingDeleteAlbumDirs = null
+                                    pendingDeleteAlbumBucketId = null
                                     e.printStackTrace()
+                                    return@launch
                                 }
                             }
                         } else {
@@ -2704,6 +2739,9 @@ class MainViewModel @Inject constructor(
 
     var pendingActionItem: MediaItem? = null
     var pendingNextItem: MediaItem? = null
+    internal var pendingTrashUsedSystemRequest: Boolean = false
+    internal var pendingDeleteAlbumDirs: List<java.io.File>? = null
+    internal var pendingDeleteAlbumBucketId: Long? = null
 
     fun advanceActiveMediaItem(deletedItem: MediaItem, targetNextItem: MediaItem? = null) {
         if (activeMediaItem?.id == deletedItem.id) {
@@ -2790,17 +2828,20 @@ class MainViewModel @Inject constructor(
                             val cv = android.content.ContentValues().apply {
                                 put(android.provider.MediaStore.MediaColumns.IS_TRASHED, if (!item.isTrashed) 1 else 0)
                             }
-                            context.contentResolver.update(mediaUri, cv, null, null)
-                            repository.toggleTrashed(item)
-                            repository.evictSecondaryDiskItem(item.id, item.path)
-                            repository.invalidateThirdPartyCache()
-                            advanceActiveMediaItem(item, targetNextItem)
-                            if (!item.isTrashed) {
-                                showCountToast(context, 1, R.string.toast_moved_to_trash_one, R.string.toast_moved_to_trash_many_fmt)
-                            } else {
-                                showCountToast(context, 1, R.string.toast_restored_items_one, R.string.toast_restored_items_many_fmt)
+                            val updatedRows = context.contentResolver.update(mediaUri, cv, null, null)
+                            if (updatedRows > 0) {
+                                repository.toggleTrashed(item)
+                                repository.evictSecondaryDiskItem(item.id, item.path)
+                                repository.invalidateThirdPartyCache()
+                                advanceActiveMediaItem(item, targetNextItem)
+                                refreshAll()
+                                if (!item.isTrashed) {
+                                    showCountToast(context, 1, R.string.toast_moved_to_trash_one, R.string.toast_moved_to_trash_many_fmt)
+                                } else {
+                                    showCountToast(context, 1, R.string.toast_restored_items_one, R.string.toast_restored_items_many_fmt)
+                                }
+                                return@launch
                             }
-                            return@launch
                         } catch (_: Exception) {}
                     }
                     val activity = context.findActivity()
@@ -2814,11 +2855,13 @@ class MainViewModel @Inject constructor(
                                 listOf(mediaUri),
                                 !item.isTrashed
                             )
+                            pendingTrashUsedSystemRequest = true
                             activity.startIntentSenderForResult(
                                 pendingIntent.intentSender, 1002, null, 0, 0, 0
                             )
                             return@launch
                         } catch (_: Exception) {
+                            pendingTrashUsedSystemRequest = false
                             // Fall through to direct trashing if createTrashRequest failed (e.g. non-standard URI)
                         }
                     }
@@ -2852,6 +2895,7 @@ class MainViewModel @Inject constructor(
                     if (activity != null) {
                         pendingActionItem = item
                         pendingNextItem = targetNextItem
+                        pendingTrashUsedSystemRequest = false
                         activity.startIntentSenderForResult(
                             recoverable.userAction.actionIntent.intentSender,
                             1002,
@@ -3020,12 +3064,18 @@ class MainViewModel @Inject constructor(
             refreshAll()
 
             if (itemsNeedingUserDelete.isNotEmpty()) {
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && !android.os.Environment.isExternalStorageManager()) {
+                val contentItemsNeedingDelete = itemsNeedingUserDelete.filter {
+                    it.uri.scheme == android.content.ContentResolver.SCHEME_CONTENT && it.id > 0L
+                }
+                if (contentItemsNeedingDelete.isNotEmpty() &&
+                    android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R &&
+                    !android.os.Environment.isExternalStorageManager()
+                ) {
                     val activity = context.findActivity()
                     if (activity != null) {
-                        pendingBatchActionItems = itemsNeedingUserDelete
+                        pendingBatchActionItems = contentItemsNeedingDelete
                         try {
-                            val uris = itemsNeedingUserDelete.map { it.uri }
+                            val uris = contentItemsNeedingDelete.map { getMediaProviderUri(it) }
                             val pendingIntent = android.provider.MediaStore.createDeleteRequest(
                                 context.contentResolver,
                                 uris
@@ -3039,7 +3089,9 @@ class MainViewModel @Inject constructor(
                                 0
                             )
                             return@launch
-                        } catch (_: Exception) {}
+                        } catch (_: Exception) {
+                            pendingBatchActionItems = null
+                        }
                     }
                 }
             }
@@ -3226,25 +3278,30 @@ class MainViewModel @Inject constructor(
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
                     if (android.os.Environment.isExternalStorageManager()) {
                         try {
+                            var updatedAny = false
                             validItems.forEach { item ->
                                 val mediaUri = getMediaProviderUri(item)
                                 val cv = android.content.ContentValues().apply {
                                     put(android.provider.MediaStore.MediaColumns.IS_TRASHED, 1)
                                 }
-                                context.contentResolver.update(mediaUri, cv, null, null)
-                                repository.toggleTrashed(item)
-                                repository.evictSecondaryDiskItem(item.id, item.path)
+                                if (context.contentResolver.update(mediaUri, cv, null, null) > 0) {
+                                    updatedAny = true
+                                    repository.toggleTrashed(item)
+                                    repository.evictSecondaryDiskItem(item.id, item.path)
+                                }
                             }
-                            selectionState.clear()
-                            repository.invalidateThirdPartyCache()
-                            refreshAll()
-                            showCountToast(
-                                context,
-                                brokenOrphanItems.size + validItems.size,
-                                R.string.toast_moved_to_trash_one,
-                                R.string.toast_moved_to_trash_many_fmt
-                            )
-                            return@launch
+                            if (updatedAny) {
+                                selectionState.clear()
+                                repository.invalidateThirdPartyCache()
+                                refreshAll()
+                                showCountToast(
+                                    context,
+                                    brokenOrphanItems.size + validItems.size,
+                                    R.string.toast_moved_to_trash_one,
+                                    R.string.toast_moved_to_trash_many_fmt
+                                )
+                                return@launch
+                            }
                         } catch (_: Exception) {}
                     }
                     val activity = context.findActivity()
@@ -3257,6 +3314,7 @@ class MainViewModel @Inject constructor(
                                 uris,
                                 true
                             )
+                            pendingTrashUsedSystemRequest = true
                             activity.startIntentSenderForResult(
                                 pendingIntent.intentSender,
                                 1005,
@@ -3267,6 +3325,7 @@ class MainViewModel @Inject constructor(
                             )
                             return@launch
                         } catch (_: Exception) {
+                            pendingTrashUsedSystemRequest = false
                             // If createTrashRequest fails for batch, fall back to direct trashing
                         }
                     }
@@ -3304,6 +3363,7 @@ class MainViewModel @Inject constructor(
                     val activity = context.findActivity()
                     if (activity != null) {
                         pendingBatchActionItems = validItems
+                        pendingTrashUsedSystemRequest = false
                         activity.startIntentSenderForResult(
                             recoverable.userAction.actionIntent.intentSender,
                             1005,
@@ -3357,25 +3417,30 @@ class MainViewModel @Inject constructor(
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
                     if (android.os.Environment.isExternalStorageManager()) {
                         try {
+                            var updatedAny = false
                             validItems.forEach { item ->
                                 val mediaUri = getMediaProviderUri(item)
                                 val cv = android.content.ContentValues().apply {
                                     put(android.provider.MediaStore.MediaColumns.IS_TRASHED, 1)
                                 }
-                                context.contentResolver.update(mediaUri, cv, null, null)
-                                repository.toggleTrashed(item)
-                                repository.evictSecondaryDiskItem(item.id, item.path)
+                                if (context.contentResolver.update(mediaUri, cv, null, null) > 0) {
+                                    updatedAny = true
+                                    repository.toggleTrashed(item)
+                                    repository.evictSecondaryDiskItem(item.id, item.path)
+                                }
                             }
-                            selectionState.clear()
-                            repository.invalidateThirdPartyCache()
-                            refreshAll()
-                            showCountToast(
-                                context,
-                                brokenOrphanItems.size + validItems.size,
-                                R.string.toast_moved_to_trash_one,
-                                R.string.toast_moved_to_trash_many_fmt
-                            )
-                            return@launch
+                            if (updatedAny) {
+                                selectionState.clear()
+                                repository.invalidateThirdPartyCache()
+                                refreshAll()
+                                showCountToast(
+                                    context,
+                                    brokenOrphanItems.size + validItems.size,
+                                    R.string.toast_moved_to_trash_one,
+                                    R.string.toast_moved_to_trash_many_fmt
+                                )
+                                return@launch
+                            }
                         } catch (_: Exception) {}
                     }
                     val activity = context.findActivity()
@@ -3388,6 +3453,7 @@ class MainViewModel @Inject constructor(
                                 uris,
                                 true
                             )
+                            pendingTrashUsedSystemRequest = true
                             activity.startIntentSenderForResult(
                                 pendingIntent.intentSender,
                                 1005,
@@ -3398,6 +3464,7 @@ class MainViewModel @Inject constructor(
                             )
                             return@launch
                         } catch (_: Exception) {
+                            pendingTrashUsedSystemRequest = false
                             // Fall through to direct trashing
                         }
                     }
@@ -3434,6 +3501,7 @@ class MainViewModel @Inject constructor(
                     val activity = context.findActivity()
                     if (activity != null) {
                         pendingBatchActionItems = validItems
+                        pendingTrashUsedSystemRequest = false
                         activity.startIntentSenderForResult(
                             recoverable.userAction.actionIntent.intentSender,
                             1005,
@@ -3462,20 +3530,25 @@ class MainViewModel @Inject constructor(
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
                     if (android.os.Environment.isExternalStorageManager()) {
                         try {
+                            var updatedAny = false
                             trashedItems.forEach { item ->
                                 val mediaUri = getMediaProviderUri(item)
                                 val cv = android.content.ContentValues().apply {
                                     put(android.provider.MediaStore.MediaColumns.IS_TRASHED, 0)
                                 }
-                                context.contentResolver.update(mediaUri, cv, null, null)
-                                repository.toggleTrashed(item)
-                                repository.evictSecondaryDiskItem(item.id, item.path)
+                                if (context.contentResolver.update(mediaUri, cv, null, null) > 0) {
+                                    updatedAny = true
+                                    repository.toggleTrashed(item)
+                                    repository.evictSecondaryDiskItem(item.id, item.path)
+                                }
                             }
-                            selectionState.clear()
-                            repository.invalidateThirdPartyCache()
-                            refreshAll()
-                            showCountToast(context, trashedItems.size, R.string.toast_restored_items_one, R.string.toast_restored_items_many_fmt)
-                            return@launch
+                            if (updatedAny) {
+                                selectionState.clear()
+                                repository.invalidateThirdPartyCache()
+                                refreshAll()
+                                showCountToast(context, trashedItems.size, R.string.toast_restored_items_one, R.string.toast_restored_items_many_fmt)
+                                return@launch
+                            }
                         } catch (_: Exception) {}
                     }
                     val activity = context.findActivity()
@@ -3488,6 +3561,7 @@ class MainViewModel @Inject constructor(
                                 uris,
                                 false
                             )
+                            pendingTrashUsedSystemRequest = true
                             activity.startIntentSenderForResult(
                                 pendingIntent.intentSender,
                                 1005,
@@ -3498,6 +3572,7 @@ class MainViewModel @Inject constructor(
                             )
                             return@launch
                         } catch (_: Exception) {
+                            pendingTrashUsedSystemRequest = false
                             // Fall through to direct restore
                         }
                     }
@@ -3704,9 +3779,11 @@ class MainViewModel @Inject constructor(
                     }
                 }
                 1002 -> {
+                    val usedSystemTrash = pendingTrashUsedSystemRequest
+                    pendingTrashUsedSystemRequest = false
                     if (item != null) {
                         viewModelScope.launch {
-                            if (context != null) {
+                            if (!usedSystemTrash && context != null) {
                                 if (!item.isTrashed) {
                                     com.hrshd1eux.imava.core.util.MediaFileOperationHelper.movePhysicalToTrashCache(context, item)
                                     com.hrshd1eux.imava.core.util.MediaFileOperationHelper.deleteFromMediaStoreAndRescan(
@@ -3740,6 +3817,12 @@ class MainViewModel @Inject constructor(
                     refreshAll()
                 }
                 1005 -> {
+                    val usedSystemTrash = pendingTrashUsedSystemRequest
+                    val albumDirsToClean = pendingDeleteAlbumDirs
+                    val albumBucketIdToClean = pendingDeleteAlbumBucketId
+                    pendingTrashUsedSystemRequest = false
+                    pendingDeleteAlbumDirs = null
+                    pendingDeleteAlbumBucketId = null
                     if (batchItems != null) {
                         viewModelScope.launch {
                             val count = batchItems.size
@@ -3753,7 +3836,7 @@ class MainViewModel @Inject constructor(
                                     if (count > 1) {
                                         _batchOperationProgress.value = BatchProgress(title = title, current = index + 1, total = count)
                                     }
-                                    if (context != null) {
+                                    if (!usedSystemTrash && context != null) {
                                         if (!isCurrentlyTrashed) {
                                             com.hrshd1eux.imava.core.util.MediaFileOperationHelper.movePhysicalToTrashCache(context, batchItem)
                                             com.hrshd1eux.imava.core.util.MediaFileOperationHelper.deleteFromMediaStoreAndRescan(
@@ -3767,6 +3850,35 @@ class MainViewModel @Inject constructor(
                                     }
                                     repository.toggleTrashed(batchItem)
                                     repository.evictSecondaryDiskItem(batchItem.id, batchItem.path)
+                                }
+                                if (albumDirsToClean != null) {
+                                    albumDirsToClean.forEach { dir ->
+                                        try {
+                                            if (dir.exists()) {
+                                                if (usedSystemTrash) {
+                                                    // Preserve .trashed-* files created by MediaStore; delete folder only if empty
+                                                    if (dir.listFiles().isNullOrEmpty()) {
+                                                        dir.delete()
+                                                    }
+                                                } else {
+                                                    dir.deleteRecursively()
+                                                }
+                                            }
+                                        } catch (_: Exception) {}
+                                    }
+                                    if (!usedSystemTrash && context != null && albumBucketIdToClean != null) {
+                                        val where = "${android.provider.MediaStore.Files.FileColumns.BUCKET_ID} = ?"
+                                        val args = arrayOf(albumBucketIdToClean.toString())
+                                        try { context.contentResolver.delete(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, where, args) } catch (_: Exception) {}
+                                        try { context.contentResolver.delete(android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, where, args) } catch (_: Exception) {}
+                                        try { context.contentResolver.delete(android.provider.MediaStore.Files.getContentUri("external"), where, args) } catch (_: Exception) {}
+                                    }
+                                    if (context != null) {
+                                        val pathsToScan = albumDirsToClean.map { it.absolutePath }.toTypedArray()
+                                        if (pathsToScan.isNotEmpty()) {
+                                            try { android.media.MediaScannerConnection.scanFile(context, pathsToScan, null, null) } catch (_: Exception) {}
+                                        }
+                                    }
                                 }
                                 selectionState.clear()
                                 pendingBatchActionItems = null
@@ -3910,6 +4022,9 @@ class MainViewModel @Inject constructor(
                 pendingActionItem = null
                 pendingNextItem = null
                 pendingBatchActionItems = null
+                pendingTrashUsedSystemRequest = false
+                pendingDeleteAlbumDirs = null
+                pendingDeleteAlbumBucketId = null
                 pendingRenameItem = null
                 pendingRenameName = null
                 pendingBatchRenames = null
@@ -4045,7 +4160,7 @@ class MainViewModel @Inject constructor(
         onComplete: (scrubbedCount: Int) -> Unit
     ) {
         viewModelScope.launch {
-            val itemsInAlbum = visibleMediaItems.value.filter { it.bucketId == bucketId }
+            val itemsInAlbum = repository.loadMediaPaged(limit = Int.MAX_VALUE, offset = 0, bucketId = bucketId)
             val count = com.hrshd1eux.imava.core.util.ExifSanitizerUtil.scrubItemsBatch(
                 context = context,
                 items = itemsInAlbum,

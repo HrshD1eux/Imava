@@ -603,4 +603,38 @@ class MainViewModelTest {
         viewModel.activeMediaItem = null
         assertNull(viewModel.pendingTimelineScrollMediaId.value)
     }
+
+    @Test
+    fun testHandleActivityResult_systemTrash1002_skipsPhysicalDelete() {
+        val mockContext = mockk<android.content.Context>(relaxed = true)
+        val mockUri = mockk<android.net.Uri>(relaxed = true)
+        val item = MediaItem.Photo(77L, mockUri, "/dcim/edited.jpg", "image/jpeg", 1000L, 100L, 100, 100, bucketId = 1L, bucketName = "Camera")
+
+        io.mockk.mockkObject(com.hrshd1eux.imava.core.util.MediaFileOperationHelper)
+        try {
+            viewModel.pendingActionItem = item
+            viewModel.pendingTrashUsedSystemRequest = true
+
+            viewModel.handleActivityResult(1002, Activity.RESULT_OK, mockContext)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            io.mockk.verify(exactly = 0) {
+                com.hrshd1eux.imava.core.util.MediaFileOperationHelper.deleteFromMediaStoreAndRescan(any(), any(), any())
+            }
+            io.mockk.verify(exactly = 0) {
+                com.hrshd1eux.imava.core.util.MediaFileOperationHelper.movePhysicalToTrashCache(any(), any())
+            }
+            coVerify(exactly = 1) { mockRepository.toggleTrashed(item) }
+            assertEquals(false, viewModel.pendingTrashUsedSystemRequest)
+        } finally {
+            io.mockk.unmockkObject(com.hrshd1eux.imava.core.util.MediaFileOperationHelper)
+        }
+    }
+
+    @Test
+    fun testGetAllPhotosForDuplicateScan_usesUnboundedLimit() = runTest(testDispatcher) {
+        coEvery { mockRepository.loadMediaPaged(limit = Int.MAX_VALUE, offset = 0, bucketId = null) } returns emptyList()
+        viewModel.getAllPhotosForDuplicateScan()
+        coVerify(exactly = 1) { mockRepository.loadMediaPaged(limit = Int.MAX_VALUE, offset = 0, bucketId = null) }
+    }
 }

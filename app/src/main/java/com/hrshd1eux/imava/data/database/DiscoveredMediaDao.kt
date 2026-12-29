@@ -25,7 +25,7 @@ interface DiscoveredMediaDao {
     @Query("DELETE FROM discovered_media WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: List<Long>)
 
-    @Query("DELETE FROM discovered_media WHERE path LIKE '%/.thumbnails/%' OR path LIKE '%/thumbnails/%' OR path LIKE '%/.cache/%' OR path LIKE '%/cache/%' OR path LIKE '%/.thumbs/%' OR path LIKE '%/thumbs/%'")
+    @Query("DELETE FROM discovered_media WHERE path LIKE '%/.thumbnails/%' OR path LIKE '%/.cache/%' OR path LIKE '%/.thumbs/%' OR path LIKE '%/Android/data/%/cache/%'")
     suspend fun purgeThumbnails(): Int
 
     @Query("SELECT COUNT(*) FROM discovered_media")

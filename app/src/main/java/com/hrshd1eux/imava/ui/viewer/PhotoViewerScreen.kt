@@ -156,6 +156,7 @@ import com.hrshd1eux.imava.data.model.MediaItem
 import com.hrshd1eux.imava.data.model.isVideo
 import com.hrshd1eux.imava.ui.MainViewModel
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun PhotoViewerScreen(

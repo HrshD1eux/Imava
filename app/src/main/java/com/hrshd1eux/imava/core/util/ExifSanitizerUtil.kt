@@ -176,9 +176,16 @@ object ExifSanitizerUtil {
                 try {
                     val loader = context.imageLoader
                     loader.memoryCache?.remove(MemoryCache.Key(item.uri.toString()))
+                    loader.memoryCache?.remove(MemoryCache.Key("${item.uri}_${item.dateTaken}"))
+                    loader.memoryCache?.remove(MemoryCache.Key("${item.uri}_${item.dateTaken}_viewer_fit"))
+                    loader.memoryCache?.remove(MemoryCache.Key("${item.uri}_${item.dateTaken}_viewer_hi"))
                     loader.diskCache?.remove(item.uri.toString())
+                    loader.diskCache?.remove("${item.uri}_${item.dateTaken}")
                     if (file.exists()) {
                         loader.memoryCache?.remove(MemoryCache.Key(file.absolutePath))
+                        loader.memoryCache?.remove(MemoryCache.Key("${file.absolutePath}_${item.dateTaken}"))
+                        loader.memoryCache?.remove(MemoryCache.Key("${file.absolutePath}_${item.dateTaken}_viewer_fit"))
+                        loader.memoryCache?.remove(MemoryCache.Key("${file.absolutePath}_${item.dateTaken}_viewer_hi"))
                         loader.diskCache?.remove(file.absolutePath)
                     }
                 } catch (_: Exception) {}
@@ -233,37 +240,101 @@ object ExifSanitizerUtil {
             return@withContext null
         }
         try {
-            val picturesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
-            val cleanedDir = File(picturesDir, "Cleaned").apply { mkdirs() }
-
             val origFile = File(item.path)
             val origName = origFile.nameWithoutExtension.ifEmpty { "photo" }
             val ext = origFile.extension.ifEmpty { "jpg" }
-            val targetFile = File(cleanedDir, "${origName}_cleaned_${System.currentTimeMillis()}.$ext")
+            val cleanFileName = "${origName}_cleaned_${System.currentTimeMillis()}.$ext"
+            val mimeType = item.mimeType.ifBlank { "image/jpeg" }
 
-            // Copy file stream
-            val inputStream = if (item.uri.scheme == "file" || item.uri.scheme == null) {
+            fun openSourceStream() = if (item.uri.scheme == "file" || item.uri.scheme == null) {
                 val f = File(item.path)
                 if (f.exists() && f.canRead()) java.io.FileInputStream(f) else context.contentResolver.openInputStream(item.uri)
             } else {
                 context.contentResolver.openInputStream(item.uri)
             }
+
+            // API 29+ Scoped Storage: stage into cache, strip EXIF, then publish via MediaStore Pictures/Cleaned/
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                val tempCacheFile = File(context.cacheDir, cleanFileName)
+                val wroteTemp = try {
+                    openSourceStream()?.use { input ->
+                        FileOutputStream(tempCacheFile).use { output ->
+                            input.copyTo(output)
+                        }
+                    } != null && tempCacheFile.exists() && tempCacheFile.length() > 0L
+                } catch (_: Exception) {
+                    false
+                }
+                if (wroteTemp) {
+                    if (mimeType.contains("image", ignoreCase = true)) {
+                        stripAllMetadata(tempCacheFile)
+                    }
+                    val resolver = context.contentResolver
+                    val cv = android.content.ContentValues().apply {
+                        put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, cleanFileName)
+                        put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mimeType)
+                        put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/Cleaned/")
+                        put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1)
+                    }
+                    val insertedUri = try {
+                        resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv)
+                    } catch (_: Exception) {
+                        null
+                    }
+                    if (insertedUri != null) {
+                        var published = false
+                        try {
+                            resolver.openOutputStream(insertedUri)?.use { out ->
+                                tempCacheFile.inputStream().use { inp -> inp.copyTo(out) }
+                            }
+                            cv.clear()
+                            cv.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0)
+                            resolver.update(insertedUri, cv, null, null)
+                            published = true
+                        } catch (_: Exception) {
+                            try { resolver.delete(insertedUri, null, null) } catch (_: Exception) {}
+                        } finally {
+                            tempCacheFile.delete()
+                        }
+                        if (published) {
+                            val resolvedPath = try {
+                                resolver.query(insertedUri, arrayOf(android.provider.MediaStore.MediaColumns.DATA), null, null, null)?.use { c ->
+                                    if (c.moveToFirst()) c.getString(0) else null
+                                }
+                            } catch (_: Exception) {
+                                null
+                            }
+                            val picturesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
+                            return@withContext if (!resolvedPath.isNullOrBlank()) File(resolvedPath) else File(File(picturesDir, "Cleaned"), cleanFileName)
+                        }
+                    } else {
+                        tempCacheFile.delete()
+                    }
+                } else {
+                    tempCacheFile.delete()
+                }
+            }
+
+            // Direct File fallback (API < 29 or MediaStore insert unavailable)
+            val picturesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
+            val cleanedDir = File(picturesDir, "Cleaned").apply { mkdirs() }
+            val targetFile = File(cleanedDir, cleanFileName)
+
+            val inputStream = openSourceStream()
             inputStream?.use { input ->
                 FileOutputStream(targetFile).use { output ->
                     input.copyTo(output)
                 }
             } ?: return@withContext null
 
-            // Strip metadata via ExifInterface
-            if (item.mimeType.contains("image", ignoreCase = true)) {
+            if (mimeType.contains("image", ignoreCase = true)) {
                 stripAllMetadata(targetFile)
             }
 
-            // Register in MediaStore
             MediaScannerConnection.scanFile(
                 context,
                 arrayOf(targetFile.absolutePath),
-                arrayOf(item.mimeType),
+                arrayOf(mimeType),
                 null
             )
 

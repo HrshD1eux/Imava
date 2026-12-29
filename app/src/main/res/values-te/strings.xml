@@ -1215,7 +1215,7 @@
     <string name="viewer_mock_search">శోధించండి...</string>
     <string name="video_gesture_speed_2x">2x వేగం ⏩</string>
     <string name="video_gesture_brightness_fmt">☀️ ప్రకాశం: %1$d%%</string>
-    <string name="video_gesture_volume_muted">🔇 వాల్యూమ్: 0%</string>
+    <string name="video_gesture_volume_muted" formatted="false">🔇 వాల్యూమ్: 0%</string>
     <string name="video_gesture_volume_fmt">🔊 వాల్యూమ్: %1$d%%</string>
     <string name="video_play_cd">వీడియో ప్లే చేయండి</string>
     <string name="video_pause_cd">పాజ్</string>

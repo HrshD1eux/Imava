@@ -1215,7 +1215,7 @@
     <string name="viewer_mock_search">Pesquisar...</string>
     <string name="video_gesture_speed_2x">Velocidade 2x ⏩</string>
     <string name="video_gesture_brightness_fmt">☀️ Brilho: %1$d%%</string>
-    <string name="video_gesture_volume_muted">🔇 Volume: 0%</string>
+    <string name="video_gesture_volume_muted" formatted="false">🔇 Volume: 0%</string>
     <string name="video_gesture_volume_fmt">🔊 Volume: %1$d%%</string>
     <string name="video_play_cd">Reproduzir vídeo</string>
     <string name="video_pause_cd">Pausa</string>

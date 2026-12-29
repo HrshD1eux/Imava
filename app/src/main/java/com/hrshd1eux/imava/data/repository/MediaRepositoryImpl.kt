@@ -35,15 +35,10 @@ class MediaRepositoryImpl @Inject constructor(
 
     private suspend fun getMetadataForMediaIdsChunked(ids: List<Long>): List<MediaMetadataEntity> {
         if (ids.isEmpty()) return emptyList()
-        if (ids.size > 500) {
-            return try {
-                metadataDao.getAllMetadata()
-            } catch (_: Exception) {
-                emptyList()
-            }
-        }
         return try {
-            metadataDao.getMetadataForMediaIds(ids)
+            ids.distinct().chunked(500).flatMap { chunk ->
+                metadataDao.getMetadataForMediaIds(chunk)
+            }
         } catch (_: Exception) {
             emptyList()
         }
@@ -459,13 +454,21 @@ class MediaRepositoryImpl @Inject constructor(
         mediaType: MediaTypeFilter
     ): Int = withContext(Dispatchers.IO) {
         val baseCount = mediaStoreDataSource.getTotalMediaCount(bucketId, bucketIds, mediaType)
+        val bucketSet = effectiveBucketSet(bucketId, bucketIds)
         val hiddenOrTrashedCount = try {
             val meta = getSanitizedHiddenOrTrashedMetadata()
-            meta.count { it.isHidden || it.isTrashed }
+            meta.count {
+                (it.isHidden || it.isTrashed) && (bucketSet == null || it.bucketId in bucketSet)
+            }
         } catch (_: Exception) { 0 }
         val adjustedBase = (baseCount - hiddenOrTrashedCount).coerceAtLeast(0)
         try {
-            val relevant = getCleanedThirdPartyMedia(bucketId, mediaType)
+            val relevant = getCleanedThirdPartyMedia(
+                bucketId = bucketId,
+                mediaType = mediaType,
+                allowSyncFetch = true,
+                bucketIds = bucketIds
+            )
             if (adjustedBase == 0) {
                 relevant.size
             } else {
@@ -585,10 +588,12 @@ class MediaRepositoryImpl @Inject constructor(
                         "restored_${currentMeta.mediaId}.${if (currentMeta.mimeType.contains("png")) "png" else "jpg"}"
                     }
                     val mimeType = if (currentMeta.mimeType.isNotBlank()) currentMeta.mimeType else "image/jpeg"
+                    val isVideoMime = mimeType.contains("video", ignoreCase = true)
+                    val restoredRelativePath = resolveRestoredRelativePath(currentMeta.originalPath, isVideoMime)
                     val contentValues = android.content.ContentValues().apply {
                         put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, originalName)
                         put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mimeType)
-                        put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/Restored")
+                        put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, restoredRelativePath)
                         if (currentMeta.dateTaken > 0L) {
                             put(android.provider.MediaStore.MediaColumns.DATE_TAKEN, currentMeta.dateTaken)
                         }
@@ -1046,15 +1051,11 @@ class MediaRepositoryImpl @Inject constructor(
                     metadataList.filter { it.isHidden && !it.isTrashed && !it.vaultPath.contains("decoy_vault") }
                 }
                 targetList.mapNotNull { entity ->
-                    val decryptedFile = com.hrshd1eux.imava.core.util.VaultCacheManager.getDecryptedFile(context, entity)
-                    val uri = if (decryptedFile != null) {
-                        android.net.Uri.fromFile(decryptedFile)
-                    } else {
-                        val vaultFile = java.io.File(entity.vaultPath)
-                        if (!vaultFile.exists()) return@mapNotNull null
-                        android.net.Uri.fromFile(vaultFile)
-                    }
-                    val path = decryptedFile?.absolutePath ?: entity.originalPath.ifEmpty { entity.vaultPath }
+                    if (entity.vaultPath.isBlank()) return@mapNotNull null
+                    val vaultFile = java.io.File(entity.vaultPath)
+                    if (!vaultFile.exists()) return@mapNotNull null
+                    val uri = android.net.Uri.fromFile(vaultFile)
+                    val path = entity.originalPath.ifEmpty { entity.vaultPath }
 
                     if (entity.mimeType.contains("video", ignoreCase = true)) {
                         MediaItem.Video(
@@ -1213,15 +1214,11 @@ class MediaRepositoryImpl @Inject constructor(
         if (missingIds.isNotEmpty()) {
             val vaultEntities = metadataList.filter { it.mediaId in missingIds && it.isHidden }
             val vaultItems = vaultEntities.mapNotNull { entity ->
-                val decryptedFile = com.hrshd1eux.imava.core.util.VaultCacheManager.getDecryptedFile(context, entity)
-                val uri = if (decryptedFile != null) {
-                    android.net.Uri.fromFile(decryptedFile)
-                } else {
-                    val vaultFile = java.io.File(entity.vaultPath)
-                    if (!vaultFile.exists()) return@mapNotNull null
-                    android.net.Uri.fromFile(vaultFile)
-                }
-                val path = decryptedFile?.absolutePath ?: entity.originalPath.ifEmpty { entity.vaultPath }
+                if (entity.vaultPath.isBlank()) return@mapNotNull null
+                val vaultFile = java.io.File(entity.vaultPath)
+                if (!vaultFile.exists()) return@mapNotNull null
+                val uri = android.net.Uri.fromFile(vaultFile)
+                val path = entity.originalPath.ifEmpty { entity.vaultPath }
                 if (entity.mimeType.contains("video", ignoreCase = true)) {
                     MediaItem.Video(
                         id = entity.mediaId,
@@ -1327,7 +1324,9 @@ class MediaRepositoryImpl @Inject constructor(
         if (query.isBlank()) return@withContext emptyList()
         val cleanQuery = query.trim().removePrefix("#")
         val rawResults = mediaStoreDataSource.searchMedia(cleanQuery)
-        val tagMatchedEntities = metadataDao.getMetadataByTag(cleanQuery)
+        val tagMatchedEntities = metadataDao.getMetadataByTag(cleanQuery).filter { entity ->
+            entity.tags.split(",").any { token -> token.trim().equals(cleanQuery, ignoreCase = true) }
+        }
         val tagMatchedIds = tagMatchedEntities.map { it.mediaId }.toSet()
         val ocrMatchedIds = try {
             ocrDao?.searchMediaIdsByOcr(cleanQuery)?.toSet() ?: emptySet()
@@ -1353,7 +1352,13 @@ class MediaRepositoryImpl @Inject constructor(
 
         val extraIds = (tagMatchedIds + customLocationMatchedIds + ocrMatchedIds) - rawResults.map { it.id }.toSet()
         val extraItems = if (extraIds.isNotEmpty()) {
-            mediaStoreDataSource.fetchMediaByIds(extraIds)
+            val storeExtra = mediaStoreDataSource.fetchMediaByIds(extraIds)
+            val missingExtraIds = extraIds - storeExtra.map { it.id }.toSet()
+            val discoveredExtra = if (missingExtraIds.isNotEmpty()) {
+                mediaStoreDataSource.ensureDiscoveredMediaLoaded()
+                mediaStoreDataSource.getSecondaryDiskMedia().filter { it.id in missingExtraIds }
+            } else emptyList()
+            storeExtra + discoveredExtra
         } else emptyList<MediaItem>()
 
         (rawResults + extraItems).distinctBy { it.id }.map { item ->
@@ -1492,6 +1497,17 @@ class MediaRepositoryImpl @Inject constructor(
                 if (entity != null) {
                     metadataDao.insertOrUpdate(entity.copy(originalPath = targetFile.absolutePath))
                 }
+                if (mediaItem.uri.scheme == "file" || mediaItem.id <= 0L) {
+                    val renamedItem = when (mediaItem) {
+                        is MediaItem.Photo -> mediaItem.copy(uri = android.net.Uri.fromFile(targetFile), path = targetFile.absolutePath)
+                        is MediaItem.Video -> mediaItem.copy(uri = android.net.Uri.fromFile(targetFile), path = targetFile.absolutePath)
+                    }
+                    mediaStoreDataSource.evictItem(mediaItem.id, mediaItem.path)
+                    mediaStoreDataSource.upsertDiscoveredItem(renamedItem)
+                    invalidateThirdPartyCache()
+                } else {
+                    invalidateSnapshotCache()
+                }
                 return@withContext true
             }
         }
@@ -1543,6 +1559,14 @@ class MediaRepositoryImpl @Inject constructor(
                         if (entity != null) {
                             metadataDao.insertOrUpdate(entity.copy(originalPath = targetFile.absolutePath))
                         }
+                        if (item.uri.scheme == "file" || item.id <= 0L) {
+                            val renamedItem = when (item) {
+                                is MediaItem.Photo -> item.copy(uri = android.net.Uri.fromFile(targetFile), path = targetFile.absolutePath)
+                                is MediaItem.Video -> item.copy(uri = android.net.Uri.fromFile(targetFile), path = targetFile.absolutePath)
+                            }
+                            mediaStoreDataSource.evictItem(item.id, item.path)
+                            mediaStoreDataSource.upsertDiscoveredItem(renamedItem)
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -1559,6 +1583,9 @@ class MediaRepositoryImpl @Inject constructor(
             )
         }
 
+        if (successCount > 0) {
+            invalidateThirdPartyCache()
+        }
         successCount
     }
 
@@ -1906,6 +1933,34 @@ class MediaRepositoryImpl @Inject constructor(
         val mediaId: Long
     )
 
+    private fun resolveRestoredRelativePath(originalPath: String, isVideo: Boolean): String {
+        val fallback = if (isVideo) "Movies/Restored" else "Pictures/Restored"
+        if (originalPath.isBlank() || originalPath.startsWith("content://")) return fallback
+        val parentPath = java.io.File(originalPath).parent?.replace('\\', '/') ?: return fallback
+        val primaryRoot = try {
+            @Suppress("DEPRECATION")
+            android.os.Environment.getExternalStorageDirectory()?.canonicalPath?.trimEnd('/')
+        } catch (_: Exception) {
+            null
+        } ?: "/storage/emulated/0"
+        val relative = when {
+            parentPath.startsWith("$primaryRoot/", ignoreCase = true) -> parentPath.substring(primaryRoot.length + 1).trim('/')
+            parentPath.startsWith("/sdcard/", ignoreCase = true) -> parentPath.substring("/sdcard/".length).trim('/')
+            else -> return fallback
+        }
+        val topDir = relative.substringBefore('/')
+        val allowed = if (isVideo) {
+            topDir.equals("DCIM", true) || topDir.equals("Movies", true) || topDir.equals("Pictures", true) || topDir.equals("Download", true)
+        } else {
+            topDir.equals("DCIM", true) || topDir.equals("Pictures", true) || topDir.equals("Download", true)
+        }
+        return if (allowed && relative.isNotBlank() && relative.split('/').none { it.startsWith(".") }) {
+            relative
+        } else {
+            fallback
+        }
+    }
+
     private fun resolveMediaStoreInsertTarget(
         targetDirectory: java.io.File,
         isVideo: Boolean
@@ -2213,7 +2268,7 @@ class MediaRepositoryImpl @Inject constructor(
 
         if (scannedUri == null) {
             // Destination is unindexed (.nomedia/private or scanner unavailable): keep it visible via discovered_media
-            val fallbackId = kotlin.math.abs(candidateFile.absolutePath.hashCode().toLong()).coerceAtLeast(1L)
+            val fallbackId = MediaStoreDataSource.computeStableDiscoveredId(candidateFile.absolutePath)
             val fallbackBucketId = try {
                 targetDirectory.canonicalPath.lowercase(java.util.Locale.ROOT).hashCode().toLong()
             } catch (_: Exception) {

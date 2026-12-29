@@ -1215,7 +1215,7 @@
     <string name="viewer_mock_search">தேடு...</string>
     <string name="video_gesture_speed_2x">2x வேகம் ⏩</string>
     <string name="video_gesture_brightness_fmt">☀️ பிரகாசம்: %1$d%%</string>
-    <string name="video_gesture_volume_muted">🔇 ஒலி: 0%</string>
+    <string name="video_gesture_volume_muted" formatted="false">🔇 ஒலி: 0%</string>
     <string name="video_gesture_volume_fmt">🔊 ஒலி: %1$d%%</string>
     <string name="video_play_cd">வீடியோ இயக்கு</string>
     <string name="video_pause_cd">இடைநிறுத்து</string>

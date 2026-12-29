@@ -61,8 +61,27 @@ class VaultFetcher(
     class Factory : Fetcher.Factory<Uri> {
         override fun create(data: Uri, options: Options, imageLoader: ImageLoader): Fetcher? {
             val path = data.path ?: return null
-            if (path.contains("vault_cache")) return null
-            if ((path.contains("/vault/") || path.contains("/decoy_vault/") || path.contains("vault_") || data.scheme == "vault") && !path.endsWith(".meta")) {
+            if (path.contains("vault_cache") || path.endsWith(".meta")) return null
+            val isVaultScheme = data.scheme == "vault"
+            val isInternalVaultFile = if (!isVaultScheme) {
+                val candidate = File(path)
+                val filesDir = options.context.filesDir
+                val matchesInternalDir = if (filesDir != null) {
+                    val canonPath = try { candidate.canonicalPath } catch (_: Exception) { candidate.absolutePath }
+                    val vaultDir = try { File(filesDir, "vault").canonicalPath + File.separator } catch (_: Exception) { null }
+                    val decoyDir = try { File(filesDir, "decoy_vault").canonicalPath + File.separator } catch (_: Exception) { null }
+                    (vaultDir != null && canonPath.startsWith(vaultDir)) ||
+                        (decoyDir != null && canonPath.startsWith(decoyDir))
+                } else {
+                    false
+                }
+                matchesInternalDir ||
+                    path.contains("/files/vault/") ||
+                    path.contains("/files/decoy_vault/")
+            } else {
+                false
+            }
+            if (isVaultScheme || isInternalVaultFile) {
                 val file = File(path)
                 if (file.exists() && file.isFile) {
                     // no caching for vault media

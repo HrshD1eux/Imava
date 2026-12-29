@@ -15,26 +15,48 @@ class MediaPagingSource(
 ) : PagingSource<Int, MediaItem>() {
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, MediaItem> {
-        val offset = params.key ?: 0
-        val limit = params.loadSize
+        val rawKey = (params.key ?: 0).coerceAtLeast(0)
+        val requestedLoadSize = params.loadSize.coerceAtLeast(0)
 
         return try {
-            val items = repository.loadMediaPaged(
-                limit = limit,
-                offset = offset,
-                bucketId = bucketId,
-                bucketIds = bucketIds,
-                sortOrder = sortOrder,
-                mediaType = mediaType
-            )
-            val nextKey = if (items.size < limit) null else offset + items.size
-            val prevKey = if (offset == 0) null else (offset - limit).coerceAtLeast(0)
+            if (params is LoadParams.Prepend) {
+                if (rawKey <= 0 || requestedLoadSize <= 0) {
+                    return LoadResult.Page(data = emptyList(), prevKey = null, nextKey = null)
+                }
+                val actualOffset = (rawKey - requestedLoadSize).coerceAtLeast(0)
+                val actualLimit = rawKey - actualOffset
+                val items = repository.loadMediaPaged(
+                    limit = actualLimit,
+                    offset = actualOffset,
+                    bucketId = bucketId,
+                    bucketIds = bucketIds,
+                    sortOrder = sortOrder,
+                    mediaType = mediaType
+                ).distinctBy { it.id }
+                val prevKey = if (actualOffset == 0 || items.isEmpty()) null else actualOffset
+                LoadResult.Page(
+                    data = items,
+                    prevKey = prevKey,
+                    nextKey = rawKey
+                )
+            } else {
+                val items = repository.loadMediaPaged(
+                    limit = requestedLoadSize,
+                    offset = rawKey,
+                    bucketId = bucketId,
+                    bucketIds = bucketIds,
+                    sortOrder = sortOrder,
+                    mediaType = mediaType
+                ).distinctBy { it.id }
+                val nextKey = if (items.size < requestedLoadSize) null else rawKey + items.size
+                val prevKey = if (rawKey == 0) null else rawKey
 
-            LoadResult.Page(
-                data = items,
-                prevKey = prevKey,
-                nextKey = nextKey
-            )
+                LoadResult.Page(
+                    data = items,
+                    prevKey = prevKey,
+                    nextKey = nextKey
+                )
+            }
         } catch (e: Exception) {
             LoadResult.Error(e)
         }
@@ -42,9 +64,12 @@ class MediaPagingSource(
 
     override fun getRefreshKey(state: PagingState<Int, MediaItem>): Int? {
         return state.anchorPosition?.let { anchorPosition ->
+            val pageSize = state.config.pageSize.coerceAtLeast(1)
             val anchorPage = state.closestPageToPosition(anchorPosition)
-            anchorPage?.prevKey?.plus(state.config.pageSize)
-                ?: anchorPage?.nextKey?.minus(state.config.pageSize)
+            val approxKey = anchorPage?.prevKey?.plus(pageSize)
+                ?: anchorPage?.nextKey?.minus(pageSize)
+                ?: return@let null
+            if (approxKey <= 0) 0 else (approxKey / pageSize) * pageSize
         }
     }
 }

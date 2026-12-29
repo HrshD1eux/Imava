@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Git pre-push hook: enforces running Imava Gallery unit, lint, and Pixel 6 Pro
+# instrumented tests BEFORE pushing to GitHub.
+# Emergency bypass (use only when device is physically unavailable): SKIP_PIXEL6PRO_TESTS=1 git push
+
+if [ "${SKIP_PIXEL6PRO_TESTS:-0}" = "1" ]; then
+  echo "⚠️ SKIP_PIXEL6PRO_TESTS=1 set — bypassing Pixel 6 Pro pre-push gate."
+  exit 0
+fi
+
+echo "📱 Running pre-push verification on Pixel 6 Pro..."
+bash scripts/run_pixel6pro_tests.sh
+STATUS=$?
+if [ $STATUS -ne 0 ]; then
+  echo "❌ Pre-push blocked: Pixel 6 Pro / unit / lint tests failed (or device not attached)."
+  echo "👉 Connect your Pixel 6 Pro (USB debugging ON) and retry, or bypass once with SKIP_PIXEL6PRO_TESTS=1 git push."
+  exit $STATUS
+fi

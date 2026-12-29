@@ -118,7 +118,7 @@ object DuplicateFinder {
 
         // ── Phase 2: Perceptual Duplicate Detection (Similar / Burst Photos) ───
         val remainingPhotos = items.filterIsInstance<MediaItem.Photo>()
-            .filter { !groupedIds.contains(it.id) }
+            .filter { it.size > 0L && !groupedIds.contains(it.id) }
 
         if (remainingPhotos.size < 2) {
             return@withContext resultGroups

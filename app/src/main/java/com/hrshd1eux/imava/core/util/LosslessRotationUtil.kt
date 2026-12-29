@@ -95,11 +95,15 @@ object LosslessRotationUtil {
                 val loader = context.imageLoader
                 loader.memoryCache?.remove(MemoryCache.Key(item.uri.toString()))
                 loader.memoryCache?.remove(MemoryCache.Key("${item.uri}_${item.dateTaken}"))
+                loader.memoryCache?.remove(MemoryCache.Key("${item.uri}_${item.dateTaken}_viewer_fit"))
+                loader.memoryCache?.remove(MemoryCache.Key("${item.uri}_${item.dateTaken}_viewer_hi"))
                 loader.diskCache?.remove(item.uri.toString())
                 loader.diskCache?.remove("${item.uri}_${item.dateTaken}")
                 if (file.exists()) {
                     loader.memoryCache?.remove(MemoryCache.Key(file.absolutePath))
                     loader.memoryCache?.remove(MemoryCache.Key("${file.absolutePath}_${item.dateTaken}"))
+                    loader.memoryCache?.remove(MemoryCache.Key("${file.absolutePath}_${item.dateTaken}_viewer_fit"))
+                    loader.memoryCache?.remove(MemoryCache.Key("${file.absolutePath}_${item.dateTaken}_viewer_hi"))
                     loader.diskCache?.remove(file.absolutePath)
                 }
             } catch (_: Exception) {}

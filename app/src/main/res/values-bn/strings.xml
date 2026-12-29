@@ -1215,7 +1215,7 @@
     <string name="viewer_mock_search">খুঁজুন...</string>
     <string name="video_gesture_speed_2x">2x গতি ⏩</string>
     <string name="video_gesture_brightness_fmt">☀️ উজ্জ্বলতা: %1$d%%</string>
-    <string name="video_gesture_volume_muted">🔇 ভলিউম: 0%</string>
+    <string name="video_gesture_volume_muted" formatted="false">🔇 ভলিউম: 0%</string>
     <string name="video_gesture_volume_fmt">🔊 ভলিউম: %1$d%%</string>
     <string name="video_play_cd">ভিডিও চালান</string>
     <string name="video_pause_cd">বিরতি</string>

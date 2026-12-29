@@ -559,7 +559,7 @@
     <string name="vault_setup_title">Configurer le coffre privé</string>
     <string name="warning_cd">Avertissement</string>
     <string name="vault_warning_title">Avertissement de chiffrement local</string>
-    <string name="vault_warning_desc">Le coffre privé est 100 % local sans suivi. Il n\'y a AUCUNE réinitialisation ni récupération cloud. En cas d\'oubli, tous les fichiers seront perdus définitivement.</string>
+    <string name="vault_warning_desc" formatted="false">Le coffre privé est 100 % local sans suivi. Il n\'y a AUCUNE réinitialisation ni récupération cloud. En cas d\'oubli, tous les fichiers seront perdus définitivement.</string>
     <string name="vault_choose_protection">Choisir le type de protection</string>
     <string name="vault_type_password_title">Mot de passe maître alphanumérique (Recommandé)</string>
     <string name="vault_type_password_desc">Chiffrez vos fichiers privés en AES-256 (lettres, chiffres et symboles).</string>
@@ -592,7 +592,7 @@
     <string name="vault_err_pattern_required">Veuillez dessiner et confirmer un schéma</string>
     <string name="vault_secured_toast">Coffre privé sécurisé avec AES-256</string>
     <string name="vault_create_secure_btn">Créer et sécuriser le coffre</string>
-    <string name="lic_desc_imava">Galerie Android privée, moderne, rapide et 100 % hors ligne.</string>
+    <string name="lic_desc_imava" formatted="false">Galerie Android privée, moderne, rapide et 100 % hors ligne.</string>
     <string name="lic_desc_compose">Boîte à outils d\'interface déclarative moderne pour Android.</string>
     <string name="lic_desc_coroutines">Primitives modernes pour une exécution asynchrone non bloquante.</string>
     <string name="lic_desc_coil">Moteur rapide et léger en Kotlin pour charger images et GIF.</string>
@@ -1215,7 +1215,7 @@
     <string name="viewer_mock_search">Rechercher...</string>
     <string name="video_gesture_speed_2x">Vitesse 2x ⏩</string>
     <string name="video_gesture_brightness_fmt">☀️ Luminosité : %1$d%%</string>
-    <string name="video_gesture_volume_muted">🔇 Volume : 0%</string>
+    <string name="video_gesture_volume_muted" formatted="false">🔇 Volume : 0%</string>
     <string name="video_gesture_volume_fmt">🔊 Volume : %1$d%%</string>
     <string name="video_play_cd">Lire la vidéo</string>
     <string name="video_pause_cd">Pause</string>

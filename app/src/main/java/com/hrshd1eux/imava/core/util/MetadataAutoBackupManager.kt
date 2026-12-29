@@ -152,10 +152,73 @@ object MetadataAutoBackupManager {
         return str.replace("\\\"", "\"").replace("\\\\", "\\").replace("\\n", "\n").replace("\\r", "\r")
     }
 
+    private fun readBackupContentViaMediaStore(context: Context): Pair<String, Long>? {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return null
+        return try {
+            val resolver = context.contentResolver
+            val collection = android.provider.MediaStore.Files.getContentUri("external")
+            val projection = arrayOf(
+                android.provider.MediaStore.MediaColumns._ID,
+                android.provider.MediaStore.MediaColumns.DATE_MODIFIED
+            )
+            val selection = "${android.provider.MediaStore.MediaColumns.DISPLAY_NAME} = ? AND (${android.provider.MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? OR ${android.provider.MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?)"
+            val args = arrayOf(BACKUP_FILE_NAME, "%Documents/$BACKUP_DIR_NAME%", "%Download%$BACKUP_DIR_NAME%")
+            resolver.query(collection, projection, selection, args, "${android.provider.MediaStore.MediaColumns.DATE_MODIFIED} DESC")?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val id = cursor.getLong(0)
+                    val modifiedMs = cursor.getLong(1) * 1000L
+                    val uri = android.content.ContentUris.withAppendedId(collection, id)
+                    val text = resolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                    if (!text.isNullOrBlank()) return text to modifiedMs
+                }
+            }
+            null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun writeBackupViaMediaStore(context: Context, jsonContent: String): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return false
+        return try {
+            val resolver = context.contentResolver
+            val collection = android.provider.MediaStore.Files.getContentUri("external")
+            val existingUri = resolver.query(
+                collection,
+                arrayOf(android.provider.MediaStore.MediaColumns._ID),
+                "${android.provider.MediaStore.MediaColumns.DISPLAY_NAME} = ? AND ${android.provider.MediaStore.MediaColumns.RELATIVE_PATH} = ?",
+                arrayOf(BACKUP_FILE_NAME, "Documents/$BACKUP_DIR_NAME/"),
+                null
+            )?.use { c ->
+                if (c.moveToFirst()) android.content.ContentUris.withAppendedId(collection, c.getLong(0)) else null
+            }
+            val targetUri = existingUri ?: resolver.insert(
+                collection,
+                android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, BACKUP_FILE_NAME)
+                    put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/json")
+                    put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Documents/$BACKUP_DIR_NAME/")
+                }
+            ) ?: return false
+            resolver.openOutputStream(targetUri, "wt")?.use { out ->
+                out.write(jsonContent.toByteArray(Charsets.UTF_8))
+                out.flush()
+            } ?: return false
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     suspend fun detectBackup(context: Context): BackupInfo? = withContext(Dispatchers.IO) {
         try {
-            val file = getExistingBackupFile() ?: return@withContext null
-            val content = file.readText()
+            val file = getExistingBackupFile()
+            val (content, fallbackTimestamp) = if (file != null) {
+                file.readText() to file.lastModified()
+            } else {
+                val msPair = readBackupContentViaMediaStore(context) ?: return@withContext null
+                msPair
+            }
             if (content.isBlank()) return@withContext null
 
             val (timestamp, items) = parseBackupJson(content)
@@ -171,7 +234,7 @@ object MetadataAutoBackupManager {
 
             if (tagCount == 0 && favoriteCount == 0) return@withContext null
 
-            val effectiveTimestamp = if (timestamp > 0L) timestamp else file.lastModified()
+            val effectiveTimestamp = if (timestamp > 0L) timestamp else fallbackTimestamp
             val dateFormat = SimpleDateFormat("MMM d, yyyy HH:mm", Locale.getDefault())
             val formattedDate = dateFormat.format(Date(effectiveTimestamp))
 
@@ -180,7 +243,7 @@ object MetadataAutoBackupManager {
                 formattedDate = formattedDate,
                 tagCount = tagCount,
                 favoriteCount = favoriteCount,
-                file = file
+                file = file ?: getBackupFile()
             )
         } catch (_: Exception) {
             null
@@ -196,11 +259,10 @@ object MetadataAutoBackupManager {
 
         if (candidateItems.isEmpty()) return@withContext false
 
+        val jsonContent = buildBackupJson(System.currentTimeMillis(), candidateItems)
         try {
             val targetFile = getBackupFile()
             val tempFile = File(targetFile.parentFile, "$BACKUP_FILE_NAME.tmp")
-
-            val jsonContent = buildBackupJson(System.currentTimeMillis(), candidateItems)
 
             FileOutputStream(tempFile).use { out ->
                 out.write(jsonContent.toByteArray(Charsets.UTF_8))
@@ -209,19 +271,24 @@ object MetadataAutoBackupManager {
 
             if (tempFile.exists() && tempFile.length() > 0) {
                 if (targetFile.exists()) targetFile.delete()
-                tempFile.renameTo(targetFile)
+                if (tempFile.renameTo(targetFile)) {
+                    return@withContext true
+                }
             }
-            true
         } catch (e: Exception) {
             e.printStackTrace()
-            false
         }
+        writeBackupViaMediaStore(context, jsonContent)
     }
 
     suspend fun restoreBackup(context: Context, repository: MediaRepository): RestoreResult = withContext(Dispatchers.IO) {
-        val file = getExistingBackupFile() ?: return@withContext RestoreResult(0, 0, 0)
+        val file = getExistingBackupFile()
         try {
-            val content = file.readText()
+            val content = if (file != null) {
+                file.readText()
+            } else {
+                readBackupContentViaMediaStore(context)?.first ?: return@withContext RestoreResult(0, 0, 0)
+            }
             if (content.isBlank()) return@withContext RestoreResult(0, 0, 0)
 
             val (_, items) = parseBackupJson(content)
@@ -237,8 +304,8 @@ object MetadataAutoBackupManager {
 
             if (backupMap.isEmpty()) return@withContext RestoreResult(0, 0, 0)
 
-            // Fetch live media items to match physical files to current MediaStore IDs
-            val liveMedia = repository.getAllMediaItemsDirect()
+            // Fetch live media items (including discovered_media / .nomedia) to match physical files to current IDs
+            val liveMedia = repository.getAllMediaItemsDirect() + repository.getSecondaryDiskMedia()
             val pathToMediaMap = liveMedia.filter { it.path.isNotBlank() }.associateBy { it.path }
 
             val existingMeta = repository.getAllMetadata().associateBy { it.mediaId }

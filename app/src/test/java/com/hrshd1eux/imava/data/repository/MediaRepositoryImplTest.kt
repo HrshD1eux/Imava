@@ -384,8 +384,7 @@ class MediaRepositoryImplTest {
 
             val cacheDir = java.io.File(tempFolder, "vault_cache")
             val decryptedFile = java.io.File(cacheDir, "decrypted_888.jpg")
-            assertTrue("Decrypted cache file must exist while vault is unlocked", decryptedFile.exists())
-            assertEquals("Test Photo Data", decryptedFile.readText())
+            assertTrue("Lazy vault streaming must NOT eagerly write plaintext to vault_cache", !decryptedFile.exists())
 
             repository.clearVaultCache(mockContext)
             assertTrue("vault_cache must be cleared on vault lock", !decryptedFile.exists())
@@ -403,13 +402,15 @@ class MediaRepositoryImplTest {
             val tempFolder = java.nio.file.Files.createTempDirectory("vault_fetcher_test").toFile()
             val plaintextData = "Secret Vault Photo Content".toByteArray()
 
-            val vaultFile = java.io.File(tempFolder, "vault_12345").apply {
+            val vaultDir = java.io.File(tempFolder, "vault").apply { mkdirs() }
+            val vaultFile = java.io.File(vaultDir, "vault_12345").apply {
                 outputStream().use { out ->
                     com.hrshd1eux.imava.core.util.VaultCrypto.encrypt(plaintextData.inputStream(), out)
                 }
             }
 
             val mockContext = mockk<Context>(relaxed = true)
+            every { mockContext.filesDir } returns tempFolder
             val mockUri = mockk<android.net.Uri>(relaxed = true)
             every { mockUri.path } returns vaultFile.absolutePath
             every { mockUri.scheme } returns "file"
@@ -421,6 +422,14 @@ class MediaRepositoryImplTest {
             val fetcher = factory.create(mockUri, options, mockImageLoader)
 
             assertNotNull(fetcher)
+
+            // Normal user folder containing "vault" must NOT trigger VaultFetcher
+            val normalDir = java.io.File(tempFolder, "Pictures/vault").apply { mkdirs() }
+            val normalFile = java.io.File(normalDir, "IMG_vault_1.jpg").apply { writeBytes(plaintextData) }
+            val normalUri = mockk<android.net.Uri>(relaxed = true)
+            every { normalUri.path } returns normalFile.absolutePath
+            every { normalUri.scheme } returns "file"
+            assertTrue(factory.create(normalUri, options, mockImageLoader) == null)
             val result = fetcher?.fetch()
             assertTrue(result is coil.fetch.SourceResult)
             
@@ -1264,5 +1273,59 @@ class MediaRepositoryImplTest {
             bucketIds = listOf(10L, 20L)
         )
         assertEquals(listOf(-10L, -20L), mergedResult.map { it.id })
+    }
+
+    @Test
+    fun testSearchMedia_exactTagMatchAndIncludesDiscoveredMedia() = runBlocking {
+        val fakeDao = FakeMetadataDao()
+        val mockContext = mockk<Context>(relaxed = true)
+        val mockDataSource = mockk<MediaStoreDataSource>(relaxed = true)
+        val mockUri = mockk<android.net.Uri>(relaxed = true)
+
+        val discovered = MediaItem.Photo(-900L, mockUri, "/wa/Sent/art.jpg", "image/jpeg", 5000L, 100L, 100, 100, bucketId = 9L, bucketName = "WhatsApp Sent")
+        fakeDao.dbMap[-900L] = MediaMetadataEntity(mediaId = -900L, tags = "art,sketch")
+        fakeDao.dbMap[50L] = MediaMetadataEntity(mediaId = 50L, tags = "party")
+
+        coEvery { mockDataSource.searchMedia("art") } returns emptyList()
+        coEvery { mockDataSource.fetchMediaByIds(any()) } returns emptyList()
+        coEvery { mockDataSource.getSecondaryDiskMedia() } returns listOf(discovered)
+
+        val repository = MediaRepositoryImpl(
+            context = mockContext,
+            mediaStoreDataSource = mockDataSource,
+            metadataDao = fakeDao
+        )
+
+        val results = repository.searchMedia("#art")
+        assertEquals(listOf(-900L), results.map { it.id })
+    }
+
+    @Test
+    fun testGetTotalMediaCount_scopesHiddenAndTrashedToBucket() = runBlocking {
+        val fakeDao = FakeMetadataDao()
+        val mockContext = mockk<Context>(relaxed = true)
+        val mockDataSource = mockk<MediaStoreDataSource>(relaxed = true)
+
+        fakeDao.dbMap[1L] = MediaMetadataEntity(mediaId = 1L, isHidden = true, bucketId = 10L)
+        fakeDao.dbMap[2L] = MediaMetadataEntity(mediaId = 2L, isTrashed = true, bucketId = 99L)
+        coEvery { mockDataSource.getTotalMediaCount(10L, null, any()) } returns 20
+        coEvery { mockDataSource.getSecondaryDiskMedia() } returns emptyList()
+
+        val repository = MediaRepositoryImpl(
+            context = mockContext,
+            mediaStoreDataSource = mockDataSource,
+            metadataDao = fakeDao
+        )
+
+        assertEquals(19, repository.getTotalMediaCount(bucketId = 10L))
+    }
+
+    @Test
+    fun testStableDiscoveredId_isNegativeAndDeterministic() {
+        val path = "/storage/emulated/0/WhatsApp/Media/WhatsApp Images/Sent/IMG_001.jpg"
+        val id1 = MediaStoreDataSource.computeStableDiscoveredId(path)
+        val id2 = MediaStoreDataSource.computeStableDiscoveredId(path)
+        assertTrue(id1 < 0L)
+        assertEquals(id1, id2)
     }
 }
