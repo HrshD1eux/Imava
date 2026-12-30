@@ -1830,4 +1830,12 @@
     <string name="wn_v147_single_line_badge_desc">Метки длительности видео ограничены одной строкой, чтобы Ч:ММ:СС не переносилось в узких столбцах.</string>
     <string name="wn_v147_duration_tests_title">Тесты форматирования длительности</string>
     <string name="wn_v147_duration_tests_desc">Добавлен FormatUtilsTest для проверки форматов секунд, минут и часов на всех 13 языках.</string>
+    <string name="wn_v148_audit_data_safety_title">Исправления корзины и безопасного удаления</string>
+    <string name="wn_v148_audit_data_safety_desc">Исправлен фильтр корзины, возвращена кнопка очистки, снят лимит в 5 000 элементов при удалении альбома и исключено двойное удаление после системной корзины.</string>
+    <string name="wn_v148_paging_db_stability_title">Стабильность пагинации, Room DB и индексации</string>
+    <string name="wn_v148_paging_db_stability_desc">Непересекающиеся диапазоны prepend, дедупликация ID, детерминированные ID, пакеты Room по 500, точный поиск тегов и строгий фильтр миниатюр.</string>
+    <string name="wn_v148_vault_drop_fixes_title">Исправления сейфа, Imava Drop и Lint</string>
+    <string name="wn_v148_vault_drop_fixes_desc">Определение сейфа ограничено папками приложения, убрана ранняя запись в кэш, исправлен порт Imava Drop и устранены все 15 ошибок Lint.</string>
+    <string name="wn_v148_test_suite_lint_title">Расширенные автотесты и CI Pixel 6 Pro</string>
+    <string name="wn_v148_test_suite_lint_desc">Более 360 новых модульных, миграционных, HTTP, P2P, E2E, мультиэкранных UI и инструментальных тестов Pixel 6 Pro API 35 (всего 588).</string>
 </resources>

@@ -44,6 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import com.hrshd1eux.imava.ui.common.ImavaTestTags
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -123,6 +125,7 @@ fun MemoryStoryPlayerScreen(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black)
+            .testTag(ImavaTestTags.OVERLAY_MEMORY_STORY)
             .pointerInput(story.items.size) {
                 detectTapGestures(
                     onPress = { offset ->

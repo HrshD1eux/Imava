@@ -1830,4 +1830,12 @@
     <string name="wn_v147_single_line_badge_desc">Dauer-Badges auf einzeilige Darstellung umgestellt, damit H:MM:SS in schmalen Rasterspalten nicht umbricht.</string>
     <string name="wn_v147_duration_tests_title">Unit-Tests für Zeitformate</string>
     <string name="wn_v147_duration_tests_desc">FormatUtilsTest hinzugefügt, um Sekunden-, Minuten-, Stunden- und Zehntelsekunden-Formate in 13 Sprachen zu prüfen.</string>
+    <string name="wn_v148_audit_data_safety_title">Papierkorb- &amp; Löschsicherheits-Fixes</string>
+    <string name="wn_v148_audit_data_safety_desc">Papierkorbfilter korrigiert, Papierkorb leeren wieder erreichbar, 5.000-Elemente-Limit beim Löschen von Alben entfernt und doppeltes Löschen nach Systemabfrage verhindert.</string>
+    <string name="wn_v148_paging_db_stability_title">Paging-, Room-DB- &amp; Indexierungs-Stabilität</string>
+    <string name="wn_v148_paging_db_stability_desc">Überlappungsfreie Prepend-Bereiche, deduplicierte Seiten-IDs, deterministische IDs, 500er-Room-Batches, exakte Tag-Suche und strenger Miniaturfilter.</string>
+    <string name="wn_v148_vault_drop_fixes_title">Tresor-, Imava-Drop- &amp; Lint-Korrekturen</string>
+    <string name="wn_v148_vault_drop_fixes_desc">Tresorerkennung auf App-Ordner begrenzt, vorzeitiges Klartext-Caching entfernt, Imava-Drop-Port korrigiert und alle 15 Android-Lint-Fehler behoben.</string>
+    <string name="wn_v148_test_suite_lint_title">Erweiterte Testsuite &amp; Pixel 6 Pro CI</string>
+    <string name="wn_v148_test_suite_lint_desc">Über 360 neue Unit-, Room-Migrations-, HTTP-, P2P-, E2E-, Multi-Geräte-UI- und Pixel 6 Pro API 35 CI-Tests (588 insgesamt).</string>
 </resources>

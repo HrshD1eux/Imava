@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
@@ -41,8 +42,8 @@ fun ProfiledTestHost(
         densityDpi = profile.densityDpi
         setLocale(locale)
     }
-    val densityScale = profile.densityDpi / 160f
-    val customDensity = Density(density = densityScale, fontScale = profile.fontScale)
+    val baseDensity = LocalDensity.current
+    val customDensity = Density(density = baseDensity.density, fontScale = profile.fontScale)
 
     CompositionLocalProvider(
         LocalConfiguration provides patchedConfig,
@@ -77,7 +78,7 @@ object RuthlessUiAssertions {
         return if (dialogs.isNotEmpty()) {
             dialogs
         } else {
-            listOf(rule.onRoot(useUnmergedTree = false).fetchSemanticsNode())
+            rule.onAllNodes(isRoot(), useUnmergedTree = false).fetchSemanticsNodes(atLeastOneRootRequired = false)
         }
     }
 

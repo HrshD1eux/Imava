@@ -1,3 +1,12 @@
+## 🚀 What's New in Imava v1.1.148
+
+* **Trash, Delete & Data-Loss Audit Fixes (`MediaStoreDataSource`, `MainViewModel`, `MainActivity`)**: Fixed inverted Trash filter, removed the 5,000-item `deleteAlbum` cap, deferred album directory cleanup until system trash approval, checked `contentResolver.update(...) > 0` before destructive fallbacks, prevented double physical deletes after `createTrashRequest`, filtered invalid `file://` URIs out of `createDeleteRequest`, and moved Empty Trash controls into the Trash view.
+* **Paging, Room DB & Indexing Stability (`MediaPagingSource`, `GalleryDatabase`, `DiscoveredMediaDao`, `MediaRepositoryImpl`)**: Made `Prepend` ranges strictly non-overlapping, deduplicated page IDs, page-aligned `getRefreshKey`, removed destructive forward migrations, narrowed thumbnail exclusions to dot-prefixed caches only, switched discovered IDs to deterministic negative FNV-1a hashes, restored true 500-ID Room chunking, and fixed exact comma-separated tag search.
+* **Vault, Cache, Imava Drop & Lint Hardening (`VaultFetcher`, `ImavaDropServer`, `SharingUtils`, `VaultCrypto`, `VideoFrameExtractor`, `AudioExtractor`, `VideoMuterUtil`, `PhotoViewerScreen`)**: Scoped vault detection strictly to `filesDir/vault` / `decoy_vault` / `vault://`, stopped eager plaintext `vault_cache` writes, fixed `ImavaDropServer` ephemeral port tracking, added missing media header signatures, evicted viewer Coil cache keys after edits, and cleared all 15 pre-existing Android Lint errors (`0` errors).
+* **Multi-Layer Automated Test Suite & Pixel 6 Pro CI (`test/`, `androidTest/`, `.github/workflows/`)**: Expanded automated coverage from `222` tests (`45` files) to `588` JVM/Robolectric/E2E/multi-device UI tests (`71` files) across 6 device profiles and 8 languages × Light/Dark themes, added real SQLite DAO & schema `3→12` migration tests, `MockWebServer` WebDAV & loopback P2P tests, `String.format` validation across all 13 locales, Pixel 6 Pro pre-push hooks, and GitHub Actions Pixel 6 Pro API 35 instrumented CI.
+
+---
+
 ## 🚀 What's New in Imava v1.1.147
 
 * **Hour-Formatted Video Duration Labels (`FormatUtils`, `MediaItem`, `VideoPlayer`)**: Replaced total-minute formatting (`156:05`) with `H:MM:SS` formatting (`2:36:05`, `3:05:09`) whenever video duration is 1 hour or longer across Timeline grid badges, Search results, Vault picker grids, and player timers.

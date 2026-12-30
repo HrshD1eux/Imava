@@ -1831,4 +1831,12 @@
     <string name="wn_v147_single_line_badge_desc">Locked video duration pills to single-line rendering so H:MM:SS timestamps never wrap awkwardly on compact grid columns.</string>
     <string name="wn_v147_duration_tests_title">Duration Formatting Test Coverage</string>
     <string name="wn_v147_duration_tests_desc">Added FormatUtilsTest covering sub-minute, sub-hour, multi-hour H:MM:SS, tenth-second precision, and player timestamp parity across 13 locales.</string>
+    <string name="wn_v148_audit_data_safety_title">Trash &amp; Delete Safety Fixes</string>
+    <string name="wn_v148_audit_data_safety_desc">Fixed the Trash filter, restored Empty Trash access in the Trash view, removed the 5,000-item album delete cap, and prevented double deletes after system trash requests.</string>
+    <string name="wn_v148_paging_db_stability_title">Paging, Room DB &amp; Indexing Hardening</string>
+    <string name="wn_v148_paging_db_stability_desc">Fixed non-overlapping Paging prepend ranges, duplicate page IDs, deterministic discovered IDs, 500-ID Room chunking, exact tag search, and dot-prefixed thumbnail filtering.</string>
+    <string name="wn_v148_vault_drop_fixes_title">Vault, Imava Drop &amp; Lint Fixes</string>
+    <string name="wn_v148_vault_drop_fixes_desc">Scoped vault detection strictly to app vault directories, stopped eager plaintext cache writes, fixed Imava Drop ephemeral port tracking, and cleared all 15 Android Lint errors.</string>
+    <string name="wn_v148_test_suite_lint_title">Expanded Automated Test Suite &amp; CI</string>
+    <string name="wn_v148_test_suite_lint_desc">Added 360+ new unit, Room migration, MockWebServer, loopback P2P, E2E flow, multi-device Compose UI, and Pixel 6 Pro API 35 instrumented CI tests (588 total).</string>
 </resources>

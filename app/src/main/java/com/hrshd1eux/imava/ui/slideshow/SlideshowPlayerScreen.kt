@@ -49,6 +49,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import com.hrshd1eux.imava.ui.common.ImavaTestTags
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -150,6 +152,7 @@ fun SlideshowPlayerScreen(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black)
+            .testTag(ImavaTestTags.OVERLAY_SLIDESHOW)
             .pointerInput(Unit) {
                 detectTapGestures(
                     onTap = { offset ->

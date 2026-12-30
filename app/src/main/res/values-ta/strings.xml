@@ -1830,4 +1830,12 @@
     <string name="wn_v147_single_line_badge_desc">சிறிய கிரிட் நெடுவரிசைகளில் H:MM:SS மடியாமல் இருக்க ஒற்றை வரி காட்சி சேர்க்கப்பட்டது.</string>
     <string name="wn_v147_duration_tests_title">நேர வடிவமைப்பு சோதனைகள்</string>
     <string name="wn_v147_duration_tests_desc">13 மொழிகளிலும் வினாடி, நிமிடம், மணி H:MM:SS வடிவங்களைச் சோதிக்க FormatUtilsTest சேர்க்கப்பட்டது.</string>
+    <string name="wn_v148_audit_data_safety_title">குப்பை &amp; நீக்கல் பாதுகாப்பு திருத்தங்கள்</string>
+    <string name="wn_v148_audit_data_safety_desc">குப்பை வடிப்பான் சரிசெய்யப்பட்டது, குப்பையை காலி செய் பொத்தான் மீட்கப்பட்டது, 5,000 உருப்படி வரம்பு நீக்கப்பட்டது மற்றும் இரட்டை நீக்கல் தடுக்கப்பட்டது.</string>
+    <string name="wn_v148_paging_db_stability_title">பேஜிங், Room DB &amp; அட்டவணைப்படுத்தல் உறுதித்தன்மை</string>
+    <string name="wn_v148_paging_db_stability_desc">மோதல் இல்லாத prepend வரம்புகள், நகல் ID நீக்கம், நிலையான IDகள், 500-ID Room தொகுதிகள், துல்லியமான டேக் தேடல் மற்றும் கடுமையான சிறுபட வடிப்பான்.</string>
+    <string name="wn_v148_vault_drop_fixes_title">வால்ட், Imava Drop &amp; Lint திருத்தங்கள்</string>
+    <string name="wn_v148_vault_drop_fixes_desc">வால்ட் கண்டறிதல் செயலி கோப்புறைக்கு மட்டும் கட்டுப்படுத்தப்பட்டது, முன்கூட்டிய கேச் எழுதுதல் நிறுத்தப்பட்டது, Imava Drop போர்ட் திருத்தப்பட்டது மற்றும் 15 Lint பிழைகளும் நீக்கப்பட்டன.</string>
+    <string name="wn_v148_test_suite_lint_title">விரிவான தானியங்கி சோதனைத் தொகுப்பு &amp; CI</string>
+    <string name="wn_v148_test_suite_lint_desc">360+ புதிய யூனிட், Room இடம்பெயர்வு, HTTP, P2P, E2E, பல-சாதன UI மற்றும் Pixel 6 Pro API 35 சோதனைகள் சேர்க்கப்பட்டன (மொத்தம் 588).</string>
 </resources>

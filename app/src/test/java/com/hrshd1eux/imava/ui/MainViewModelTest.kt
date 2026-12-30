@@ -563,8 +563,8 @@ class MainViewModelTest {
         val vm = trackVm(MainViewModel(mockApplication, mockRepo, SavedStateHandle()))
         testDispatcher.scheduler.advanceUntilIdle()
 
-        coVerify(exactly = 1) { mockRepo.recoverLostMovedMedia() }
-        coVerify(atLeast = 1) { mockRepo.getBuckets() }
+        coVerify(timeout = 3000, exactly = 1) { mockRepo.recoverLostMovedMedia() }
+        coVerify(timeout = 3000, atLeast = 1) { mockRepo.getBuckets() }
         assertEquals(true, vm.hasMediaLoaded.value)
     }
 

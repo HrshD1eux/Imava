@@ -88,6 +88,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import com.hrshd1eux.imava.ui.common.ImavaTestTags
 import androidx.compose.foundation.layout.size
 import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
@@ -119,6 +121,7 @@ fun SettingsScreen(
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
+            .testTag(ImavaTestTags.SCREEN_SETTINGS)
             .padding(horizontal = 16.dp),
         contentPadding = PaddingValues(top = 16.dp, bottom = 100.dp)
     ) {

@@ -1831,4 +1831,12 @@
     <string name="wn_v147_single_line_badge_desc">Se fijó la etiqueta de duración en una línea para que el formato H:MM:SS no se parta en columnas estrechas de la cuadrícula.</string>
     <string name="wn_v147_duration_tests_title">Pruebas unitarias de duración</string>
     <string name="wn_v147_duration_tests_desc">Se añadió FormatUtilsTest para validar formatos de segundos, minutos, varias horas y décimas en todos los idiomas.</string>
+    <string name="wn_v148_audit_data_safety_title">Correcciones de papelera y borrado seguro</string>
+    <string name="wn_v148_audit_data_safety_desc">Se corrigió el filtro de Papelera, se restauró Vaciar papelera, se quitó el límite de 5.000 elementos al borrar álbumes y se evitaron borrados dobles tras solicitudes del sistema.</string>
+    <string name="wn_v148_paging_db_stability_title">Paginación, Room DB e indexación estables</string>
+    <string name="wn_v148_paging_db_stability_desc">Rangos prepend sin solapamientos, deduplicación de IDs, IDs deterministas, consultas Room en lotes de 500, búsqueda exacta por etiquetas y filtro estricto de miniaturas.</string>
+    <string name="wn_v148_vault_drop_fixes_title">Mejoras en bóveda, Imava Drop y Lint</string>
+    <string name="wn_v148_vault_drop_fixes_desc">Detección de bóveda limitada a directorios privados de la app, sin escrituras anticipadas en caché, puerto efímero corregido en Imava Drop y 0 errores de Lint.</string>
+    <string name="wn_v148_test_suite_lint_title">Pruebas automatizadas e integración Pixel 6 Pro</string>
+    <string name="wn_v148_test_suite_lint_desc">Más de 360 pruebas nuevas unitarias, de migraciones Room, HTTP, P2P, flujos E2E, matriz UI multidispositivo e instrumentadas en Pixel 6 Pro API 35 (588 en total).</string>
 </resources>

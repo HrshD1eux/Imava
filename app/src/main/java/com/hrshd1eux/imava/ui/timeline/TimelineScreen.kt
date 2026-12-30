@@ -63,6 +63,8 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
+import com.hrshd1eux.imava.ui.common.ImavaTestTags
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.platform.LocalDensity
@@ -581,6 +583,7 @@ fun TimelineScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
+            .testTag(ImavaTestTags.SCREEN_PHOTOS)
             .clipToBounds()
             .then(pinchGestureModifier)
     ) {

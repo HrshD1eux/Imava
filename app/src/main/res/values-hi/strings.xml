@@ -1830,4 +1830,12 @@
     <string name="wn_v147_single_line_badge_desc">वीडियो अवधि बैज को एक पंक्ति में लॉक किया गया ताकि छोटे कॉलम पर H:MM:SS समय टूटे नहीं।</string>
     <string name="wn_v147_duration_tests_title">अवधि फ़ॉर्मेटिंग टेस्ट कवरेज</string>
     <string name="wn_v147_duration_tests_desc">सभी 13 भाषाओं में सेकंड, मिनट, बहु-घंटे H:MM:SS और दशांश सेकंड सत्यापित करने हेतु FormatUtilsTest जोड़ा गया।</string>
+    <string name="wn_v148_audit_data_safety_title">ट्रैश और डिलीट सुरक्षा सुधार</string>
+    <string name="wn_v148_audit_data_safety_desc">ट्रैश फ़िल्टर ठीक किया गया, ट्रैश खाली करने का बटन वापस जोड़ा गया, एल्बम डिलीट की 5,000 सीमा हटाई गई और सिस्टम ट्रैश के बाद डबल डिलीट रोका गया।</string>
+    <string name="wn_v148_paging_db_stability_title">पेजिंग, Room DB और इंडेक्सिंग स्थिरता</string>
+    <string name="wn_v148_paging_db_stability_desc">नॉन-ओवरलैपिंग prepend रेंज, डुप्लिकेट ID बचाव, डिटरमिनिस्टिक ID, 500-ID Room चंकिंग, सटीक टैग खोज और सख्त थंबनेल फ़िल्टर।</string>
+    <string name="wn_v148_vault_drop_fixes_title">वॉल्ट, Imava Drop और Lint सुधार</string>
+    <string name="wn_v148_vault_drop_fixes_desc">वॉल्ट पहचान को ऐप वॉल्ट फ़ोल्डर तक सीमित किया गया, समय से पहले कैश लेखन रोका गया, Imava Drop पोर्ट ठीक हुआ और सभी 15 Lint त्रुटियाँ हटीं।</string>
+    <string name="wn_v148_test_suite_lint_title">विस्तारित ऑटोमेटेड टेस्ट सूट और CI</string>
+    <string name="wn_v148_test_suite_lint_desc">360+ नए यूनिट, Room माइग्रेशन, HTTP, P2P, E2E, मल्टी-डिवाइस UI और Pixel 6 Pro API 35 टेस्ट जोड़े गए (कुल 588)।</string>
 </resources>

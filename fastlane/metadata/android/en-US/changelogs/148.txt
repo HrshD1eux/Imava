@@ -1,0 +1,4 @@
+- Fixed Trash filter, system-trash double-delete prevention, Empty Trash button visibility, and 5,000-item album delete cap.
+- Hardened Paging 3 prepend/dedup, Room migration safety, deterministic discovered IDs, 500-ID chunking, and dot-prefixed thumbnail filtering.
+- Scoped vault detection strictly to app vault directories, stopped eager plaintext cache writes, fixed Imava Drop port tracking, and cleared all 15 Android Lint errors.
+- Expanded automated tests to 588 JVM/Robolectric/E2E/multi-device UI tests plus Pixel 6 Pro API 35 instrumented CI.

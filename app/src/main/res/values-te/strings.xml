@@ -1830,4 +1830,12 @@
     <string name="wn_v147_single_line_badge_desc">చిన్న గ్రిడ్ కాలమ్‌లలో H:MM:SS సమయం మడతపడకుండా సింగిల్-లైన్ రెండరింగ్ జోడించబడింది.</string>
     <string name="wn_v147_duration_tests_title">నిడివి ఫార్మాటింగ్ టెస్ట్ కవరేజ్</string>
     <string name="wn_v147_duration_tests_desc">13 భాషల్లో సెకన్లు, నిమిషాలు మరియు గంటల H:MM:SS ను తనిఖీ చేయడానికి FormatUtilsTest చేర్చబడింది.</string>
+    <string name="wn_v148_audit_data_safety_title">ట్రాష్ &amp; తొలగింపు భద్రతా సవరణలు</string>
+    <string name="wn_v148_audit_data_safety_desc">ట్రాష్ ఫిల్టర్ సరిచేయబడింది, ట్రాష్ ఖాళీ చేసే బటన్ తిరిగి వచ్చింది, 5,000 అంశాల పరిమితి తొలగించబడింది మరియు డబుల్ డిలీట్ నివారించబడింది.</string>
+    <string name="wn_v148_paging_db_stability_title">పేజింగ్, Room DB &amp; ఇండెక్సింగ్ స్థిరత్వం</string>
+    <string name="wn_v148_paging_db_stability_desc">ఓవర్‌ల్యాప్ లేని prepend శ్రేణులు, డూప్లికేట్ ID నివారణ, స్థిర IDలు, 500-ID Room చంకింగ్, ఖచ్చితమైన ట్యాగ్ శోధన మరియు కఠిన థంబ్‌నెయిల్ ఫిల్టర్.</string>
+    <string name="wn_v148_vault_drop_fixes_title">వాల్ట్, Imava Drop &amp; Lint సవరణలు</string>
+    <string name="wn_v148_vault_drop_fixes_desc">వాల్ట్ గుర్తింపు యాప్ ఫోల్డర్‌కే పరిమితం, ముందస్తు క్యాష్ రాయడం నిలిపివేత, Imava Drop పోర్ట్ సవరణ మరియు అన్ని 15 Lint లోపాల పరిష్కారం.</string>
+    <string name="wn_v148_test_suite_lint_title">విస్తృత ఆటోమేటెడ్ టెస్ట్ సూట్ &amp; CI</string>
+    <string name="wn_v148_test_suite_lint_desc">360+ కొత్త యూనిట్, Room మైగ్రేషన్, HTTP, P2P, E2E, మల్టీ-డివైస్ UI మరియు Pixel 6 Pro API 35 టెస్టులు చేర్చబడ్డాయి (మొత్తం 588).</string>
 </resources>

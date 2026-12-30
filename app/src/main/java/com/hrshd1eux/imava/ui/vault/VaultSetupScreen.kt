@@ -49,6 +49,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import com.hrshd1eux.imava.ui.common.ImavaTestTags
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -87,6 +89,7 @@ fun VaultSetupScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
+        modifier = Modifier.testTag(ImavaTestTags.SCREEN_VAULT_SETUP),
         topBar = {
             TopAppBar(
                 title = {

@@ -1830,4 +1830,12 @@
     <string name="wn_v147_single_line_badge_desc">Mantidos os selos de duração de vídeo em uma linha para que H:MM:SS não quebre em colunas menores da grade.</string>
     <string name="wn_v147_duration_tests_title">Testes de formatação de duração</string>
     <string name="wn_v147_duration_tests_desc">Adicionado FormatUtilsTest cobrindo segundos, minutos e várias horas em todos os 13 idiomas.</string>
+    <string name="wn_v148_audit_data_safety_title">Correções de segurança da lixeira e exclusão</string>
+    <string name="wn_v148_audit_data_safety_desc">Filtro da Lixeira corrigido, botão Esvaziar lixeira restaurado, limite de 5.000 itens removido ao excluir álbuns e proteção contra exclusão dupla após lixeira do sistema.</string>
+    <string name="wn_v148_paging_db_stability_title">Estabilidade de paginação, Room DB e indexação</string>
+    <string name="wn_v148_paging_db_stability_desc">Intervalos prepend sem sobreposição, IDs únicos por página, IDs determinísticos, lotes Room de 500, busca exata de tags e filtro estrito de miniaturas.</string>
+    <string name="wn_v148_vault_drop_fixes_title">Correções no cofre, Imava Drop e Lint</string>
+    <string name="wn_v148_vault_drop_fixes_desc">Detecção do cofre restrita às pastas privadas do app, fim da gravação antecipada em cache, porta efêmera corrigida no Imava Drop e 0 erros de Lint.</string>
+    <string name="wn_v148_test_suite_lint_title">Suíte de testes ampliada e CI Pixel 6 Pro</string>
+    <string name="wn_v148_test_suite_lint_desc">Mais de 360 novos testes unitários, migrações Room, HTTP, P2P, E2E, matriz UI multidispositivo e testes instrumentados no Pixel 6 Pro API 35 (588 no total).</string>
 </resources>
