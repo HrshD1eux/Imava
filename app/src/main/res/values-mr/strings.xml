@@ -1830,6 +1830,14 @@
     <string name="wn_v147_single_line_badge_desc">लहान ग्रिड स्तंभांवर H:MM:SS वेळ ओळीत तुटू नये म्हणून व्हिडिओ बॅज सिंगल-लाइन केले.</string>
     <string name="wn_v147_duration_tests_title">कालावधी स्वरूपण चाचण्या</string>
     <string name="wn_v147_duration_tests_desc">१३ भाषांमध्ये सेकंद, मिनिटे आणि तास H:MM:SS तपासण्यासाठी FormatUtilsTest जोडले.</string>
+    <string name="wn_v149_viewer_editor_matrix_title">व्ह्यूअर आणि एडिटर डिव्हाइस मॅट्रिक्स टेस्ट</string>
+    <string name="wn_v149_viewer_editor_matrix_desc">6 स्क्रीन प्रोफाइलवर PhotoViewerScreen आणि PhotoEditorScreen साठी 30 मल्टी-डिव्हाइस Compose UI टेस्ट जोडले गेले.</string>
+    <string name="wn_v149_ui_test_stability_title">स्थिर UI टेस्ट क्लॉक सुधारणा</string>
+    <string name="wn_v149_ui_test_stability_desc">मल्टी-डिव्हाइस UI टेस्टमध्ये pumpUi क्लॉक स्टेपिंग जोडून CI मधील 24 AppNotIdleException टाइमआउट दूर केले गेले.</string>
+    <string name="wn_v149_string_audit_title">UI स्ट्रिंग आणि कंट्रोल कव्हरेज ऑडिटर</string>
+    <string name="wn_v149_string_audit_desc">ui/ मधील प्रत्येक R.string की strings.xml मध्ये असल्याची खात्री करण्यासाठी UiButtonAndTextCoverageAuditTest जोडले गेले.</string>
+    <string name="wn_v149_test_tags_wiring_title">व्ह्यूअर आणि एडिटर टेस्ट टॅग जोडणी</string>
+    <string name="wn_v149_test_tags_wiring_desc">विश्वसनीय ऑटोमेटेड UI तपासणीसाठी PhotoViewerScreen आणि PhotoEditorScreen च्या रूट कंटेनरवर ImavaTestTags जोडले गेले.</string>
     <string name="wn_v148_audit_data_safety_title">ट्रॅश आणि डिलीट सुरक्षा सुधारणा</string>
     <string name="wn_v148_audit_data_safety_desc">ट्रॅश फिल्टर दुरुस्त केला, ट्रॅश रिकामा करण्याचे बटण परत आणले, अल्बम डिलीटची 5,000 मर्यादा काढली आणि सिस्टम ट्रॅशनंतर डबल डिलीट थांबवले.</string>
     <string name="wn_v148_paging_db_stability_title">पेजिंग, Room DB आणि इंडेक्सिंग स्थिरता</string>

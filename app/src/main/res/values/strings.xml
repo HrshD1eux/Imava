@@ -1831,6 +1831,14 @@
     <string name="wn_v147_single_line_badge_desc">Locked video duration pills to single-line rendering so H:MM:SS timestamps never wrap awkwardly on compact grid columns.</string>
     <string name="wn_v147_duration_tests_title">Duration Formatting Test Coverage</string>
     <string name="wn_v147_duration_tests_desc">Added FormatUtilsTest covering sub-minute, sub-hour, multi-hour H:MM:SS, tenth-second precision, and player timestamp parity across 13 locales.</string>
+    <string name="wn_v149_viewer_editor_matrix_title">Viewer &amp; Editor Device Matrix Tests</string>
+    <string name="wn_v149_viewer_editor_matrix_desc">Added 30 multi-device Compose UI tests covering PhotoViewerScreen (normal, trashed, vault, favorite, overflow menu) and PhotoEditorScreen across 6 screen profiles.</string>
+    <string name="wn_v149_ui_test_stability_title">Deterministic UI Test Clock Fix</string>
+    <string name="wn_v149_ui_test_stability_desc">Added pumpUi clock stepping with autoAdvance disabled across multi-device UI matrix suites, eliminating 24 CI AppNotIdleException timeouts.</string>
+    <string name="wn_v149_string_audit_title">UI String &amp; Control Coverage Auditor</string>
+    <string name="wn_v149_string_audit_desc">Added UiButtonAndTextCoverageAuditTest to ensure every R.string key referenced in ui/ exists in base strings.xml and to report button and popup coverage.</string>
+    <string name="wn_v149_test_tags_wiring_title">Viewer &amp; Editor Test Tag Wiring</string>
+    <string name="wn_v149_test_tags_wiring_desc">Wired ImavaTestTags onto PhotoViewerScreen and PhotoEditorScreen root containers for reliable automated UI verification.</string>
     <string name="wn_v148_audit_data_safety_title">Trash &amp; Delete Safety Fixes</string>
     <string name="wn_v148_audit_data_safety_desc">Fixed the Trash filter, restored Empty Trash access in the Trash view, removed the 5,000-item album delete cap, and prevented double deletes after system trash requests.</string>
     <string name="wn_v148_paging_db_stability_title">Paging, Room DB &amp; Indexing Hardening</string>

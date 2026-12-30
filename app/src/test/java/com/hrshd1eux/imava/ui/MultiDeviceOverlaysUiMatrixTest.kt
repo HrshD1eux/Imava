@@ -77,6 +77,7 @@ class MultiDeviceOverlaysUiMatrixTest(private val profile: DeviceProfile) {
 
     @Before
     fun setUp() {
+        composeRule.mainClock.autoAdvance = false
         context.getSharedPreferences("vault_prefs", Context.MODE_PRIVATE).edit().clear().commit()
         context.getSharedPreferences("update_prefs", Context.MODE_PRIVATE).edit().clear().commit()
         context.getSharedPreferences("app_notices", Context.MODE_PRIVATE).edit().clear().commit()
@@ -96,7 +97,7 @@ class MultiDeviceOverlaysUiMatrixTest(private val profile: DeviceProfile) {
                 CollageMakerScreen(imageUris = uris, onDismiss = {}, onCollageSaved = {})
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "CollageMaker/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 3)
     }
@@ -112,7 +113,7 @@ class MultiDeviceOverlaysUiMatrixTest(private val profile: DeviceProfile) {
                 )
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "PhotoCompare/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 3)
     }
@@ -120,14 +121,12 @@ class MultiDeviceOverlaysUiMatrixTest(private val profile: DeviceProfile) {
     @Test
     fun slideshowPlayerScreen_rendersCleanlyOnAllDevices() {
         val items = listOf(TestMediaFixtures.photo(1L), TestMediaFixtures.photo(2L))
-        composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             ProfiledTestHost(profile) {
                 SlideshowPlayerScreen(mediaItems = items, startIndex = 0, onDismiss = {})
             }
         }
-        composeRule.mainClock.advanceTimeBy(300L)
-        composeRule.mainClock.advanceTimeByFrame()
+        RuthlessUiAssertions.pumpUi(composeRule, advanceMs = 300L)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "Slideshow/${profile.name}")
     }
 
@@ -146,7 +145,7 @@ class MultiDeviceOverlaysUiMatrixTest(private val profile: DeviceProfile) {
                 MemoriesStoriesHeader(memories = listOf(story), onStoryClick = {}, onDismiss = {})
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "MemoriesHeader/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 1)
     }
@@ -160,7 +159,7 @@ class MultiDeviceOverlaysUiMatrixTest(private val profile: DeviceProfile) {
                 MemoryStoryPlayerScreen(story = story, onDismiss = {}, onOpenMediaInViewer = {})
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "MemoryPlayer/${profile.name}")
     }
 
@@ -171,7 +170,7 @@ class MultiDeviceOverlaysUiMatrixTest(private val profile: DeviceProfile) {
                 VaultSetupScreen(onBackClick = {}, onSetupComplete = {})
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "VaultSetup/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 3)
     }
@@ -193,7 +192,7 @@ class MultiDeviceOverlaysUiMatrixTest(private val profile: DeviceProfile) {
                 VaultUnlockDialog(onDismiss = {}, onUnlockSuccess = {}, onUnlockDecoy = {})
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "VaultUnlock/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 5)
     }
@@ -211,7 +210,7 @@ class MultiDeviceOverlaysUiMatrixTest(private val profile: DeviceProfile) {
                 )
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "VaultAddMedia/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 3)
     }
@@ -223,7 +222,7 @@ class MultiDeviceOverlaysUiMatrixTest(private val profile: DeviceProfile) {
                 VaultSecurityDialog(viewModel = null, onDismiss = {}, onVaultDeleted = {})
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "VaultSecurity/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 3)
     }
@@ -247,8 +246,8 @@ class MultiDeviceOverlaysUiMatrixTest(private val profile: DeviceProfile) {
             }
         }
         for (i in labels.indices) {
-            composeRule.runOnIdle { step = i }
-            composeRule.waitForIdle()
+            step = i
+            RuthlessUiAssertions.pumpUi(composeRule)
             RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "${labels[i]}/${profile.name}")
         }
     }
@@ -268,7 +267,7 @@ class MultiDeviceOverlaysUiMatrixTest(private val profile: DeviceProfile) {
                 AppUpdateDialog(updateInfo = info, onDismiss = {})
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "AppUpdate/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 2)
     }
@@ -280,7 +279,7 @@ class MultiDeviceOverlaysUiMatrixTest(private val profile: DeviceProfile) {
                 SecureShredderNoticeDialog(context = context, onDismiss = {})
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "ShredderNotice/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 2)
     }
@@ -292,7 +291,7 @@ class MultiDeviceOverlaysUiMatrixTest(private val profile: DeviceProfile) {
                 ImavaDropDialog(itemsToShare = listOf(TestMediaFixtures.photo(1L)), onDismissRequest = {})
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "ImavaDropDialog/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 1)
     }
@@ -308,7 +307,7 @@ class MultiDeviceOverlaysUiMatrixTest(private val profile: DeviceProfile) {
                 )
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "MediaInfoContent/${profile.name}")
         assertTrue(RuthlessUiAssertions.collectAllVisibleTexts(composeRule).isNotEmpty())
     }
@@ -323,7 +322,7 @@ class MultiDeviceOverlaysUiMatrixTest(private val profile: DeviceProfile) {
                 OcrScanBottomSheet(item = TestMediaFixtures.photo(1L), viewModel = mockVm, onDismiss = {})
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "OcrScanSheet/${profile.name}")
     }
 }

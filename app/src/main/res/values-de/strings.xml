@@ -1830,6 +1830,14 @@
     <string name="wn_v147_single_line_badge_desc">Dauer-Badges auf einzeilige Darstellung umgestellt, damit H:MM:SS in schmalen Rasterspalten nicht umbricht.</string>
     <string name="wn_v147_duration_tests_title">Unit-Tests für Zeitformate</string>
     <string name="wn_v147_duration_tests_desc">FormatUtilsTest hinzugefügt, um Sekunden-, Minuten-, Stunden- und Zehntelsekunden-Formate in 13 Sprachen zu prüfen.</string>
+    <string name="wn_v149_viewer_editor_matrix_title">Viewer- &amp; Editor-Gerätematrix-Tests</string>
+    <string name="wn_v149_viewer_editor_matrix_desc">30 Multi-Device-Compose-UI-Tests für PhotoViewerScreen und PhotoEditorScreen über 6 Bildschirmprofile hinzugefügt.</string>
+    <string name="wn_v149_ui_test_stability_title">Deterministischer UI-Test-Takt</string>
+    <string name="wn_v149_ui_test_stability_desc">pumpUi-Taktsteuerung mit deaktiviertem autoAdvance eingeführt, wodurch 24 CI-AppNotIdleException-Timeouts behoben wurden.</string>
+    <string name="wn_v149_string_audit_title">UI-String- &amp; Steuerungs-Auditor</string>
+    <string name="wn_v149_string_audit_desc">UiButtonAndTextCoverageAuditTest hinzugefügt, um alle R.string-Schlüssel in ui/ zu prüfen und Button-/Popup-Abdeckung zu melden.</string>
+    <string name="wn_v149_test_tags_wiring_title">Viewer- &amp; Editor-Test-Tags verdrahtet</string>
+    <string name="wn_v149_test_tags_wiring_desc">ImavaTestTags an den Root-Containern von PhotoViewerScreen und PhotoEditorScreen für zuverlässige UI-Tests angebunden.</string>
     <string name="wn_v148_audit_data_safety_title">Papierkorb- &amp; Löschsicherheits-Fixes</string>
     <string name="wn_v148_audit_data_safety_desc">Papierkorbfilter korrigiert, Papierkorb leeren wieder erreichbar, 5.000-Elemente-Limit beim Löschen von Alben entfernt und doppeltes Löschen nach Systemabfrage verhindert.</string>
     <string name="wn_v148_paging_db_stability_title">Paging-, Room-DB- &amp; Indexierungs-Stabilität</string>

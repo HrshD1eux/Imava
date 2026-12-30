@@ -1830,6 +1830,14 @@
     <string name="wn_v147_single_line_badge_desc">Метки длительности видео ограничены одной строкой, чтобы Ч:ММ:СС не переносилось в узких столбцах.</string>
     <string name="wn_v147_duration_tests_title">Тесты форматирования длительности</string>
     <string name="wn_v147_duration_tests_desc">Добавлен FormatUtilsTest для проверки форматов секунд, минут и часов на всех 13 языках.</string>
+    <string name="wn_v149_viewer_editor_matrix_title">Матричные тесты просмотрщика и редактора</string>
+    <string name="wn_v149_viewer_editor_matrix_desc">Добавлено 30 мультиустройственных Compose UI-тестов для PhotoViewerScreen и PhotoEditorScreen на 6 профилях экранов.</string>
+    <string name="wn_v149_ui_test_stability_title">Детерминированные часы в UI-тестах</string>
+    <string name="wn_v149_ui_test_stability_desc">Добавлен pumpUi с отключённым autoAdvance, что устранило 24 таймаута AppNotIdleException в CI.</string>
+    <string name="wn_v149_string_audit_title">Аудитор строк и элементов управления UI</string>
+    <string name="wn_v149_string_audit_desc">Добавлен UiButtonAndTextCoverageAuditTest для проверки всех ключей R.string в ui/ и отчёта о покрытии кнопок и окон.</string>
+    <string name="wn_v149_test_tags_wiring_title">Привязка тестовых тегов просмотрщика и редактора</string>
+    <string name="wn_v149_test_tags_wiring_desc">Добавлены ImavaTestTags на корневые контейнеры PhotoViewerScreen и PhotoEditorScreen для надёжной автоматической проверки UI.</string>
     <string name="wn_v148_audit_data_safety_title">Исправления корзины и безопасного удаления</string>
     <string name="wn_v148_audit_data_safety_desc">Исправлен фильтр корзины, возвращена кнопка очистки, снят лимит в 5 000 элементов при удалении альбома и исключено двойное удаление после системной корзины.</string>
     <string name="wn_v148_paging_db_stability_title">Стабильность пагинации, Room DB и индексации</string>

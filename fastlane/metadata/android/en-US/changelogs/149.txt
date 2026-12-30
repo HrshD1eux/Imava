@@ -1,0 +1,4 @@
+- Added 30 multi-device Compose UI tests covering PhotoViewerScreen (normal, trashed, hidden/vault, favorite, overflow menu) and PhotoEditorScreen across 6 screen profiles.
+- Eliminated 24 CI AppNotIdleException timeouts with deterministic pumpUi clock stepping across multi-device UI matrix suites (90/90 overlay tests pass).
+- Wired ImavaTestTags onto PhotoViewerScreen and PhotoEditorScreen root containers for reliable automated verification.
+- Added UiButtonAndTextCoverageAuditTest to verify all UI R.string keys exist and report button/popup test coverage.

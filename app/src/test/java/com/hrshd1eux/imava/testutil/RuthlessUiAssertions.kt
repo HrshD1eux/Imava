@@ -171,5 +171,17 @@ object RuthlessUiAssertions {
         return overlapW > minOverlapPx && overlapH > minOverlapPx
     }
 
+    /**
+     * Deterministically advances the Compose main clock without relying on Espresso
+     * idle heuristics (prevents AppNotIdleException on slow 2-vCPU CI runners when
+     * spinners, timers, or Coil requests are active).
+     */
+    fun pumpUi(rule: ComposeContentTestRule, advanceMs: Long = 150L, frames: Int = 2) {
+        rule.mainClock.advanceTimeBy(advanceMs)
+        repeat(frames) {
+            rule.mainClock.advanceTimeByFrame()
+        }
+    }
+
     val MIN_TOUCH_TARGET = 48.dp
 }

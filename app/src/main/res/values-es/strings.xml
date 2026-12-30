@@ -1831,6 +1831,14 @@
     <string name="wn_v147_single_line_badge_desc">Se fijó la etiqueta de duración en una línea para que el formato H:MM:SS no se parta en columnas estrechas de la cuadrícula.</string>
     <string name="wn_v147_duration_tests_title">Pruebas unitarias de duración</string>
     <string name="wn_v147_duration_tests_desc">Se añadió FormatUtilsTest para validar formatos de segundos, minutos, varias horas y décimas en todos los idiomas.</string>
+    <string name="wn_v149_viewer_editor_matrix_title">Pruebas de matriz para Visor y Editor</string>
+    <string name="wn_v149_viewer_editor_matrix_desc">Se añadieron 30 pruebas de UI en Compose para PhotoViewerScreen y PhotoEditorScreen en 6 perfiles de pantalla.</string>
+    <string name="wn_v149_ui_test_stability_title">Reloj determinista en pruebas de UI</string>
+    <string name="wn_v149_ui_test_stability_desc">Se añadió pumpUi con autoAdvance desactivado en las pruebas multidispositivo, eliminando 24 tiempos de espera AppNotIdleException en CI.</string>
+    <string name="wn_v149_string_audit_title">Auditor de cadenas y controles de UI</string>
+    <string name="wn_v149_string_audit_desc">Se añadió UiButtonAndTextCoverageAuditTest para validar cada clave R.string en ui/ y reportar cobertura de botones y ventanas emergentes.</string>
+    <string name="wn_v149_test_tags_wiring_title">Etiquetas de prueba en Visor y Editor</string>
+    <string name="wn_v149_test_tags_wiring_desc">Se conectaron ImavaTestTags en los contenedores raíz de PhotoViewerScreen y PhotoEditorScreen para una verificación UI confiable.</string>
     <string name="wn_v148_audit_data_safety_title">Correcciones de papelera y borrado seguro</string>
     <string name="wn_v148_audit_data_safety_desc">Se corrigió el filtro de Papelera, se restauró Vaciar papelera, se quitó el límite de 5.000 elementos al borrar álbumes y se evitaron borrados dobles tras solicitudes del sistema.</string>
     <string name="wn_v148_paging_db_stability_title">Paginación, Room DB e indexación estables</string>

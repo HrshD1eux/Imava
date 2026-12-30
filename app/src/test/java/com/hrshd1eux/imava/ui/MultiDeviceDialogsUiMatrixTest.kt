@@ -55,6 +55,11 @@ class MultiDeviceDialogsUiMatrixTest(private val profile: DeviceProfile) {
     @get:Rule
     val composeRule = createComposeRule()
 
+    @org.junit.Before
+    fun setUpClock() {
+        composeRule.mainClock.autoAdvance = false
+    }
+
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     companion object {
@@ -88,7 +93,7 @@ class MultiDeviceDialogsUiMatrixTest(private val profile: DeviceProfile) {
                 )
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "SelectionShareDialog/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 5)
 
@@ -209,7 +214,7 @@ class MultiDeviceDialogsUiMatrixTest(private val profile: DeviceProfile) {
         // Typing illegal slash disables confirm / shows validation
         composeRule.onNodeWithText("vacation").performTextClearance()
         composeRule.onNodeWithText(context.getString(R.string.new_file_name)).performTextInput("bad/name")
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         assertTrue(
             RuthlessUiAssertions.collectAllVisibleTexts(composeRule)
                 .any { it.contains(context.getString(R.string.filename_invalid_characters).take(12)) }
@@ -232,7 +237,7 @@ class MultiDeviceDialogsUiMatrixTest(private val profile: DeviceProfile) {
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "BatchRenameDialog/${profile.name}")
         composeRule.onNodeWithText(context.getString(R.string.rename_mode_date_prefix)).performClick()
         composeRule.onNodeWithText(context.getString(R.string.rename_mode_find_replace)).performClick()
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "BatchRenameDialog_FR/${profile.name}")
     }
 
@@ -268,7 +273,7 @@ class MultiDeviceDialogsUiMatrixTest(private val profile: DeviceProfile) {
         }
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "ExifTimeShiftDialog/${profile.name}")
         composeRule.onNodeWithText(context.getString(R.string.set_exact_date)).performClick()
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "ExifTimeShiftDialog_Exact/${profile.name}")
     }
 

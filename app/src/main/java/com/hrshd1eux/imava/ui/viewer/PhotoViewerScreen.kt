@@ -155,6 +155,8 @@ import com.hrshd1eux.imava.core.util.findActivity
 import com.hrshd1eux.imava.data.model.MediaItem
 import com.hrshd1eux.imava.data.model.isVideo
 import com.hrshd1eux.imava.ui.MainViewModel
+import com.hrshd1eux.imava.ui.common.ImavaTestTags
+import androidx.compose.ui.platform.testTag
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
@@ -445,6 +447,7 @@ fun PhotoViewerScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
+            .testTag(ImavaTestTags.OVERLAY_VIEWER)
             .background(Color.Black.copy(alpha = containerAlpha))
     ) {
         Row(modifier = Modifier.fillMaxSize()) {

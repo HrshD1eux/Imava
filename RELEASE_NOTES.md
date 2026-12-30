@@ -1,3 +1,12 @@
+## 🚀 What's New in Imava v1.1.149
+
+* **Viewer & Photo Editor Multi-Device Test Coverage (`MultiDeviceViewerAndEditorUiMatrixTest`, `PhotoViewerScreen`, `PhotoEditorScreen`)**: Wired `ImavaTestTags.OVERLAY_VIEWER` and `ImavaTestTags.OVERLAY_EDITOR` onto the root viewer/editor containers and added 30 multi-device Compose UI tests covering normal, trashed, hidden/vault, favorite, overflow menu, and unmodified Cancel flows across 6 screen profiles.
+* **Deterministic UI Test Clock Fix (`RuthlessUiAssertions`)**: Added `pumpUi(...)` with `mainClock.autoAdvance = false` across `MultiDeviceOverlaysUiMatrixTest`, `MultiDeviceMainScreensUiMatrixTest`, `MultiDeviceScreensUiMatrixTest`, and `MultiDeviceDialogsUiMatrixTest`, eliminating the 24 `AppNotIdleException` timeouts seen on 2-vCPU GitHub Actions runners (`90/90` overlay tests now pass in ~7s).
+* **Automated UI String & Control Coverage Audit (`UiButtonAndTextCoverageAuditTest`)**: Added a repository-wide auditor that verifies every `R.string.*` key referenced under `ui/` exists in `values/strings.xml` and reports exact button, dialog, bottom sheet, and menu test-mounting coverage.
+* **Signed Release Build & Pre-Push Verification**: Verified updated test suites and produced a signed `github` release build (`v1.1.149`, code `149`) with Pixel 6 Pro pre-push enforcement.
+
+---
+
 ## 🚀 What's New in Imava v1.1.148
 
 * **Trash, Delete & Data-Loss Audit Fixes (`MediaStoreDataSource`, `MainViewModel`, `MainActivity`)**: Fixed inverted Trash filter, removed the 5,000-item `deleteAlbum` cap, deferred album directory cleanup until system trash approval, checked `contentResolver.update(...) > 0` before destructive fallbacks, prevented double physical deletes after `createTrashRequest`, filtered invalid `file://` URIs out of `createDeleteRequest`, and moved Empty Trash controls into the Trash view.

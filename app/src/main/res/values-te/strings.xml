@@ -1830,6 +1830,14 @@
     <string name="wn_v147_single_line_badge_desc">చిన్న గ్రిడ్ కాలమ్‌లలో H:MM:SS సమయం మడతపడకుండా సింగిల్-లైన్ రెండరింగ్ జోడించబడింది.</string>
     <string name="wn_v147_duration_tests_title">నిడివి ఫార్మాటింగ్ టెస్ట్ కవరేజ్</string>
     <string name="wn_v147_duration_tests_desc">13 భాషల్లో సెకన్లు, నిమిషాలు మరియు గంటల H:MM:SS ను తనిఖీ చేయడానికి FormatUtilsTest చేర్చబడింది.</string>
+    <string name="wn_v149_viewer_editor_matrix_title">వ్యూయర్ &amp; ఎడిటర్ డివైస్ మ్యాట్రిక్స్ పరీక్షలు</string>
+    <string name="wn_v149_viewer_editor_matrix_desc">6 స్క్రీన్ ప్రొఫైళ్లలో PhotoViewerScreen మరియు PhotoEditorScreen కోసం 30 మల్టీ-డివైస్ Compose UI పరీక్షలు జోడించబడ్డాయి.</string>
+    <string name="wn_v149_ui_test_stability_title">స్థిరమైన UI పరీక్ష క్లాక్ సవరణ</string>
+    <string name="wn_v149_ui_test_stability_desc">మల్టీ-డివైస్ UI పరీక్షలలో pumpUi జోడించి CI లోని 24 AppNotIdleException టైమ్‌అవుట్‌లను తొలగించాము.</string>
+    <string name="wn_v149_string_audit_title">UI స్ట్రింగ్ &amp; కంట్రోల్ కవరేజ్ ఆడిటర్</string>
+    <string name="wn_v149_string_audit_desc">ui/ లోని ప్రతి R.string కీ strings.xml లో ఉందని నిర్ధారించడానికి UiButtonAndTextCoverageAuditTest జోడించబడింది.</string>
+    <string name="wn_v149_test_tags_wiring_title">వ్యూయర్ &amp; ఎడిటర్ టెస్ట్ ట్యాగ్‌ల అనుసంధానం</string>
+    <string name="wn_v149_test_tags_wiring_desc">నమ్మకమైన ఆటోమేటెడ్ UI తనిఖీ కోసం PhotoViewerScreen మరియు PhotoEditorScreen రూట్ కంటైనర్లకు ImavaTestTags జోడించబడ్డాయి.</string>
     <string name="wn_v148_audit_data_safety_title">ట్రాష్ &amp; తొలగింపు భద్రతా సవరణలు</string>
     <string name="wn_v148_audit_data_safety_desc">ట్రాష్ ఫిల్టర్ సరిచేయబడింది, ట్రాష్ ఖాళీ చేసే బటన్ తిరిగి వచ్చింది, 5,000 అంశాల పరిమితి తొలగించబడింది మరియు డబుల్ డిలీట్ నివారించబడింది.</string>
     <string name="wn_v148_paging_db_stability_title">పేజింగ్, Room DB &amp; ఇండెక్సింగ్ స్థిరత్వం</string>

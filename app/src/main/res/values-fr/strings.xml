@@ -1830,6 +1830,14 @@
     <string name="wn_v147_single_line_badge_desc">Affichage monoligne forcé pour les badges de durée vidéo afin que H:MM:SS reste lisible sur les petites colonnes.</string>
     <string name="wn_v147_duration_tests_title">Tests du formatage des durées</string>
     <string name="wn_v147_duration_tests_desc">Ajout de FormatUtilsTest couvrant durées courtes, moyennes et multi-heures dans les 13 langues.</string>
+    <string name="wn_v149_viewer_editor_matrix_title">Tests matrice Visionneuse et Éditeur</string>
+    <string name="wn_v149_viewer_editor_matrix_desc">Ajout de 30 tests UI Compose multi-appareils couvrant PhotoViewerScreen et PhotoEditorScreen sur 6 profils d’écran.</string>
+    <string name="wn_v149_ui_test_stability_title">Horloge déterministe pour tests UI</string>
+    <string name="wn_v149_ui_test_stability_desc">Ajout de pumpUi avec autoAdvance désactivé dans les suites UI multi-appareils, éliminant 24 timeouts AppNotIdleException en CI.</string>
+    <string name="wn_v149_string_audit_title">Auditeur de chaînes et contrôles UI</string>
+    <string name="wn_v149_string_audit_desc">Ajout de UiButtonAndTextCoverageAuditTest pour vérifier chaque clé R.string de ui/ et rapporter la couverture des boutons et popups.</string>
+    <string name="wn_v149_test_tags_wiring_title">Balises de test Visionneuse et Éditeur</string>
+    <string name="wn_v149_test_tags_wiring_desc">Ajout de ImavaTestTags sur les conteneurs racines de PhotoViewerScreen et PhotoEditorScreen pour des tests UI fiables.</string>
     <string name="wn_v148_audit_data_safety_title">Corrections sécurité corbeille et suppression</string>
     <string name="wn_v148_audit_data_safety_desc">Filtre Corbeille corrigé, bouton Vider la corbeille restauré, limite de 5 000 éléments supprimée et double suppression évitée après demande système.</string>
     <string name="wn_v148_paging_db_stability_title">Pagination, Room DB et indexation renforcées</string>

@@ -1830,6 +1830,14 @@
     <string name="wn_v147_single_line_badge_desc">சிறிய கிரிட் நெடுவரிசைகளில் H:MM:SS மடியாமல் இருக்க ஒற்றை வரி காட்சி சேர்க்கப்பட்டது.</string>
     <string name="wn_v147_duration_tests_title">நேர வடிவமைப்பு சோதனைகள்</string>
     <string name="wn_v147_duration_tests_desc">13 மொழிகளிலும் வினாடி, நிமிடம், மணி H:MM:SS வடிவங்களைச் சோதிக்க FormatUtilsTest சேர்க்கப்பட்டது.</string>
+    <string name="wn_v149_viewer_editor_matrix_title">பார்வையாளர் &amp; எடிட்டர் சாதன அணி சோதனைகள்</string>
+    <string name="wn_v149_viewer_editor_matrix_desc">6 திரை சுயவிவரங்களில் PhotoViewerScreen மற்றும் PhotoEditorScreen-க்கு 30 பல-சாதன Compose UI சோதனைகள் சேர்க்கப்பட்டன.</string>
+    <string name="wn_v149_ui_test_stability_title">நிலையான UI சோதனை கடிகாரத் திருத்தம்</string>
+    <string name="wn_v149_ui_test_stability_desc">பல-சாதன UI சோதனைகளில் pumpUi சேர்க்கப்பட்டு CI-இன் 24 AppNotIdleException காலாவதிகள் நீக்கப்பட்டன.</string>
+    <string name="wn_v149_string_audit_title">UI சரம் &amp; கட்டுப்பாட்டு உள்ளடக்க ஆய்வாளர்</string>
+    <string name="wn_v149_string_audit_desc">ui/-இன் ஒவ்வொரு R.string விசையும் strings.xml-இல் உள்ளதா எனச் சரிபார்க்க UiButtonAndTextCoverageAuditTest சேர்க்கப்பட்டது.</string>
+    <string name="wn_v149_test_tags_wiring_title">பார்வையாளர் &amp; எடிட்டர் சோதனை குறிச்சொற்கள்</string>
+    <string name="wn_v149_test_tags_wiring_desc">நம்பகமான தானியங்கி UI சரிபார்ப்புக்காக PhotoViewerScreen மற்றும் PhotoEditorScreen வேர் கொள்கலன்களில் ImavaTestTags இணைக்கப்பட்டன.</string>
     <string name="wn_v148_audit_data_safety_title">குப்பை &amp; நீக்கல் பாதுகாப்பு திருத்தங்கள்</string>
     <string name="wn_v148_audit_data_safety_desc">குப்பை வடிப்பான் சரிசெய்யப்பட்டது, குப்பையை காலி செய் பொத்தான் மீட்கப்பட்டது, 5,000 உருப்படி வரம்பு நீக்கப்பட்டது மற்றும் இரட்டை நீக்கல் தடுக்கப்பட்டது.</string>
     <string name="wn_v148_paging_db_stability_title">பேஜிங், Room DB &amp; அட்டவணைப்படுத்தல் உறுதித்தன்மை</string>

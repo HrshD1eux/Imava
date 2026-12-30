@@ -1830,6 +1830,14 @@
     <string name="wn_v147_single_line_badge_desc">Fixada a renderização numa só linha nas etiquetas de vídeo para que H:MM:SS não quebre em colunas compactas.</string>
     <string name="wn_v147_duration_tests_title">Testes de formatação de duração</string>
     <string name="wn_v147_duration_tests_desc">Adicionado FormatUtilsTest para validar durações curtas, médias e de várias horas em 13 idiomas.</string>
+    <string name="wn_v149_viewer_editor_matrix_title">Testes em matriz para Visualizador e Editor</string>
+    <string name="wn_v149_viewer_editor_matrix_desc">Adicionados 30 testes de UI em Compose cobrindo PhotoViewerScreen e PhotoEditorScreen em 6 perfis de ecrã.</string>
+    <string name="wn_v149_ui_test_stability_title">Relógio determinístico nos testes de UI</string>
+    <string name="wn_v149_ui_test_stability_desc">Adicionado pumpUi com autoAdvance desativado nas suites de UI multidispositivo, eliminando 24 timeouts AppNotIdleException em CI.</string>
+    <string name="wn_v149_string_audit_title">Auditor de strings e controlos de UI</string>
+    <string name="wn_v149_string_audit_desc">Adicionado UiButtonAndTextCoverageAuditTest para validar cada chave R.string em ui/ e reportar cobertura de botões e popups.</string>
+    <string name="wn_v149_test_tags_wiring_title">Etiquetas de teste no Visualizador e Editor</string>
+    <string name="wn_v149_test_tags_wiring_desc">Ligadas ImavaTestTags nos contentores raiz de PhotoViewerScreen e PhotoEditorScreen para verificação fiável de UI.</string>
     <string name="wn_v148_audit_data_safety_title">Correções de segurança da lixeira e exclusão</string>
     <string name="wn_v148_audit_data_safety_desc">Filtro da Lixeira corrigido, botão Esvaziar lixeira restaurado, limite de 5.000 itens removido ao excluir álbuns e proteção contra exclusão dupla após lixeira do sistema.</string>
     <string name="wn_v148_paging_db_stability_title">Estabilidade de paginação, Room DB e indexação</string>

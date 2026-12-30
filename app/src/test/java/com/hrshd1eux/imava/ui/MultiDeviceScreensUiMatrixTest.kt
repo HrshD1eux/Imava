@@ -58,6 +58,7 @@ class MultiDeviceScreensUiMatrixTest(private val profile: DeviceProfile) {
 
     @org.junit.Before
     fun resetDbSingleton() {
+        composeRule.mainClock.autoAdvance = false
         com.hrshd1eux.imava.data.database.GalleryDatabase.resetInstanceForTesting()
     }
 
@@ -80,7 +81,7 @@ class MultiDeviceScreensUiMatrixTest(private val profile: DeviceProfile) {
                 )
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "AboutLegalScreen/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 5)
     }
@@ -92,7 +93,7 @@ class MultiDeviceScreensUiMatrixTest(private val profile: DeviceProfile) {
                 OpenSourceLicensesScreen(onBackClick = {})
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "OpenSourceLicensesScreen/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 2)
     }
@@ -104,7 +105,7 @@ class MultiDeviceScreensUiMatrixTest(private val profile: DeviceProfile) {
                 PermissionsTransparencyScreen(onBackClick = {})
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "PermissionsTransparencyScreen/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 1)
     }
@@ -117,7 +118,7 @@ class MultiDeviceScreensUiMatrixTest(private val profile: DeviceProfile) {
                 WhatsNewDialog(onDismissRequest = { dismissed = true })
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "WhatsNewDialog/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 2)
     }
@@ -130,7 +131,7 @@ class MultiDeviceScreensUiMatrixTest(private val profile: DeviceProfile) {
                 AppLockScreen(onUnlockClick = { unlocked = true })
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "AppLockScreen/${profile.name}")
         composeRule.onNodeWithText(context.getString(R.string.app_unlock_button))
             .performClick()
@@ -151,7 +152,7 @@ class MultiDeviceScreensUiMatrixTest(private val profile: DeviceProfile) {
                 WebDavSettingsDialog(allItems = listOf(TestMediaFixtures.photo(1L)), onDismiss = {})
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "WebDavSettingsDialog/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 4)
     }
@@ -164,7 +165,7 @@ class MultiDeviceScreensUiMatrixTest(private val profile: DeviceProfile) {
                 VaultSettingsScreen(viewModel = mockVm, onBackClick = {}, onVaultDeleted = {})
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "VaultSettingsScreen/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 4)
     }
@@ -176,7 +177,7 @@ class MultiDeviceScreensUiMatrixTest(private val profile: DeviceProfile) {
                 ImavaDropHistoryDialog(onDismissRequest = {})
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "ImavaDropHistoryDialog/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 1)
     }
@@ -190,7 +191,7 @@ class MultiDeviceScreensUiMatrixTest(private val profile: DeviceProfile) {
                     MotionPhotoExportDialog(videoFile = dummyFile, baseName = "MOTION_1", onDismiss = {})
                 }
             }
-            composeRule.waitForIdle()
+            RuthlessUiAssertions.pumpUi(composeRule)
             RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "MotionPhotoExportDialog/${profile.name}")
         } finally {
             dummyFile.delete()
@@ -208,7 +209,7 @@ class MultiDeviceScreensUiMatrixTest(private val profile: DeviceProfile) {
                 )
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "VideoTrimDialog/${profile.name}")
     }
 }

@@ -89,6 +89,8 @@ import com.hrshd1eux.imava.core.util.PhotoEditorUtils
 import com.hrshd1eux.imava.core.util.PhotoMarkupUtils
 import com.hrshd1eux.imava.data.model.MediaItem
 import com.hrshd1eux.imava.ui.MainViewModel
+import com.hrshd1eux.imava.ui.common.ImavaTestTags
+import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -487,6 +489,7 @@ fun PhotoEditorScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .testTag(ImavaTestTags.OVERLAY_EDITOR)
             .background(Color.Black)
     ) {
 

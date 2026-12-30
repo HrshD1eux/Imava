@@ -23,6 +23,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,6 +54,11 @@ class MultiDeviceMainScreensUiMatrixTest(private val profile: DeviceProfile) {
             DeviceProfile.FOLDABLE_UNFOLDED,
             DeviceProfile.TABLET_LANDSCAPE
         ).map { arrayOf(it) }
+    }
+
+    @Before
+    fun setUp() {
+        composeRule.mainClock.autoAdvance = false
     }
 
     private fun buildPopulatedViewModel(): MainViewModel {
@@ -137,7 +143,7 @@ class MultiDeviceMainScreensUiMatrixTest(private val profile: DeviceProfile) {
                 TimelineScreen(viewModel = vm)
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "TimelineScreen/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 3)
     }
@@ -150,7 +156,7 @@ class MultiDeviceMainScreensUiMatrixTest(private val profile: DeviceProfile) {
                 AlbumsScreen(viewModel = vm)
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "AlbumsScreen/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 3)
     }
@@ -163,7 +169,7 @@ class MultiDeviceMainScreensUiMatrixTest(private val profile: DeviceProfile) {
                 SearchScreen(viewModel = vm)
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "SearchScreen/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 2)
     }
@@ -176,7 +182,7 @@ class MultiDeviceMainScreensUiMatrixTest(private val profile: DeviceProfile) {
                 DuplicateFinderScreen(viewModel = vm, onBackClick = {})
             }
         }
-        composeRule.waitForIdle()
+        RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "DuplicateFinderScreen/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 1)
     }
