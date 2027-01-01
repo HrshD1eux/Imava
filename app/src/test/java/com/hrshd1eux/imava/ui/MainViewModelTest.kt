@@ -145,7 +145,7 @@ class MainViewModelTest {
         
         testDispatcher.scheduler.advanceUntilIdle()
 
-        coVerify(exactly = 1) { mockRepository.deleteMetadataPermanently(55L) }
+        coVerify(exactly = 1) { mockRepository.rollbackPendingVaultHide(55L) }
         assertNull(viewModel.pendingActionItem)
     }
 

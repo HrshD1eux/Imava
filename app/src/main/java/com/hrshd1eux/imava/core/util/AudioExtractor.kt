@@ -105,19 +105,29 @@ object AudioExtractor {
             val targetUri = context.contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, contentValues)
                 ?: return@withContext null
 
-            context.contentResolver.openOutputStream(targetUri)?.use { out ->
-                tempFile.inputStream().use { input ->
-                    input.copyTo(out)
+            val published = try {
+                val out = context.contentResolver.openOutputStream(targetUri)
+                    ?: throw java.io.IOException("Cannot open output stream for extracted audio: $targetUri")
+                val copied = out.use { dst ->
+                    tempFile.inputStream().use { input -> input.copyTo(dst) }
                 }
+                if (copied <= 0L) {
+                    throw java.io.IOException("Extracted audio wrote 0 bytes: $targetUri")
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    contentValues.clear()
+                    contentValues.put(MediaStore.Audio.Media.IS_PENDING, 0)
+                    if (context.contentResolver.update(targetUri, contentValues, null, null) <= 0) {
+                        throw java.io.IOException("Failed to clear IS_PENDING on extracted audio: $targetUri")
+                    }
+                }
+                true
+            } catch (_: Exception) {
+                try { context.contentResolver.delete(targetUri, null, null) } catch (_: Exception) {}
+                false
             }
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                contentValues.clear()
-                contentValues.put(MediaStore.Audio.Media.IS_PENDING, 0)
-                context.contentResolver.update(targetUri, contentValues, null, null)
-            }
-
-            targetUri
+            if (published) targetUri else null
         } catch (e: Exception) {
             e.printStackTrace()
             null

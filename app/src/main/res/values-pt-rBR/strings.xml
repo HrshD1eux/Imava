@@ -835,6 +835,10 @@
     <string name="timeline_tag_suggestions">Sugestões da mídia:</string>
     <string name="timeline_add_btn">Adicionar</string>
     <string name="timeline_drag_reorder_cd">Pressione e arraste para reordenar</string>
+    <string name="timeline_delete_tag_cd">Excluir tag de todas as fotos</string>
+    <string name="timeline_delete_tag_title">Excluir tag</string>
+    <string name="timeline_delete_tag_confirm_fmt">Excluir #%1$s de todas as fotos, vídeos, Cofre e Lixeira? Seus arquivos de mídia NÃO serão excluídos.</string>
+    <string name="timeline_delete_tag_action">Excluir tag</string>
     <string name="timeline_edit_tag_cd">Editar tag</string>
     <string name="timeline_hide_filter_cd">Ocultar ou excluir filtro</string>
     <string name="timeline_hidden_filters_fmt">Filtros ocultos / excluídos (%1$d)</string>
@@ -1846,4 +1850,14 @@
     <string name="wn_v148_vault_drop_fixes_desc">Detecção do cofre restrita às pastas privadas do app, fim da gravação antecipada em cache, porta efêmera corrigida no Imava Drop e 0 erros de Lint.</string>
     <string name="wn_v148_test_suite_lint_title">Suíte de testes ampliada e CI Pixel 6 Pro</string>
     <string name="wn_v148_test_suite_lint_desc">Mais de 360 novos testes unitários, migrações Room, HTTP, P2P, E2E, matriz UI multidispositivo e testes instrumentados no Pixel 6 Pro API 35 (588 no total).</string>
+
+    <!-- What's New v1.1.150 -->
+    <string name="wn_v150_tag_paging_fix_title">Correção de duplicados e fotos sumindo entre tag e Tudo</string>
+    <string name="wn_v150_tag_paging_fix_desc">Promoção ao snapshot canônico, deduplicação de caminhos, ordenação determinística (dateTaken, id) e limpeza da #tag ativa ao tocar em Tudo.</string>
+    <string name="wn_v150_tag_delete_rename_title">Exclusão e renomeação global de tags</string>
+    <string name="wn_v150_tag_delete_rename_desc">Adicionado Excluir tag com confirmação ao lado de Ocultar em Gerenciar filtros, atualizando fotos, vídeos, Cofre e Lixeira sem apagar arquivos.</string>
+    <string name="wn_v150_data_safety_hardening_title">Segurança não destrutiva e correção de vazamentos</string>
+    <string name="wn_v150_data_safety_hardening_desc">Verificação de gravações no Cofre/mover/MediaStore, remoção de exclusão recursiva cega, correção do vazamento de ImageLoader e bytes negativos.</string>
+    <string name="wn_v150_test_coverage_expansion_title">706 testes e maior cobertura</string>
+    <string name="wn_v150_test_coverage_expansion_desc">Testes JVM expandidos para 85 suítes (706 testes) em ambas as variantes, cobrindo WebDAV, serviço P2P, biometria/papel de parede/OCR, metadados e falhas.</string>
 </resources>

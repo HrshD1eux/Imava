@@ -150,25 +150,19 @@ class MultiDeviceViewerAndEditorUiMatrixTest(private val profile: DeviceProfile)
         }
         RuthlessUiAssertions.pumpUi(composeRule, advanceMs = 250L, frames = 3)
 
-        // Tap Favorite button if visible
-        val favNodes = composeRule.onAllNodes(
+        // Tap Favorite button unconditionally (must exist on a normal photo)
+        composeRule.onNode(
             androidx.compose.ui.test.hasContentDescription(context.getString(R.string.action_favorite), substring = true)
-        )
-        if (favNodes.fetchSemanticsNodes().isNotEmpty()) {
-            favNodes[0].performClick()
-            RuthlessUiAssertions.pumpUi(composeRule)
-            verify(atLeast = 1) { vm.toggleFavorite(any()) }
-        }
+        ).assertExists().performClick()
+        RuthlessUiAssertions.pumpUi(composeRule)
+        verify(atLeast = 1) { vm.toggleFavorite(any()) }
 
-        // Tap More Options menu and assert zero format leaks in DropdownMenu items
-        val moreNodes = composeRule.onAllNodes(
+        // Tap More Options menu unconditionally and assert zero format leaks in DropdownMenu items
+        composeRule.onNode(
             androidx.compose.ui.test.hasContentDescription(context.getString(R.string.viewer_more_options_cd), substring = true)
-        )
-        if (moreNodes.fetchSemanticsNodes().isNotEmpty()) {
-            moreNodes[0].performClick()
-            RuthlessUiAssertions.pumpUi(composeRule, advanceMs = 200L, frames = 3)
-            RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "PhotoViewer_OverflowMenu")
-        }
+        ).assertExists().performClick()
+        RuthlessUiAssertions.pumpUi(composeRule, advanceMs = 200L, frames = 3)
+        RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "PhotoViewer_OverflowMenu")
     }
 
     @Test

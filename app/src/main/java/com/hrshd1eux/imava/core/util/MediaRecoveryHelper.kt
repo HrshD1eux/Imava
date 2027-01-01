@@ -1003,15 +1003,21 @@ object MediaRecoveryHelper {
                     false
                 }
                 if (copiedOk) {
-                    try {
+                    val published = try {
                         resolver.update(
                             insertedUri,
                             ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) },
                             null,
                             null
-                        )
-                    } catch (_: Exception) {}
-                    return true
+                        ) > 0
+                    } catch (_: Exception) {
+                        false
+                    }
+                    if (published) {
+                        return true
+                    } else {
+                        try { resolver.delete(insertedUri, null, null) } catch (_: Exception) {}
+                    }
                 } else {
                     try { resolver.delete(insertedUri, null, null) } catch (_: Exception) {}
                 }

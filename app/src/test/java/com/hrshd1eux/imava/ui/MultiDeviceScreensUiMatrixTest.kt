@@ -2,8 +2,11 @@ package com.hrshd1eux.imava.ui
 
 import android.content.Context
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import com.hrshd1eux.imava.R
 import com.hrshd1eux.imava.testutil.DeviceProfile
@@ -84,6 +87,19 @@ class MultiDeviceScreensUiMatrixTest(private val profile: DeviceProfile) {
         RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "AboutLegalScreen/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 5)
+
+        composeRule.onNodeWithContentDescription(context.getString(R.string.about_back_to_settings)).performClick()
+        RuthlessUiAssertions.pumpUi(composeRule)
+        assertTrue("Expected Back callback on AboutLegalScreen!", back)
+        val permNode = composeRule.onNodeWithText(context.getString(R.string.about_perm_transparency))
+        permNode.performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        RuthlessUiAssertions.pumpUi(composeRule)
+        assertTrue("Expected Permissions callback on AboutLegalScreen!", openedPerms)
+        composeRule.onNodeWithText(context.getString(R.string.about_licenses_title))
+            .performScrollTo()
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        RuthlessUiAssertions.pumpUi(composeRule)
+        assertTrue("Expected Licenses callback on AboutLegalScreen!", openedLicenses)
     }
 
     @Test
@@ -121,6 +137,9 @@ class MultiDeviceScreensUiMatrixTest(private val profile: DeviceProfile) {
         RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "WhatsNewDialog/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 2)
+        composeRule.onNodeWithContentDescription(context.getString(R.string.action_close)).performClick()
+        RuthlessUiAssertions.pumpUi(composeRule)
+        assertTrue("Expected Close button to dismiss WhatsNewDialog!", dismissed)
     }
 
     @Test

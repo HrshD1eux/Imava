@@ -129,22 +129,29 @@ object VideoMuterUtil {
 
         val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: return null
         try {
-            resolver.openOutputStream(uri)?.use { out ->
+            val out = resolver.openOutputStream(uri)
+                ?: throw java.io.IOException("Cannot open output stream for muted video: $uri")
+            val copied = out.use { dst ->
                 FileInputStream(sourceFile).use { input ->
-                    input.copyTo(out)
+                    input.copyTo(dst)
                 }
+            }
+            if (copied <= 0L) {
+                throw java.io.IOException("Muted video wrote 0 bytes: $uri")
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 values.clear()
                 values.put(MediaStore.Video.Media.IS_PENDING, 0)
-                resolver.update(uri, values, null, null)
+                if (resolver.update(uri, values, null, null) <= 0) {
+                    throw java.io.IOException("Failed to clear IS_PENDING on muted video: $uri")
+                }
             } else {
                 android.media.MediaScannerConnection.scanFile(context, arrayOf(sourceFile.absolutePath), null, null)
             }
             return uri
         } catch (e: Exception) {
             e.printStackTrace()
-            resolver.delete(uri, null, null)
+            try { resolver.delete(uri, null, null) } catch (_: Exception) {}
             return null
         }
     }

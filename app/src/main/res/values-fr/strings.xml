@@ -835,6 +835,10 @@
     <string name="timeline_tag_suggestions">Suggestions des médias :</string>
     <string name="timeline_add_btn">Ajouter</string>
     <string name="timeline_drag_reorder_cd">Appuyez et glissez pour réorganiser</string>
+    <string name="timeline_delete_tag_cd">Supprimer l\'étiquette de toutes les photos</string>
+    <string name="timeline_delete_tag_title">Supprimer l\'étiquette</string>
+    <string name="timeline_delete_tag_confirm_fmt">Supprimer #%1$s de toutes les photos, vidéos, Coffre et Corbeille ? Vos fichiers multimédias ne seront PAS supprimés.</string>
+    <string name="timeline_delete_tag_action">Supprimer l\'étiquette</string>
     <string name="timeline_edit_tag_cd">Modifier le tag</string>
     <string name="timeline_hide_filter_cd">Masquer ou supprimer le filtre</string>
     <string name="timeline_hidden_filters_fmt">Filtres masqués / supprimés (%1$d)</string>
@@ -1846,4 +1850,14 @@
     <string name="wn_v148_vault_drop_fixes_desc">Détection du coffre limitée aux dossiers privés, fin des écritures anticipées en cache, port éphémère corrigé dans Imava Drop et 0 erreur Lint.</string>
     <string name="wn_v148_test_suite_lint_title">Suite de tests élargie et CI Pixel 6 Pro</string>
     <string name="wn_v148_test_suite_lint_desc">Plus de 360 nouveaux tests unitaires, migrations Room, HTTP, P2P, E2E, matrice UI multi-appareils et tests instrumentés Pixel 6 Pro API 35 (588 au total).</string>
+
+    <!-- What's New v1.1.150 -->
+    <string name="wn_v150_tag_paging_fix_title">Correction des doublons et photos manquantes entre #tag et Tout</string>
+    <string name="wn_v150_tag_paging_fix_desc">Utilisation d\'un instantané canonique, déduplication des chemins, tri déterministe (dateTaken, id) et réinitialisation du #tag actif lors de la sélection de Tout.</string>
+    <string name="wn_v150_tag_delete_rename_title">Suppression et renommage global des tags</string>
+    <string name="wn_v150_tag_delete_rename_desc">Ajout de Supprimer le tag avec confirmation à côté de Masquer dans Gérer les filtres, mis à jour dans toutes les photos, vidéos, Coffre et Corbeille sans supprimer les fichiers.</string>
+    <string name="wn_v150_data_safety_hardening_title">Sécurité non destructive et correctifs de fuites</string>
+    <string name="wn_v150_data_safety_hardening_desc">Vérification des écritures Coffre/déplacement/MediaStore, suppression des effacements récursifs aveugles, correction de la fuite ImageLoader et des octets négatifs.</string>
+    <string name="wn_v150_test_coverage_expansion_title">706 tests et couverture élargie</string>
+    <string name="wn_v150_test_coverage_expansion_desc">Tests JVM portés à 85 suites (706 tests) sur les deux variantes : synchro WebDAV, service P2P, biométrie/fond d\'écran/OCR, métadonnées et injection de pannes.</string>
 </resources>

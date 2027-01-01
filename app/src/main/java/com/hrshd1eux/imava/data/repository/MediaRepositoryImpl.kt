@@ -68,7 +68,7 @@ class MediaRepositoryImpl @Inject constructor(
     )
 
     private val fullListSnapshotCache = java.util.concurrent.ConcurrentHashMap<PagedSnapshotKey, Pair<Long, List<MediaItem>>>()
-    private val FULL_SNAPSHOT_TTL_MS = 10_000L
+    private val FULL_SNAPSHOT_TTL_MS = 60_000L
 
     private fun invalidateSnapshotCache() {
         fullListSnapshotCache.clear()
@@ -228,23 +228,41 @@ class MediaRepositoryImpl @Inject constructor(
             else -> null
         }
 
+    private fun normalizeTagToken(raw: String): String =
+        raw.trim().removePrefix("#").removePrefix("+").trim()
+
+    private fun normalizePathKey(path: String): String =
+        path.trim().lowercase(java.util.Locale.ROOT)
+
     private fun deduplicateAndSort(items: List<MediaItem>, isAscending: Boolean): List<MediaItem> {
         if (items.isEmpty()) return emptyList()
+        val byPathIndex = HashMap<String, Int>(items.size)
         val seenIds = HashSet<Long>(items.size)
-        val seenPaths = HashSet<String>(items.size)
         val unique = ArrayList<MediaItem>(items.size)
         for (item in items) {
-            val pathUnique = item.path.isBlank() || item.path !in seenPaths
-            if (pathUnique && item.id !in seenIds) {
-                seenIds.add(item.id)
-                if (item.path.isNotBlank()) seenPaths.add(item.path)
-                unique.add(item)
+            if (item.id in seenIds) continue
+            val pathKey = if (item.path.isNotBlank()) normalizePathKey(item.path) else ""
+            if (pathKey.isNotEmpty()) {
+                val existingIdx = byPathIndex[pathKey]
+                if (existingIdx != null) {
+                    val existing = unique[existingIdx]
+                    // Always prefer positive MediaStore _ID over negative discovered FNV-1a ID on path overlap
+                    if (existing.id < 0L && item.id > 0L) {
+                        seenIds.remove(existing.id)
+                        seenIds.add(item.id)
+                        unique[existingIdx] = item
+                    }
+                    continue
+                }
+                byPathIndex[pathKey] = unique.size
             }
+            seenIds.add(item.id)
+            unique.add(item)
         }
         return if (isAscending) {
-            unique.sortedBy { it.dateTaken }
+            unique.sortedWith(compareBy<MediaItem> { it.dateTaken }.thenBy { it.id })
         } else {
-            unique.sortedByDescending { it.dateTaken }
+            unique.sortedWith(compareByDescending<MediaItem> { it.dateTaken }.thenByDescending { it.id })
         }
     }
 
@@ -398,6 +416,7 @@ class MediaRepositoryImpl @Inject constructor(
         } else {
             // Fast first-paint loop (offset == 0) before the canonical snapshot warms in full.
             var storeExhausted = false
+            var hasCustomDateOverride = false
             while (resultList.size < limit) {
                 val remaining = limit - resultList.size
                 val fetchBatch = minOf(remaining, 500)
@@ -415,6 +434,9 @@ class MediaRepositoryImpl @Inject constructor(
                 }
                 val ids = rawMedia.map { it.id }
                 val metaMap = getMetadataForMediaIdsChunked(ids).associateBy { it.mediaId }
+                if (metaMap.values.any { it.dateTaken > 0L }) {
+                    hasCustomDateOverride = true
+                }
                 val filtered = rawMedia.map { applyMetadata(it, metaMap[it.id]) }.filter { item ->
                     !item.isHidden && !item.isTrashed &&
                     item.id !in trashedIds && item.id !in hiddenIds &&
@@ -434,6 +456,21 @@ class MediaRepositoryImpl @Inject constructor(
                     storeExhausted = true
                     break
                 }
+            }
+
+            // CRITICAL: When more MediaStore rows exist beyond this window AND third-party media
+            // or custom Room dateTaken overrides are present, promote to the single canonical
+            // snapshot so Page 0 and Page 1 NEVER drift, duplicate (negative vs positive ID), or skip items.
+            if (!storeExhausted && (thirdPartyMedia.isNotEmpty() || hasCustomDateOverride)) {
+                val fullSnapshot = loadMediaPaged(
+                    limit = Int.MAX_VALUE,
+                    offset = 0,
+                    bucketId = bucketId,
+                    bucketIds = bucketIds,
+                    sortOrder = sortOrder,
+                    mediaType = mediaType
+                )
+                return@withContext if (fullSnapshot.size > limit) fullSnapshot.subList(0, limit).toList() else fullSnapshot
             }
 
             if (thirdPartyMedia.isNotEmpty()) {
@@ -610,18 +647,37 @@ class MediaRepositoryImpl @Inject constructor(
                     if (targetUri != null) {
                         var decryptSuccess = false
                         try {
-                            resolver.openOutputStream(targetUri)?.use { output ->
-                                vaultFile.inputStream().use { input ->
-                                    com.hrshd1eux.imava.core.util.VaultCrypto.decrypt(input, output)
+                            val outputStream = resolver.openOutputStream(targetUri)
+                                ?: throw java.io.IOException("Cannot open output stream for vault restore: $targetUri")
+                            var bytesWritten = 0L
+                            outputStream.use { rawOut ->
+                                val countingOut = object : java.io.FilterOutputStream(rawOut) {
+                                    override fun write(b: Int) {
+                                        out.write(b)
+                                        bytesWritten++
+                                    }
+                                    override fun write(b: ByteArray, off: Int, len: Int) {
+                                        out.write(b, off, len)
+                                        bytesWritten += len
+                                    }
                                 }
+                                vaultFile.inputStream().use { input ->
+                                    com.hrshd1eux.imava.core.util.VaultCrypto.decrypt(input, countingOut)
+                                }
+                                countingOut.flush()
                             }
-                            decryptSuccess = true
+                            if (bytesWritten <= 0L) {
+                                throw java.io.IOException("Vault decrypt produced 0 bytes for $targetUri")
+                            }
                             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
                                 contentValues.clear()
                                 contentValues.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0)
-                                resolver.update(targetUri, contentValues, null, null)
+                                val updated = resolver.update(targetUri, contentValues, null, null)
+                                if (updated <= 0) {
+                                    throw java.io.IOException("Failed to publish restored vault item (IS_PENDING=0): $targetUri")
+                                }
                             }
-
+                            decryptSuccess = true
 
                             try {
                                 android.media.MediaScannerConnection.scanFile(
@@ -638,7 +694,7 @@ class MediaRepositoryImpl @Inject constructor(
                             metadataDao.delete(currentMeta)
                         } catch (e: Exception) {
                             if (!decryptSuccess) {
-                                resolver.delete(targetUri, null, null)
+                                try { resolver.delete(targetUri, null, null) } catch (_: Exception) {}
                             }
                             throw e
                         }
@@ -674,13 +730,15 @@ class MediaRepositoryImpl @Inject constructor(
                 throw java.io.IOException("Vault encryption failed: file is empty")
             }
 
-            if (vaultFile.exists()) vaultFile.delete()
-            tempVaultFile.renameTo(vaultFile)
-            
+            if (!commitTempVaultFile(tempVaultFile, vaultFile)) {
+                tempVaultFile.delete()
+                throw java.io.IOException("Vault encryption failed: could not commit encrypted file")
+            }
+
             val duration = if (mediaItem is MediaItem.Video) mediaItem.durationMs else 0L
             val entity = MediaMetadataEntity(
                 mediaId = mediaItem.id,
-                isFavorite = mediaItem.isFavorite,
+                isFavorite = mediaItem.isFavorite || (currentMeta?.isFavorite == true),
                 isHidden = true,
                 isTrashed = false,
                 originalPath = mediaItem.path,
@@ -692,7 +750,8 @@ class MediaRepositoryImpl @Inject constructor(
                 height = mediaItem.height,
                 bucketId = mediaItem.bucketId,
                 bucketName = mediaItem.bucketName,
-                durationMs = duration
+                durationMs = duration,
+                tags = currentMeta?.tags ?: mediaItem.tags.joinToString(",")
             )
             metadataDao.insertOrUpdate(entity)
 
@@ -1148,6 +1207,72 @@ class MediaRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun rollbackPendingVaultHide(mediaId: Long) {
+        val meta = metadataDao.getMetadataForMedia(mediaId)
+        if (meta != null) {
+            if (meta.vaultPath.isNotEmpty()) {
+                val secureShred = com.hrshd1eux.imava.core.util.FileShredderUtil.isSecureShredEnabled(context)
+                val vaultFile = java.io.File(meta.vaultPath)
+                if (vaultFile.exists()) {
+                    if (secureShred) {
+                        try { com.hrshd1eux.imava.core.util.FileShredderUtil.shredFile(vaultFile) } catch (_: Exception) { vaultFile.delete() }
+                    } else {
+                        vaultFile.delete()
+                    }
+                }
+                val metaFile = java.io.File(meta.vaultPath + ".meta")
+                if (metaFile.exists()) {
+                    if (secureShred) {
+                        try { com.hrshd1eux.imava.core.util.FileShredderUtil.shredFile(metaFile) } catch (_: Exception) { metaFile.delete() }
+                    } else {
+                        metaFile.delete()
+                    }
+                }
+                com.hrshd1eux.imava.core.util.VaultCacheManager.removeCachedFile(context, mediaId)
+            }
+            if (meta.isFavorite || meta.tags.isNotBlank() || meta.isTrashed) {
+                metadataDao.insertOrUpdate(meta.copy(isHidden = false, vaultPath = ""))
+            } else {
+                metadataDao.delete(meta)
+                try { ocrDao?.deleteOcr(mediaId) } catch (_: Exception) {}
+            }
+        }
+        invalidateHiddenTrashedCache()
+    }
+
+    private fun commitTempVaultFile(tempFile: java.io.File, targetFile: java.io.File): Boolean {
+        if (!tempFile.exists() || tempFile.length() <= 0L) return false
+        val expectedLength = tempFile.length()
+        if (tempFile.renameTo(targetFile) && targetFile.exists() && targetFile.length() == expectedLength) {
+            return true
+        }
+        val backupFile = if (targetFile.exists()) {
+            java.io.File(targetFile.parentFile, "${targetFile.name}.bak").also {
+                if (it.exists()) it.delete()
+                if (!targetFile.renameTo(it)) return false
+            }
+        } else null
+        return try {
+            val moved = tempFile.renameTo(targetFile) || run {
+                tempFile.copyTo(targetFile, overwrite = true)
+                targetFile.exists() && targetFile.length() == expectedLength
+            }
+            if (moved && targetFile.exists() && targetFile.length() == expectedLength) {
+                if (tempFile.exists()) tempFile.delete()
+                backupFile?.delete()
+                true
+            } else {
+                if (targetFile.exists()) targetFile.delete()
+                backupFile?.renameTo(targetFile)
+                false
+            }
+        } catch (_: Exception) {
+            if (targetFile.exists()) targetFile.delete()
+            backupFile?.renameTo(targetFile)
+            false
+        }
+    }
+
     override suspend fun deleteMetadataPermanently(mediaId: Long) {
         val trashDir = java.io.File(context.filesDir, "imava_trash")
         if (trashDir.exists()) {
@@ -1379,8 +1504,11 @@ class MediaRepositoryImpl @Inject constructor(
 
     override suspend fun updateMediaTags(mediaId: Long, tags: List<String>) = withContext(Dispatchers.IO) {
         val currentMeta = metadataDao.getMetadataForMedia(mediaId) ?: MediaMetadataEntity(mediaId = mediaId)
-        val tagStr = tags.joinToString(",")
-        metadataDao.insertOrUpdate(currentMeta.copy(tags = tagStr))
+        val seenLower = HashSet<String>()
+        val normalized = tags.map { normalizeTagToken(it) }.filter { token ->
+            token.isNotEmpty() && seenLower.add(token.lowercase(java.util.Locale.ROOT))
+        }
+        metadataDao.insertOrUpdate(currentMeta.copy(tags = normalized.joinToString(",")))
         invalidateSnapshotCache()
     }
 
@@ -1390,20 +1518,92 @@ class MediaRepositoryImpl @Inject constructor(
         tagsToRemove: Set<String>
     ) = withContext(Dispatchers.IO) {
         if (itemIds.isEmpty()) return@withContext
+        val normalizedRemove = tagsToRemove.map { normalizeTagToken(it).lowercase(java.util.Locale.ROOT) }
+            .filter { it.isNotEmpty() }.toSet()
+        val normalizedAdd = tagsToAdd.map { normalizeTagToken(it) }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase(java.util.Locale.ROOT) }
+
         val metaList = getMetadataForMediaIdsChunked(itemIds.toList()).associateBy { it.mediaId }
         val updated = itemIds.map { id ->
             val existing = metaList[id] ?: MediaMetadataEntity(mediaId = id)
-            val currentTags = if (existing.tags.isNotBlank()) {
-                existing.tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toMutableSet()
-            } else {
-                mutableSetOf()
+            val byLower = LinkedHashMap<String, String>()
+            if (existing.tags.isNotBlank()) {
+                existing.tags.split(",").forEach { raw ->
+                    val clean = normalizeTagToken(raw)
+                    val key = clean.lowercase(java.util.Locale.ROOT)
+                    if (clean.isNotEmpty() && key !in normalizedRemove) {
+                        byLower.putIfAbsent(key, clean)
+                    }
+                }
             }
-            currentTags.addAll(tagsToAdd)
-            currentTags.removeAll(tagsToRemove)
-            existing.copy(tags = currentTags.sorted().joinToString(","))
+            normalizedAdd.forEach { addTag ->
+                val key = addTag.lowercase(java.util.Locale.ROOT)
+                if (key !in normalizedRemove) {
+                    byLower.putIfAbsent(key, addTag)
+                }
+            }
+            existing.copy(tags = byLower.values.sortedWith(String.CASE_INSENSITIVE_ORDER).joinToString(","))
         }
         metadataDao.insertOrUpdateBatch(updated)
         invalidateSnapshotCache()
+    }
+
+    override suspend fun deleteTagFromAllMedia(tag: String): Int = withContext(Dispatchers.IO) {
+        val targetLower = normalizeTagToken(tag).lowercase(java.util.Locale.ROOT)
+        if (targetLower.isEmpty()) return@withContext 0
+        val allMeta = try { metadataDao.getAllMetadata() } catch (_: Exception) { return@withContext 0 }
+        val changed = mutableListOf<MediaMetadataEntity>()
+        for (entity in allMeta) {
+            if (entity.tags.isBlank()) continue
+            val tokens = entity.tags.split(",").map { normalizeTagToken(it) }.filter { it.isNotEmpty() }
+            val remaining = tokens.filterNot { it.lowercase(java.util.Locale.ROOT) == targetLower }
+            if (remaining.size != tokens.size) {
+                val deduped = remaining.distinctBy { it.lowercase(java.util.Locale.ROOT) }
+                changed.add(entity.copy(tags = deduped.joinToString(",")))
+            }
+        }
+        if (changed.isNotEmpty()) {
+            changed.chunked(500).forEach { chunk ->
+                metadataDao.insertOrUpdateBatch(chunk)
+            }
+            invalidateSnapshotCache()
+        }
+        changed.size
+    }
+
+    override suspend fun renameTagAcrossAllMedia(oldTag: String, newTag: String): Int = withContext(Dispatchers.IO) {
+        val oldLower = normalizeTagToken(oldTag).lowercase(java.util.Locale.ROOT)
+        val cleanNew = normalizeTagToken(newTag)
+        val newLower = cleanNew.lowercase(java.util.Locale.ROOT)
+        if (oldLower.isEmpty() || cleanNew.isEmpty()) return@withContext 0
+        val allMeta = try { metadataDao.getAllMetadata() } catch (_: Exception) { return@withContext 0 }
+        val changed = mutableListOf<MediaMetadataEntity>()
+        for (entity in allMeta) {
+            if (entity.tags.isBlank()) continue
+            val rawTokens = entity.tags.split(",").map { normalizeTagToken(it) }.filter { it.isNotEmpty() }
+            if (rawTokens.none { it.lowercase(java.util.Locale.ROOT) == oldLower }) continue
+            val byLower = LinkedHashMap<String, String>()
+            for (token in rawTokens) {
+                val lower = token.lowercase(java.util.Locale.ROOT)
+                if (lower == oldLower) {
+                    byLower.putIfAbsent(newLower, cleanNew)
+                } else {
+                    byLower.putIfAbsent(lower, token)
+                }
+            }
+            val updatedTags = byLower.values.sortedWith(String.CASE_INSENSITIVE_ORDER).joinToString(",")
+            if (updatedTags != entity.tags) {
+                changed.add(entity.copy(tags = updatedTags))
+            }
+        }
+        if (changed.isNotEmpty()) {
+            changed.chunked(500).forEach { chunk ->
+                metadataDao.insertOrUpdateBatch(chunk)
+            }
+            invalidateSnapshotCache()
+        }
+        changed.size
     }
 
     override suspend fun scanSecondaryMediaDirectories(): com.hrshd1eux.imava.data.media.DeepScanResult = mediaStoreDataSource.scanSecondaryMediaDirectories()
@@ -1746,8 +1946,10 @@ class MediaRepositoryImpl @Inject constructor(
                 return@withContext false
             }
 
-            if (vaultFile.exists()) vaultFile.delete()
-            tempVaultFile.renameTo(vaultFile)
+            if (!commitTempVaultFile(tempVaultFile, vaultFile)) {
+                tempVaultFile.delete()
+                return@withContext false
+            }
 
             val finalSize = if (size > 0L) size else vaultFile.length()
             val entity = MediaMetadataEntity(
@@ -1796,7 +1998,9 @@ class MediaRepositoryImpl @Inject constructor(
                 }
             } catch (_: Exception) {}
 
-            try { resolver.delete(uri, null, null) } catch (_: Exception) {}
+            if (vaultFile.exists() && vaultFile.length() > 0L) {
+                try { resolver.delete(uri, null, null) } catch (_: Exception) {}
+            }
             true
         } catch (e: Exception) {
             e.printStackTrace()
@@ -1831,8 +2035,10 @@ class MediaRepositoryImpl @Inject constructor(
                 tempVaultFile.delete()
                 return@withContext false
             }
-            if (vaultFile.exists()) vaultFile.delete()
-            tempVaultFile.renameTo(vaultFile)
+            if (!commitTempVaultFile(tempVaultFile, vaultFile)) {
+                tempVaultFile.delete()
+                return@withContext false
+            }
 
             val entity = MediaMetadataEntity(
                 mediaId = newId,
@@ -1909,18 +2115,29 @@ class MediaRepositoryImpl @Inject constructor(
         deletedCount
     }
 
-    private suspend fun scanFileSuspend(context: Context, path: String): Uri? =
+    private suspend fun scanFileSuspend(
+        context: Context,
+        path: String,
+        timeoutMs: Long = 5_000L
+    ): Uri? = kotlinx.coroutines.withTimeoutOrNull(timeoutMs) {
         suspendCancellableCoroutine { continuation ->
-            android.media.MediaScannerConnection.scanFile(
-                context,
-                arrayOf(path),
-                null
-            ) { _, uri ->
+            try {
+                android.media.MediaScannerConnection.scanFile(
+                    context,
+                    arrayOf(path),
+                    null
+                ) { _, uri ->
+                    if (continuation.isActive) {
+                        continuation.resume(uri)
+                    }
+                }
+            } catch (_: Exception) {
                 if (continuation.isActive) {
-                    continuation.resume(uri)
+                    continuation.resume(null)
                 }
             }
         }
+    }
 
     private data class MediaStoreInsertTarget(
         val collectionUri: Uri,
@@ -2163,12 +2380,18 @@ class MediaRepositoryImpl @Inject constructor(
         }
 
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-            try {
+            val published = try {
                 val publishValues = android.content.ContentValues().apply {
                     put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0)
                 }
-                resolver.update(insertedUri, publishValues, null, null)
-            } catch (_: Exception) {}
+                resolver.update(insertedUri, publishValues, null, null) > 0
+            } catch (_: Exception) {
+                false
+            }
+            if (!published) {
+                try { resolver.delete(insertedUri, null, null) } catch (_: Exception) {}
+                return null
+            }
         }
 
         val actualPath = queryMediaStoreDataPath(context, insertedUri) ?: candidateFile.absolutePath
@@ -2413,7 +2636,8 @@ class MediaRepositoryImpl @Inject constructor(
                 val targetBucketId = targetParentPath.lowercase(java.util.Locale.ROOT).hashCode().toLong()
                 val targetBucketName = target.file.parentFile?.name ?: targetDirectory.name
 
-                if (target.mediaId > 0L) {
+                var newMetadataSaved = false
+                if (target.mediaId != 0L) {
                     if (customLoc != null && target.uri != null) {
                         try {
                             com.hrshd1eux.imava.core.util.ExifLocationUtil.setCustomLocation(
@@ -2443,6 +2667,7 @@ class MediaRepositoryImpl @Inject constructor(
                     )
                     try {
                         metadataDao.insertOrUpdate(newEntity)
+                        newMetadataSaved = true
                     } catch (_: Exception) {}
                 }
 
@@ -2460,7 +2685,7 @@ class MediaRepositoryImpl @Inject constructor(
                         if (oldPath.isNotBlank() && !isSamePath) {
                             pathsToReconcile.add(oldPath)
                         }
-                        if (target.mediaId > 0L && target.mediaId != item.id && !isSameContentUri) {
+                        if (target.mediaId != 0L && target.mediaId != item.id && !isSameContentUri) {
                             val currentUriDataPath = queryMediaStoreDataPath(context, item.uri)
                             if (currentUriDataPath != null &&
                                 currentUriDataPath.equals(oldPath, ignoreCase = true) &&
@@ -2468,7 +2693,7 @@ class MediaRepositoryImpl @Inject constructor(
                             ) {
                                 try { context.contentResolver.delete(item.uri, null, null) } catch (_: Exception) {}
                             }
-                            if (oldMeta != null) {
+                            if (oldMeta != null && newMetadataSaved) {
                                 try { metadataDao.delete(oldMeta) } catch (_: Exception) {}
                             }
                         }
@@ -2495,7 +2720,7 @@ class MediaRepositoryImpl @Inject constructor(
                             if (oldPath.isNotBlank()) {
                                 pathsToReconcile.add(oldPath)
                             }
-                            if (oldMeta != null && oldMeta.mediaId != target.mediaId) {
+                            if (oldMeta != null && oldMeta.mediaId != target.mediaId && newMetadataSaved) {
                                 try { metadataDao.delete(oldMeta) } catch (_: Exception) {}
                             }
                             count++

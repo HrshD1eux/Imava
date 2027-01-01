@@ -163,7 +163,8 @@ object SharingUtils {
 
         val safeBase = rawBase
             .replace(Regex("[^A-Za-z0-9._-]+"), "_")
-            .trim('_')
+            .replace(Regex("\\.{2,}"), "_")
+            .trim('_', '.')
             .ifBlank { "media" }
             .take(64)
 

@@ -269,12 +269,19 @@ object VideoTrimmer {
             val uri = context.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
             if (uri != null) {
                 try {
-                    context.contentResolver.openOutputStream(uri)?.use { out ->
-                        file.inputStream().use { it.copyTo(out) }
+                    val out = context.contentResolver.openOutputStream(uri)
+                        ?: throw java.io.IOException("Cannot open output stream for trimmed video: $uri")
+                    val copied = out.use { dst ->
+                        file.inputStream().use { it.copyTo(dst) }
+                    }
+                    if (copied <= 0L) {
+                        throw java.io.IOException("Trimmed video wrote 0 bytes: $uri")
                     }
                     values.clear()
                     values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-                    context.contentResolver.update(uri, values, null, null)
+                    if (context.contentResolver.update(uri, values, null, null) <= 0) {
+                        throw java.io.IOException("Failed to clear IS_PENDING on trimmed video: $uri")
+                    }
                 } catch (e: Exception) {
                     try { context.contentResolver.delete(uri, null, null) } catch (_: Exception) {}
                     throw e
@@ -301,12 +308,19 @@ object VideoTrimmer {
             val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
             if (uri != null) {
                 try {
-                    context.contentResolver.openOutputStream(uri)?.use { out ->
-                        file.inputStream().use { it.copyTo(out) }
+                    val out = context.contentResolver.openOutputStream(uri)
+                        ?: throw java.io.IOException("Cannot open output stream for trimmed GIF: $uri")
+                    val copied = out.use { dst ->
+                        file.inputStream().use { it.copyTo(dst) }
+                    }
+                    if (copied <= 0L) {
+                        throw java.io.IOException("Trimmed GIF wrote 0 bytes: $uri")
                     }
                     values.clear()
                     values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-                    context.contentResolver.update(uri, values, null, null)
+                    if (context.contentResolver.update(uri, values, null, null) <= 0) {
+                        throw java.io.IOException("Failed to clear IS_PENDING on trimmed GIF: $uri")
+                    }
                 } catch (e: Exception) {
                     try { context.contentResolver.delete(uri, null, null) } catch (_: Exception) {}
                     throw e

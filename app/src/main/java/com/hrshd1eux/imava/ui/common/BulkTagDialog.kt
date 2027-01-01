@@ -58,19 +58,25 @@ fun BulkTagDialog(
 ) {
     var tagInput by remember { mutableStateOf("") }
 
-    // Collect tags currently present on at least one selected item
+    fun normalizeTag(raw: String): String = raw.trim().removePrefix("#").removePrefix("+").trim()
+
+    // Collect tags currently present on at least one selected item (deduped case-insensitively)
     val initialCurrentTags = remember(selectedItems) {
-        selectedItems.flatMap { it.tags }.distinct().sorted()
+        selectedItems.flatMap { it.tags }
+            .map(::normalizeTag)
+            .filter { it.isNotBlank() }
+            .distinctBy { it.lowercase() }
+            .sortedWith(String.CASE_INSENSITIVE_ORDER)
     }
 
     val tagsToAdd = remember { mutableStateListOf<String>() }
     val tagsToRemove = remember { mutableStateListOf<String>() }
 
     fun addTag(raw: String) {
-        val clean = raw.trim().removePrefix("#")
+        val clean = normalizeTag(raw)
         if (clean.isNotBlank()) {
-            tagsToRemove.remove(clean)
-            if (!tagsToAdd.contains(clean)) {
+            tagsToRemove.removeAll { it.equals(clean, ignoreCase = true) }
+            if (tagsToAdd.none { it.equals(clean, ignoreCase = true) }) {
                 tagsToAdd.add(clean)
             }
             tagInput = ""
@@ -155,7 +161,9 @@ fun BulkTagDialog(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 // Current Active Tags on Selection
-                val visibleCurrentTags = (initialCurrentTags + tagsToAdd).filter { !tagsToRemove.contains(it) }.distinct()
+                val visibleCurrentTags = (initialCurrentTags + tagsToAdd)
+                    .filter { t -> tagsToRemove.none { rem -> rem.equals(t, ignoreCase = true) } }
+                    .distinctBy { it.lowercase() }
 
                 Text(
                     text = stringResource(R.string.active_tags_format, visibleCurrentTags.size),
@@ -189,9 +197,9 @@ fun BulkTagDialog(
                                 },
                                 modifier = Modifier.padding(vertical = 2.dp),
                                 onClick = {
-                                    if (tagsToAdd.contains(tag)) {
-                                        tagsToAdd.remove(tag)
-                                    } else {
+                                    if (tagsToAdd.any { it.equals(tag, ignoreCase = true) }) {
+                                        tagsToAdd.removeAll { it.equals(tag, ignoreCase = true) }
+                                    } else if (tagsToRemove.none { it.equals(tag, ignoreCase = true) }) {
                                         tagsToRemove.add(tag)
                                     }
                                 }
@@ -202,7 +210,11 @@ fun BulkTagDialog(
 
                 // Suggestions from existing tags in gallery
                 val availableSuggestions = remember(allExistingTags, visibleCurrentTags) {
-                    allExistingTags.filter { !visibleCurrentTags.contains(it) }
+                    allExistingTags.map(::normalizeTag)
+                        .filter { sug ->
+                            sug.isNotBlank() && visibleCurrentTags.none { cur -> cur.equals(sug, ignoreCase = true) }
+                        }
+                        .distinctBy { it.lowercase() }
                 }
 
                 if (availableSuggestions.isNotEmpty()) {

@@ -45,10 +45,21 @@ object VaultCacheManager {
                 }
             }
             if (tempFile.exists() && tempFile.length() > 0) {
-                if (cachedFile.exists()) cachedFile.delete()
-                tempFile.renameTo(cachedFile)
-                cachedFile.deleteOnExit()
-                cachedFile
+                val expectedLen = tempFile.length()
+                val moved = tempFile.renameTo(cachedFile) || try {
+                    tempFile.copyTo(cachedFile, overwrite = true)
+                    cachedFile.exists() && cachedFile.length() == expectedLen
+                } catch (_: Exception) {
+                    false
+                }
+                if (moved && cachedFile.exists() && cachedFile.length() == expectedLen) {
+                    if (tempFile.exists()) tempFile.delete()
+                    cachedFile.deleteOnExit()
+                    cachedFile
+                } else {
+                    if (tempFile.exists()) tempFile.delete()
+                    null
+                }
             } else {
                 tempFile.delete()
                 null

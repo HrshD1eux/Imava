@@ -97,8 +97,17 @@ object PdfConverter {
                     }
                     val docUri = context.contentResolver.insert(MediaStore.Files.getContentUri("external"), contentValues)
                     if (docUri != null) {
-                        context.contentResolver.openOutputStream(docUri)?.use { stream ->
-                            pdfDocument.writeTo(stream)
+                        val wrotePdf = try {
+                            val stream = context.contentResolver.openOutputStream(docUri)
+                                ?: throw java.io.IOException("Cannot open output stream for PDF copy: $docUri")
+                            stream.use { pdfDocument.writeTo(it) }
+                            true
+                        } catch (_: Exception) {
+                            try { context.contentResolver.delete(docUri, null, null) } catch (_: Exception) {}
+                            false
+                        }
+                        if (!wrotePdf) {
+                            // Keep cache outputUri valid while cleaning up failed Documents copy
                         }
                     }
                 }

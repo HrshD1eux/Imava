@@ -835,6 +835,10 @@
     <string name="timeline_tag_suggestions">মিডিয়া থেকে পরামর্শ:</string>
     <string name="timeline_add_btn">যোগ করুন</string>
     <string name="timeline_drag_reorder_cd">ক্রম বদলাতে চেপে ধরে টানুন</string>
+    <string name="timeline_delete_tag_cd">সব ছবি থেকে ট্যাগ মুছুন</string>
+    <string name="timeline_delete_tag_title">ট্যাগ মুছুন</string>
+    <string name="timeline_delete_tag_confirm_fmt">সব ছবি, ভিডিও, ভল্ট ও ট্র্যাশ থেকে #%1$s ট্যাগ মুছবেন? আপনার মিডিয়া ফাইল মোছা হবে না।</string>
+    <string name="timeline_delete_tag_action">ট্যাগ মুছুন</string>
     <string name="timeline_edit_tag_cd">ট্যাগ সম্পাদনা করুন</string>
     <string name="timeline_hide_filter_cd">ফিল্টার লুকান বা মুছুন</string>
     <string name="timeline_hidden_filters_fmt">লুকানো / মুছে ফেলা ফিল্টার (%1$d)</string>
@@ -1846,4 +1850,14 @@
     <string name="wn_v148_vault_drop_fixes_desc">ভল্ট শনাক্তকরণ অ্যাপ ফোল্ডারে সীমিত, আগাম ক্যাশে লেখা বন্ধ, Imava Drop পোর্ট ট্র্যাকিং ঠিক এবং সব 15টি Lint ত্রুটি দূর করা হয়েছে।</string>
     <string name="wn_v148_test_suite_lint_title">বর্ধিত অটোমেটেড টেস্ট স্যুট ও CI</string>
     <string name="wn_v148_test_suite_lint_desc">360+ নতুন ইউনিট, Room মাইগ্রেশন, HTTP, P2P, E2E, মাল্টি-ডিভাইস UI ও Pixel 6 Pro API 35 টেস্ট যুক্ত হয়েছে (মোট 588)।</string>
+
+    <!-- What's New v1.1.150 -->
+    <string name="wn_v150_tag_paging_fix_title">ট্যাগ থেকে সব ফটোতে ডুপ্লিকেট ও হারানো ছবির সমাধান</string>
+    <string name="wn_v150_tag_paging_fix_desc">ক্যাননিক্যাল স্ন্যাপশট প্রমোশন, পাথ ডিডুপ্লিকেশন এবং নির্ধারিত (dateTaken, id) সর্টিং যোগ করা হয়েছে এবং All চাপলে সক্রিয় #tag পরিষ্কার হয়।</string>
+    <string name="wn_v150_tag_delete_rename_title">সর্বত্র ট্যাগ মুছা ও নাম পরিবর্তন</string>
+    <string name="wn_v150_tag_delete_rename_desc">Manage Filters-এ Hide-এর পাশে নিশ্চিতকরণসহ Delete Tag যোগ করা হয়েছে এবং ফাইল না মুছেই সব ছবি, ভিডিও, ভল্ট ও ট্র্যাশ থেকে ট্যাগ মুছে বা নাম বদলানো যায়।</string>
+    <string name="wn_v150_data_safety_hardening_title">নন-ডেস্ট্রাকটিভ সুরক্ষা ও লিক ফিক্স</string>
+    <string name="wn_v150_data_safety_hardening_desc">ভল্ট/মুভ/MediaStore রাইট যাচাই, অন্ধ রিকার্সিভ ফোল্ডার ডিলিট অপসারণ, CollageMakerUtil ImageLoader লিক ফিক্স এবং ঋণাত্মক বাইট ফরম্যাটিং ঠিক করা হয়েছে।</string>
+    <string name="wn_v150_test_coverage_expansion_title">৭০৬ টেস্ট ও গ্যাপ কভারেজ</string>
+    <string name="wn_v150_test_coverage_expansion_desc">উভয় ফ্লেভারে ৮৫টি স্যুটে ৭০৬টি JVM টেস্টে WebDAV সিঙ্ক, P2P সার্ভিস, বায়োমেট্রিক/ওয়ালপেপার/OCR, মেটাডেটা এবং ফল্ট-ইনজেকশন টেস্ট যোগ করা হয়েছে।</string>
 </resources>

@@ -835,6 +835,10 @@
     <string name="timeline_tag_suggestions">మీడియా నుండి సూచనలు:</string>
     <string name="timeline_add_btn">జోడించు</string>
     <string name="timeline_drag_reorder_cd">క్రమం మార్చడానికి నొక్కి లాగండి</string>
+    <string name="timeline_delete_tag_cd">అన్ని ఫోటోల నుండి ట్యాగ్ తొలగించు</string>
+    <string name="timeline_delete_tag_title">ట్యాగ్ తొలగించు</string>
+    <string name="timeline_delete_tag_confirm_fmt">అన్ని ఫోటోలు, వీడియోలు, వాల్ట్ మరియు ట్రాష్ నుండి #%1$s తొలగించాలా? మీ మీడియా ఫైల్‌లు తొలగించబడవు.</string>
+    <string name="timeline_delete_tag_action">ట్యాగ్ తొలగించు</string>
     <string name="timeline_edit_tag_cd">ట్యాగ్ సవరించు</string>
     <string name="timeline_hide_filter_cd">ఫిల్టర్‌ను దాచండి లేదా తొలగించండి</string>
     <string name="timeline_hidden_filters_fmt">దాచిన / తొలగించిన ఫిల్టర్లు (%1$d)</string>
@@ -1846,4 +1850,14 @@
     <string name="wn_v148_vault_drop_fixes_desc">వాల్ట్ గుర్తింపు యాప్ ఫోల్డర్‌కే పరిమితం, ముందస్తు క్యాష్ రాయడం నిలిపివేత, Imava Drop పోర్ట్ సవరణ మరియు అన్ని 15 Lint లోపాల పరిష్కారం.</string>
     <string name="wn_v148_test_suite_lint_title">విస్తృత ఆటోమేటెడ్ టెస్ట్ సూట్ &amp; CI</string>
     <string name="wn_v148_test_suite_lint_desc">360+ కొత్త యూనిట్, Room మైగ్రేషన్, HTTP, P2P, E2E, మల్టీ-డివైస్ UI మరియు Pixel 6 Pro API 35 టెస్టులు చేర్చబడ్డాయి (మొత్తం 588).</string>
+
+    <!-- What's New v1.1.150 -->
+    <string name="wn_v150_tag_paging_fix_title">ట్యాగ్ నుండి All కి మారినప్పుడు డూప్లికేట్ మరియు కనిపించని ఫోటోల సవరణ</string>
+    <string name="wn_v150_tag_paging_fix_desc">కనోనికల్ స్నాప్‌షాట్, పాత్ డీడూప్లికేషన్ మరియు స్థిరమైన (dateTaken, id) క్రమం చేర్చబడ్డాయి; All ఎంచుకున్నప్పుడు #tag క్లియర్ అవుతుంది.</string>
+    <string name="wn_v150_tag_delete_rename_title">అన్నింటిలో ట్యాగ్ తొలగింపు మరియు పేరు మార్పు</string>
+    <string name="wn_v150_tag_delete_rename_desc">Manage Filters లో Hide తో పాటు నిర్ధారణతో Delete Tag జోడించబడింది; ఫైళ్లను తొలగించకుండా అన్ని ఫోటోలు, వీడియోలు, వాల్ట్ మరియు ట్రాష్‌లో అప్‌డేట్ అవుతాయి.</string>
+    <string name="wn_v150_data_safety_hardening_title">డేటా భద్రత మరియు లీక్ సవరణలు</string>
+    <string name="wn_v150_data_safety_hardening_desc">వాల్ట్/మూవ్/MediaStore వ్రాతల తనిఖీ, బ్లైండ్ రికర్సివ్ ఫోల్డర్ తొలగింపుల తొలగింపు, ImageLoader లీక్ మరియు నెగెటివ్ బైట్ ఫార్మాటింగ్ సరిచేయబడ్డాయి.</string>
+    <string name="wn_v150_test_coverage_expansion_title">706 పరీక్షలు మరియు విస్తృత కవరేజ్</string>
+    <string name="wn_v150_test_coverage_expansion_desc">రెండు ఫ్లేవర్లలో 85 సూట్‌లలో 706 JVM పరీక్షలు: WebDAV సింక్, P2P సర్వీస్, బయోమెట్రిక్/వాల్‌పేపర్/OCR, మెటాడేటా మరియు ఫాల్ట్-ఇంజెక్షన్ పరీక్షలు.</string>
 </resources>

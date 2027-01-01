@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
@@ -107,9 +108,17 @@ class MultiDeviceDialogsUiMatrixTest(private val profile: DeviceProfile) {
         composeRule.onNodeWithText(context.getString(R.string.action_share)).performClick()
         assertEquals(SharePrivacyMode.FUZZ_LOCATION, confirmedMode)
 
+        // Imava Drop tile fires onDropClicked (use SemanticsActions.OnClick to avoid Robolectric 470px touch clip)
+        val dropNode = composeRule.onNodeWithText(context.getString(R.string.share_via_wifi_drop_title))
+        dropNode.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        RuthlessUiAssertions.pumpUi(composeRule)
+        assertTrue(
+            "Expected Imava Drop callback to fire! dropClicked=$dropClicked cancelled=$cancelled",
+            dropClicked
+        )
+
         // Cancel fires cleanly
-        composeRule.onNodeWithText(context.getString(R.string.action_cancel)).performClick()
-        assertTrue(cancelled)
+        assertTrue("Expected Imava Drop click to also dismiss share dialog!", cancelled)
     }
 
     @Test
@@ -219,6 +228,7 @@ class MultiDeviceDialogsUiMatrixTest(private val profile: DeviceProfile) {
             RuthlessUiAssertions.collectAllVisibleTexts(composeRule)
                 .any { it.contains(context.getString(R.string.filename_invalid_characters).take(12)) }
         )
+        assertEquals("Illegal filename must never trigger onConfirmRename!", null, renamed)
     }
 
     @Test
@@ -239,6 +249,7 @@ class MultiDeviceDialogsUiMatrixTest(private val profile: DeviceProfile) {
         composeRule.onNodeWithText(context.getString(R.string.rename_mode_find_replace)).performClick()
         RuthlessUiAssertions.pumpUi(composeRule)
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "BatchRenameDialog_FR/${profile.name}")
+        assertEquals("Switching rename modes must not prematurely trigger confirm!", null, result)
     }
 
     @Test
@@ -293,6 +304,10 @@ class MultiDeviceDialogsUiMatrixTest(private val profile: DeviceProfile) {
         }
         RuthlessUiAssertions.assertNoRawFormatLeaks(composeRule, "AdvancedFilterDialog/${profile.name}")
         assertTrue(RuthlessUiAssertions.countClickables(composeRule) >= 5)
+        composeRule.onNodeWithText(context.getString(R.string.action_apply)).performClick()
+        RuthlessUiAssertions.pumpUi(composeRule)
+        assertTrue("Expected Apply callback on AdvancedFilterDialog!", applied != null)
+        assertEquals("Expected Reset not to fire on Apply!", false, reset)
     }
 
     @Test

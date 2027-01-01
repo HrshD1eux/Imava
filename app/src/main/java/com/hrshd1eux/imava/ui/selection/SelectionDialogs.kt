@@ -111,14 +111,13 @@ fun SelectionShareDialog(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Surface(
+                        onClick = {
+                            onDismiss()
+                            onDropClicked()
+                        },
                         shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                onDismiss()
-                                onDropClicked()
-                            }
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
                             modifier = Modifier.padding(12.dp),

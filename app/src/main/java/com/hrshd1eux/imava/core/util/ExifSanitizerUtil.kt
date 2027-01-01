@@ -284,12 +284,19 @@ object ExifSanitizerUtil {
                     if (insertedUri != null) {
                         var published = false
                         try {
-                            resolver.openOutputStream(insertedUri)?.use { out ->
-                                tempCacheFile.inputStream().use { inp -> inp.copyTo(out) }
+                            val out = resolver.openOutputStream(insertedUri)
+                                ?: throw java.io.IOException("Cannot open output stream for cleaned copy: $insertedUri")
+                            val bytesCopied = out.use { dst ->
+                                tempCacheFile.inputStream().use { inp -> inp.copyTo(dst) }
+                            }
+                            if (bytesCopied <= 0L) {
+                                throw java.io.IOException("Cleaned copy wrote 0 bytes: $insertedUri")
                             }
                             cv.clear()
                             cv.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0)
-                            resolver.update(insertedUri, cv, null, null)
+                            if (resolver.update(insertedUri, cv, null, null) <= 0) {
+                                throw java.io.IOException("Failed to clear IS_PENDING on cleaned copy: $insertedUri")
+                            }
                             published = true
                         } catch (_: Exception) {
                             try { resolver.delete(insertedUri, null, null) } catch (_: Exception) {}

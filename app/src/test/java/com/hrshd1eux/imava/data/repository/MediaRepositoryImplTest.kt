@@ -261,8 +261,9 @@ class MediaRepositoryImplTest {
         val result = repository.loadMediaPaged(limit = 2, offset = 0)
         
         assertEquals(2, result.size)
-        assertEquals(2L, result[0].id)
-        assertEquals(3L, result[1].id)
+        // Tied dateTaken=1000L uses deterministic (dateTaken DESC, id DESC) ordering
+        assertEquals(3L, result[0].id)
+        assertEquals(2L, result[1].id)
     }
 
     @Test
@@ -841,12 +842,18 @@ class MediaRepositoryImplTest {
             metadataDao = fakeDao
         )
 
-        // For initialBatch (offset == 0), taking limit + thirdPartySlice ensures hidden items
-        // are preserved rather than truncated by recent primary photos
-        val results = repository.loadMediaPaged(limit = 200, offset = 0)
-        assertEquals(205, results.size)
-        assertTrue(results.any { it.id == 201L })
-        assertTrue(results.any { it.id == 205L })
+        // Canonical snapshot promotion strictly honors the requested page limit on Page 0
+        // while preserving all older third-party hidden items at exact indices [200..204] for Page 1
+        // (zero truncation, zero duplication across pages).
+        val page0 = repository.loadMediaPaged(limit = 200, offset = 0)
+        val page1 = repository.loadMediaPaged(limit = 60, offset = 200)
+        val combined = page0 + page1
+        assertEquals(200, page0.size)
+        assertEquals(5, page1.size)
+        assertEquals(205, combined.size)
+        assertEquals(205, combined.map { it.id }.distinct().size)
+        assertTrue(combined.any { it.id == 201L })
+        assertTrue(combined.any { it.id == 205L })
     }
 
     @Test

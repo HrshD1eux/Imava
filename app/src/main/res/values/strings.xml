@@ -836,6 +836,10 @@
     <string name="timeline_tag_suggestions">Suggestions from media:</string>
     <string name="timeline_add_btn">Add</string>
     <string name="timeline_drag_reorder_cd">Long press and drag to reorder</string>
+    <string name="timeline_delete_tag_cd">Delete tag from all photos</string>
+    <string name="timeline_delete_tag_title">Delete Tag</string>
+    <string name="timeline_delete_tag_confirm_fmt">Delete #%1$s from all photos, videos, Vault, and Trash? Your media files will NOT be deleted.</string>
+    <string name="timeline_delete_tag_action">Delete Tag</string>
     <string name="timeline_edit_tag_cd">Edit tag</string>
     <string name="timeline_hide_filter_cd">Hide or Delete filter</string>
     <string name="timeline_hidden_filters_fmt">Hidden / Deleted Filters (%1$d)</string>
@@ -1847,4 +1851,14 @@
     <string name="wn_v148_vault_drop_fixes_desc">Scoped vault detection strictly to app vault directories, stopped eager plaintext cache writes, fixed Imava Drop ephemeral port tracking, and cleared all 15 Android Lint errors.</string>
     <string name="wn_v148_test_suite_lint_title">Expanded Automated Test Suite &amp; CI</string>
     <string name="wn_v148_test_suite_lint_desc">Added 360+ new unit, Room migration, MockWebServer, loopback P2P, E2E flow, multi-device Compose UI, and Pixel 6 Pro API 35 instrumented CI tests (588 total).</string>
+
+    <!-- What's New v1.1.150 -->
+    <string name="wn_v150_tag_paging_fix_title">Tag-to-All Duplicate &amp; Missing Photo Fix</string>
+    <string name="wn_v150_tag_paging_fix_desc">Promoted cold timeline queries to the canonical snapshot, deduplicated overlapping MediaStore and discovered paths, added deterministic (dateTaken, id) tiebreakers, and cleared active #tags when selecting All.</string>
+    <string name="wn_v150_tag_delete_rename_title">Global Tag Delete &amp; Rename</string>
+    <string name="wn_v150_tag_delete_rename_desc">Added a confirmed Delete Tag option alongside Hide in Manage Filters and wired global case-insensitive tag delete/rename across all photos, videos, Vault, and Trash without deleting media files.</string>
+    <string name="wn_v150_data_safety_hardening_title">Non-Destructive Safety &amp; Leak Hardening</string>
+    <string name="wn_v150_data_safety_hardening_desc">Verified vault/move/MediaStore writes, removed blind recursive folder deletes, fixed CollageMakerUtil ImageLoader leaks, clamped negative byte formatting, and moved WebDAV ID reads off the main thread.</string>
+    <string name="wn_v150_test_coverage_expansion_title">706-Test Suite &amp; Gap Coverage</string>
+    <string name="wn_v150_test_coverage_expansion_desc">Expanded JVM tests to 85 suites (706 tests) on both flavors with new WebDAV sync, P2P service, biometric/wallpaper/OCR, metadata, non-destructive invariant, and fault-injection coverage.</string>
 </resources>

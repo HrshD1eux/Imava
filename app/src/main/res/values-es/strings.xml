@@ -835,6 +835,10 @@
     <string name="timeline_tag_suggestions">Sugerencias de tus medios:</string>
     <string name="timeline_add_btn">Añadir</string>
     <string name="timeline_drag_reorder_cd">Mantén pulsado y arrastra para reordenar</string>
+    <string name="timeline_delete_tag_cd">Eliminar etiqueta de todas las fotos</string>
+    <string name="timeline_delete_tag_title">Eliminar etiqueta</string>
+    <string name="timeline_delete_tag_confirm_fmt">¿Eliminar #%1$s de todas las fotos, vídeos, Bóveda y Papelera? Tus archivos multimedia NO se eliminarán.</string>
+    <string name="timeline_delete_tag_action">Eliminar etiqueta</string>
     <string name="timeline_edit_tag_cd">Editar etiqueta</string>
     <string name="timeline_hide_filter_cd">Ocultar o eliminar filtro</string>
     <string name="timeline_hidden_filters_fmt">Filtros ocultos / eliminados (%1$d)</string>
@@ -1847,4 +1851,14 @@
     <string name="wn_v148_vault_drop_fixes_desc">Detección de bóveda limitada a directorios privados de la app, sin escrituras anticipadas en caché, puerto efímero corregido en Imava Drop y 0 errores de Lint.</string>
     <string name="wn_v148_test_suite_lint_title">Pruebas automatizadas e integración Pixel 6 Pro</string>
     <string name="wn_v148_test_suite_lint_desc">Más de 360 pruebas nuevas unitarias, de migraciones Room, HTTP, P2P, flujos E2E, matriz UI multidispositivo e instrumentadas en Pixel 6 Pro API 35 (588 en total).</string>
+
+    <!-- What's New v1.1.150 -->
+    <string name="wn_v150_tag_paging_fix_title">Corrección de duplicados y fotos faltantes al cambiar de etiqueta</string>
+    <string name="wn_v150_tag_paging_fix_desc">Se promueve el snapshot canónico en la línea de tiempo, se deduplican rutas, se ordena por (dateTaken, id) y se limpia el #tag activo al pulsar Todo.</string>
+    <string name="wn_v150_tag_delete_rename_title">Eliminación y renombre global de etiquetas</string>
+    <string name="wn_v150_tag_delete_rename_desc">Se añadió Eliminar etiqueta con confirmación junto a Ocultar en Gestionar filtros, actualizando fotos, videos, Bóveda y Papelera sin borrar archivos.</string>
+    <string name="wn_v150_data_safety_hardening_title">Seguridad no destructiva y corrección de fugas</string>
+    <string name="wn_v150_data_safety_hardening_desc">Se verifican escrituras de Bóveda, movimientos y MediaStore, se eliminó el borrado recursivo ciego, se corrigió la fuga de ImageLoader y los bytes negativos.</string>
+    <string name="wn_v150_test_coverage_expansion_title">706 pruebas y mayor cobertura</string>
+    <string name="wn_v150_test_coverage_expansion_desc">Las pruebas JVM suben a 85 suites (706 pruebas) en ambos sabores, cubriendo sincronización WebDAV, servicio P2P, biometría/fondo/OCR, metadatos e inyección de fallos.</string>
 </resources>

@@ -1333,16 +1333,21 @@ object ImavaDropServer {
             }
 
             if (targetUri != null) {
-                ctx.contentResolver.openOutputStream(targetUri)?.use { os ->
+                val out = ctx.contentResolver.openOutputStream(targetUri)
+                    ?: throw java.io.IOException("Cannot open output stream for received file: $targetUri")
+                out.use { os ->
                     if (contentLength > 0L) {
                         copyStreamWithLimit(input, os, contentLength)
                     } else {
                         input.copyTo(os, 65536)
                     }
+                    os.flush()
                 }
                 values.clear()
                 values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-                ctx.contentResolver.update(targetUri, values, null, null)
+                if (ctx.contentResolver.update(targetUri, values, null, null) <= 0) {
+                    throw java.io.IOException("Failed to publish received file (IS_PENDING=0): $targetUri")
+                }
             } else {
                 // Fallback: Direct filesystem write
                 val dropDir = File(Environment.getExternalStoragePublicDirectory(

@@ -835,6 +835,10 @@
     <string name="timeline_tag_suggestions">Vorschläge aus Ihren Medien:</string>
     <string name="timeline_add_btn">Hinzufügen</string>
     <string name="timeline_drag_reorder_cd">Zum Sortieren gedrückt halten und ziehen</string>
+    <string name="timeline_delete_tag_cd">Tag aus allen Fotos löschen</string>
+    <string name="timeline_delete_tag_title">Tag löschen</string>
+    <string name="timeline_delete_tag_confirm_fmt">#%1$s aus allen Fotos, Videos, Tresor und Papierkorb löschen? Deine Mediendateien werden NICHT gelöscht.</string>
+    <string name="timeline_delete_tag_action">Tag löschen</string>
     <string name="timeline_edit_tag_cd">Tag bearbeiten</string>
     <string name="timeline_hide_filter_cd">Filter ausblenden oder löschen</string>
     <string name="timeline_hidden_filters_fmt">Ausgeblendete / Gelöschte Filter (%1$d)</string>
@@ -1846,4 +1850,14 @@
     <string name="wn_v148_vault_drop_fixes_desc">Tresorerkennung auf App-Ordner begrenzt, vorzeitiges Klartext-Caching entfernt, Imava-Drop-Port korrigiert und alle 15 Android-Lint-Fehler behoben.</string>
     <string name="wn_v148_test_suite_lint_title">Erweiterte Testsuite &amp; Pixel 6 Pro CI</string>
     <string name="wn_v148_test_suite_lint_desc">Über 360 neue Unit-, Room-Migrations-, HTTP-, P2P-, E2E-, Multi-Geräte-UI- und Pixel 6 Pro API 35 CI-Tests (588 insgesamt).</string>
+
+    <!-- What's New v1.1.150 -->
+    <string name="wn_v150_tag_paging_fix_title">Tag-zu-Alle Duplikate &amp; fehlende Fotos behoben</string>
+    <string name="wn_v150_tag_paging_fix_desc">Timeline-Abfragen nutzen nun den kanonischen Snapshot, doppelte Pfade werden bereinigt, Sortierung nutzt (dateTaken, id) und der aktive #Tag wird bei Alle zurückgesetzt.</string>
+    <string name="wn_v150_tag_delete_rename_title">Globales Löschen &amp; Umbenennen von Tags</string>
+    <string name="wn_v150_tag_delete_rename_desc">Bestätigte Option Tag löschen neben Ausblenden in Filter verwalten hinzugefügt. Tags werden in allen Fotos, Videos, Tresor und Papierkorb geändert, ohne Dateien zu löschen.</string>
+    <string name="wn_v150_data_safety_hardening_title">Schutz vor Datenverlust &amp; Leak-Fixes</string>
+    <string name="wn_v150_data_safety_hardening_desc">Tresor-, Verschiebe- und MediaStore-Schreibvorgänge geprüft, rekursives Ordnerlöschen entfernt, ImageLoader-Leak im Collage-Maker behoben und negative Bytewerte korrigiert.</string>
+    <string name="wn_v150_test_coverage_expansion_title">706 Tests &amp; erweiterte Abdeckung</string>
+    <string name="wn_v150_test_coverage_expansion_desc">JVM-Tests auf 85 Suiten (706 Tests) für beide Varianten erweitert: WebDAV-Sync, P2P-Service, Biometrie/Hintergrund/OCR, Metadaten und Fehlerinjektion.</string>
 </resources>

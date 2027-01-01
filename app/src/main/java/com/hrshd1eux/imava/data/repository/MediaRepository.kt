@@ -54,6 +54,7 @@ interface MediaRepository {
     fun getHiddenMediaFlow(isVaultUnlocked: Boolean = false, isDecoy: Boolean = false): Flow<List<MediaItem>>
     suspend fun saveEditedVaultPhoto(context: android.content.Context, originalItem: com.hrshd1eux.imava.data.model.MediaItem.Photo, editedBitmap: android.graphics.Bitmap): Boolean
     suspend fun deleteMetadataPermanently(mediaId: Long)
+    suspend fun rollbackPendingVaultHide(mediaId: Long) = deleteMetadataPermanently(mediaId)
     suspend fun deleteOrphanedMetadata(activeIds: List<Long>)
     suspend fun getActiveMediaIds(): List<Long>
     suspend fun getMediaByIds(ids: Set<Long>): List<MediaItem>
@@ -77,6 +78,8 @@ interface MediaRepository {
     suspend fun shiftMediaTimestamps(context: android.content.Context, items: List<MediaItem>, offsetMillis: Long, exactTimestamp: Long? = null): Result<Int>
     suspend fun updateMediaTags(mediaId: Long, tags: List<String>)
     suspend fun bulkUpdateMediaTags(itemIds: Set<Long>, tagsToAdd: Set<String>, tagsToRemove: Set<String>)
+    suspend fun deleteTagFromAllMedia(tag: String): Int = 0
+    suspend fun renameTagAcrossAllMedia(oldTag: String, newTag: String): Int = 0
     suspend fun saveOcrText(mediaId: Long, text: String)
     suspend fun getOcrText(mediaId: Long): String?
     fun evictSecondaryDiskItem(mediaId: Long, path: String = "")

@@ -439,7 +439,10 @@ fun WebDavSettingsDialog(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 val currentLocale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
-                val syncedIdsCount = remember(isSyncing) { WebDavConfigManager.getSyncedIds(context).size }
+                var syncedIdsCount by remember { mutableStateOf(0) }
+                androidx.compose.runtime.LaunchedEffect(isSyncing) {
+                    syncedIdsCount = WebDavConfigManager.getSyncedIdsAsync(context).size
+                }
                 val displayStatus = if (config.lastBackupStatus.isBlank() || config.lastBackupStatus == "Never synced") {
                     stringResource(R.string.webdav_status_never_synced)
                 } else {
@@ -503,7 +506,10 @@ fun WebDavSettingsDialog(
                         if (syncedIdsCount > 0) {
                             OutlinedButton(
                                 onClick = {
-                                    WebDavConfigManager.clearSyncedIds(context)
+                                    scope.launch {
+                                        WebDavConfigManager.clearSyncedIdsAsync(context)
+                                        syncedIdsCount = 0
+                                    }
                                     com.hrshd1eux.imava.core.util.HapticUtil.performSelection(context)
                                 }
                             ) {

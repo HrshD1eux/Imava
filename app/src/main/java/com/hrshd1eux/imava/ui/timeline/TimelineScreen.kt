@@ -602,6 +602,12 @@ fun TimelineScreen(
                     onCustomTagSelected = { tag ->
                         viewModel.setSelectedCustomTag(tag)
                         com.hrshd1eux.imava.core.util.HapticUtil.performSelection(context)
+                    },
+                    onDeleteTagGlobally = { tag ->
+                        viewModel.deleteTagGlobally(tag)
+                    },
+                    onRenameTagGlobally = { oldTag, newTag ->
+                        viewModel.renameTagGlobally(oldTag, newTag)
                     }
                 )
             }
@@ -1116,6 +1122,8 @@ fun TimelineFilterChips(
     availableTags: List<String>,
     onFilterSelected: (MediaFilterType) -> Unit,
     onCustomTagSelected: (String?) -> Unit,
+    onDeleteTagGlobally: (String) -> Unit = {},
+    onRenameTagGlobally: (oldTag: String, newTag: String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -1198,6 +1206,7 @@ fun TimelineFilterChips(
 
         var editingChip by remember { mutableStateOf<TimelineFilterChipModel?>(null) }
         var editTagInput by remember { mutableStateOf("") }
+        var deletingChip by remember { mutableStateOf<TimelineFilterChipModel?>(null) }
 
         var draggedIndex by remember { mutableStateOf<Int?>(null) }
         var dragAccumulatedY by remember { mutableStateOf(0f) }
@@ -1205,7 +1214,7 @@ fun TimelineFilterChips(
         val density = LocalDensity.current
         val estimatedRowHeightPx = with(density) { 52.dp.toPx() }
 
-        AlertDialog(
+        if (editingChip == null && deletingChip == null) AlertDialog(
             onDismissRequest = { showManageDialog = false },
             shape = RoundedCornerShape(20.dp),
             title = {
@@ -1539,6 +1548,18 @@ fun TimelineFilterChips(
                                             )
                                         }
                                         Spacer(modifier = Modifier.width(2.dp))
+                                        IconButton(
+                                            onClick = { deletingChip = chip },
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.DeleteOutline,
+                                                contentDescription = stringResource(R.string.timeline_delete_tag_cd),
+                                                tint = MaterialTheme.colorScheme.error,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(2.dp))
                                     }
 
                                     IconButton(
@@ -1683,7 +1704,7 @@ fun TimelineFilterChips(
                     }
                 },
                 text = {
-                    Column {
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = stringResource(R.string.timeline_rename_tag_prompt_fmt, chipToEdit.localizedLabel()),
                             style = MaterialTheme.typography.bodySmall,
@@ -1704,6 +1725,7 @@ fun TimelineFilterChips(
                         onClick = {
                             val clean = editTagInput.trim().removePrefix("#").removePrefix("+").trim()
                             if (clean.isNotBlank()) {
+                                val oldTagName = chipToEdit.customTag ?: chipToEdit.label.removePrefix("#")
                                 val newId = "TAG_${clean.lowercase()}"
                                 val updatedChip = chipToEdit.copy(
                                     id = newId,
@@ -1714,9 +1736,21 @@ fun TimelineFilterChips(
                                 val idx = mutableActive.indexOfFirst { it.id.equals(chipToEdit.id, ignoreCase = true) }
                                 if (idx >= 0) {
                                     mutableActive[idx] = updatedChip
-                                    workingActive = mutableActive
+                                    workingActive = mutableActive.distinctBy { it.id.lowercase() }
                                 }
-                                if (selectedCustomTag != null && selectedCustomTag.equals(chipToEdit.customTag, ignoreCase = true)) {
+                                workingHidden = workingHidden.filterNot { it.id.equals(chipToEdit.id, ignoreCase = true) }
+                                chipOrderStr = chipOrderStr.split(",")
+                                    .map { it.trim() }
+                                    .filter { it.isNotEmpty() }
+                                    .map { if (it.equals(chipToEdit.id, ignoreCase = true)) newId else it }
+                                    .distinctBy { it.lowercase() }
+                                    .joinToString(",")
+                                chipHiddenStr = chipHiddenStr.split(",")
+                                    .map { it.trim() }
+                                    .filter { it.isNotEmpty() && !it.equals(chipToEdit.id, ignoreCase = true) }
+                                    .joinToString(",")
+                                onRenameTagGlobally(oldTagName, clean)
+                                if (selectedCustomTag != null && selectedCustomTag.equals(oldTagName, ignoreCase = true)) {
                                     onCustomTagSelected(clean)
                                 }
                                 com.hrshd1eux.imava.core.util.HapticUtil.performSuccess(context)
@@ -1730,6 +1764,63 @@ fun TimelineFilterChips(
                 },
                 dismissButton = {
                     TextButton(onClick = { editingChip = null }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                }
+            )
+        }
+
+        if (deletingChip != null) {
+            val chipToDelete = deletingChip!!
+            val tagName = (chipToDelete.customTag ?: chipToDelete.label.removePrefix("#")).trim()
+            AlertDialog(
+                onDismissRequest = { deletingChip = null },
+                shape = RoundedCornerShape(16.dp),
+                icon = {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(24.dp)
+                    )
+                },
+                title = { Text(stringResource(R.string.timeline_delete_tag_title)) },
+                text = {
+                    Text(
+                        text = stringResource(R.string.timeline_delete_tag_confirm_fmt, tagName),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            workingActive = workingActive.filterNot { it.id.equals(chipToDelete.id, ignoreCase = true) }
+                            workingHidden = workingHidden.filterNot { it.id.equals(chipToDelete.id, ignoreCase = true) }
+                            chipOrderStr = chipOrderStr.split(",")
+                                .map { it.trim() }
+                                .filter { it.isNotEmpty() && !it.equals(chipToDelete.id, ignoreCase = true) }
+                                .joinToString(",")
+                            chipHiddenStr = chipHiddenStr.split(",")
+                                .map { it.trim() }
+                                .filter { it.isNotEmpty() && !it.equals(chipToDelete.id, ignoreCase = true) }
+                                .joinToString(",")
+                            galleryPrefs.edit()
+                                .putString("timeline_chip_order", chipOrderStr)
+                                .putString("timeline_chip_hidden", chipHiddenStr)
+                                .apply()
+                            if (selectedCustomTag != null && selectedCustomTag.equals(tagName, ignoreCase = true)) {
+                                onCustomTagSelected(null)
+                            }
+                            onDeleteTagGlobally(tagName)
+                            com.hrshd1eux.imava.core.util.HapticUtil.performSuccess(context)
+                            deletingChip = null
+                        }
+                    ) {
+                        Text(stringResource(R.string.timeline_delete_tag_action))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { deletingChip = null }) {
                         Text(stringResource(R.string.action_cancel))
                     }
                 }

@@ -38,8 +38,12 @@ class UiButtonAndTextCoverageAuditTest {
             File(root, "app/src/test/java"),
             File(root, "app/src/androidTest/java")
         )
+        val composableDeclRegex = Regex("""@Composable\s+(?:private\s+|internal\s+|public\s+)?fun\s+([A-Z][a-zA-Z0-9_]*)\s*\(""")
         val allTestSources = testDirs.flatMap { dir ->
-            dir.walkTopDown().filter { it.isFile && it.extension == "kt" }.map { it.readText() }.toList()
+            dir.walkTopDown()
+                .filter { it.isFile && it.extension == "kt" && it.name != "UiButtonAndTextCoverageAuditTest.kt" }
+                .map { it.readText() }
+                .toList()
         }
         val combinedTests = allTestSources.joinToString("\n")
 
@@ -86,12 +90,17 @@ class UiButtonAndTextCoverageAuditTest {
             totalPopups += popups
 
             val symbol = file.nameWithoutExtension
-            val isReferencedInTests = combinedTests.contains(symbol)
+            val declaredComposables = composableDeclRegex.findAll(content).map { it.groupValues[1] }.distinct().toList()
+            val mountedComposables = declaredComposables.filter { name ->
+                Regex("""\b${Regex.escape(name)}\s*\(""").containsMatchIn(combinedTests)
+            }
+            val isReferencedInTests = mountedComposables.isNotEmpty() ||
+                Regex("""\b${Regex.escape(symbol)}\s*\(""").containsMatchIn(combinedTests)
             if (isReferencedInTests) {
                 coveredButtons += btns
                 coveredPopups += popups
             } else {
-                uncoveredFiles.add("$rel (buttons=$btns, popups=$popups, menuItems=$menuItems)")
+                uncoveredFiles.add("$rel (buttons=$btns, popups=$popups, menuItems=$menuItems, composables=${declaredComposables.joinToString("/")})")
             }
         }
 

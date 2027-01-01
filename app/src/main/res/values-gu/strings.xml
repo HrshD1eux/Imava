@@ -835,6 +835,10 @@
     <string name="timeline_tag_suggestions">મીડિયામાંથી સૂચનો:</string>
     <string name="timeline_add_btn">ઉમેરો</string>
     <string name="timeline_drag_reorder_cd">ક્રમ બદલવા દબાવીને ખેંચો</string>
+    <string name="timeline_delete_tag_cd">બધા ફોટામાંથી ટૅગ કાઢી નાખો</string>
+    <string name="timeline_delete_tag_title">ટૅગ કાઢી નાખો</string>
+    <string name="timeline_delete_tag_confirm_fmt">બધા ફોટા, વીડિયો, વૉલ્ટ અને ટ્રેશમાંથી #%1$s કાઢી નાખવું છે? તમારી મીડિયા ફાઇલો ડિલીટ થશે નહીં.</string>
+    <string name="timeline_delete_tag_action">ટૅગ કાઢી નાખો</string>
     <string name="timeline_edit_tag_cd">ટેગ સંપાદિત કરો</string>
     <string name="timeline_hide_filter_cd">ફિલ્ટર છુપાવો અથવા કાઢી નાખો</string>
     <string name="timeline_hidden_filters_fmt">છુપાવેલા / કાઢી નાખેલા ફિલ્ટર્સ (%1$d)</string>
@@ -1846,4 +1850,14 @@
     <string name="wn_v148_vault_drop_fixes_desc">વોલ્ટ ઓળખ એપ ફોલ્ડર પૂરતી મર્યાદિત કરી, અગાઉથી કેશ લખવાનું બંધ કર્યું, Imava Drop પોર્ટ સુધાર્યો અને બધી 15 Lint ભૂલો દૂર કરી.</string>
     <string name="wn_v148_test_suite_lint_title">વિસ્તૃત ઓટોમેટેડ ટેસ્ટ સૂટ અને CI</string>
     <string name="wn_v148_test_suite_lint_desc">360+ નવા યુનિટ, Room માઇગ્રેશન, HTTP, P2P, E2E, મલ્ટી-ડિવાઇસ UI અને Pixel 6 Pro API 35 ટેસ્ટ ઉમેર્યા (કુલ 588).</string>
+
+    <!-- What's New v1.1.150 -->
+    <string name="wn_v150_tag_paging_fix_title">ટેગથી બધા ફોટા પર ડુપ્લિકેટ અને ગુમ થયેલા ફોટાનો ઉકેલ</string>
+    <string name="wn_v150_tag_paging_fix_desc">કેનોનિકલ સ્નેપશોટ, પાથ ડીડુપ્લિકેશન અને નિશ્ચિત (dateTaken, id) ક્રમ ઉમેર્યા છે તથા All પસંદ કરતી વખતે સક્રિય #tag સાફ થાય છે.</string>
+    <string name="wn_v150_tag_delete_rename_title">બધેથી ટેગ કાઢી નાખો અને નામ બદલો</string>
+    <string name="wn_v150_tag_delete_rename_desc">Manage Filters માં Hide ની સાથે પુષ્ટિ સાથે Delete Tag ઉમેર્યું છે; ફાઇલો કાઢ્યા વગર ફોટા, વિડિઓ, વૉલ્ટ અને ટ્રૅશમાંથી ટેગ અપડેટ થાય છે.</string>
+    <string name="wn_v150_data_safety_hardening_title">નોન-ડિસ્ટ્રક્ટિવ સુરક્ષા અને લીક સુધારા</string>
+    <string name="wn_v150_data_safety_hardening_desc">વૉલ્ટ/મૂવ/MediaStore લખાણની ચકાસણી, રિકર્સિવ ફોલ્ડર ડિલીટ દૂર કરવું, CollageMakerUtil ImageLoader લીક અને નકારાત્મક બાઇટ ફોર્મેટિંગ સુધાર્યા છે.</string>
+    <string name="wn_v150_test_coverage_expansion_title">706 ટેસ્ટ અને વધુ કવરેજ</string>
+    <string name="wn_v150_test_coverage_expansion_desc">બંને ફ્લેવરમાં 85 સ્યુટ (706 JVM ટેસ્ટ) સાથે WebDAV સિંક, P2P સર્વિસ, બાયોમેટ્રિક/વૉલપેપર/OCR, મેટાડેટા અને ફોલ્ટ-ઇન્જેક્શન ટેસ્ટ ઉમેર્યા છે.</string>
 </resources>

@@ -302,15 +302,27 @@ object MotionPhotoUtil {
                 }
             }
             val uri = resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return@withContext null
-            resolver.openOutputStream(uri)?.use { out ->
-                bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, out)
+            try {
+                val out = resolver.openOutputStream(uri)
+                    ?: throw java.io.IOException("Cannot open output stream for motion frame: $uri")
+                val ok = out.use { dst ->
+                    bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, dst)
+                }
+                if (!ok) {
+                    throw java.io.IOException("Bitmap compress failed for motion frame: $uri")
+                }
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    values.clear()
+                    values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0)
+                    if (resolver.update(uri, values, null, null) <= 0) {
+                        throw java.io.IOException("Failed to clear IS_PENDING on motion frame: $uri")
+                    }
+                }
+                uri
+            } catch (e: Exception) {
+                try { resolver.delete(uri, null, null) } catch (_: Exception) {}
+                throw e
             }
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                values.clear()
-                values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0)
-                resolver.update(uri, values, null, null)
-            }
-            uri
         } catch (e: Exception) {
             e.printStackTrace()
             null
@@ -331,17 +343,29 @@ object MotionPhotoUtil {
                 }
             }
             val uri = resolver.insert(android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: return@withContext null
-            resolver.openOutputStream(uri)?.use { out ->
-                java.io.FileInputStream(videoFile).use { input ->
-                    input.copyTo(out)
+            try {
+                val out = resolver.openOutputStream(uri)
+                    ?: throw java.io.IOException("Cannot open output stream for motion video: $uri")
+                val copied = out.use { dst ->
+                    java.io.FileInputStream(videoFile).use { input ->
+                        input.copyTo(dst)
+                    }
                 }
+                if (copied <= 0L) {
+                    throw java.io.IOException("Motion video wrote 0 bytes: $uri")
+                }
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    values.clear()
+                    values.put(android.provider.MediaStore.Video.Media.IS_PENDING, 0)
+                    if (resolver.update(uri, values, null, null) <= 0) {
+                        throw java.io.IOException("Failed to clear IS_PENDING on motion video: $uri")
+                    }
+                }
+                uri
+            } catch (e: Exception) {
+                try { resolver.delete(uri, null, null) } catch (_: Exception) {}
+                throw e
             }
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                values.clear()
-                values.put(android.provider.MediaStore.Video.Media.IS_PENDING, 0)
-                resolver.update(uri, values, null, null)
-            }
-            uri
         } catch (e: Exception) {
             e.printStackTrace()
             null
@@ -406,20 +430,35 @@ object MotionPhotoUtil {
                 }
             }
             val uri = resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-            if (uri != null) {
-                resolver.openOutputStream(uri)?.use { out ->
-                    java.io.FileInputStream(tempGifFile).use { input ->
-                        input.copyTo(out)
+            val publishedUri = if (uri != null) {
+                try {
+                    val out = resolver.openOutputStream(uri)
+                        ?: throw java.io.IOException("Cannot open output stream for motion GIF: $uri")
+                    val copied = out.use { dst ->
+                        java.io.FileInputStream(tempGifFile).use { input ->
+                            input.copyTo(dst)
+                        }
                     }
+                    if (copied <= 0L) {
+                        throw java.io.IOException("Motion GIF wrote 0 bytes: $uri")
+                    }
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                        values.clear()
+                        values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0)
+                        if (resolver.update(uri, values, null, null) <= 0) {
+                            throw java.io.IOException("Failed to clear IS_PENDING on motion GIF: $uri")
+                        }
+                    }
+                    uri
+                } catch (e: Exception) {
+                    try { resolver.delete(uri, null, null) } catch (_: Exception) {}
+                    throw e
                 }
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                    values.clear()
-                    values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0)
-                    resolver.update(uri, values, null, null)
-                }
+            } else {
+                null
             }
             tempGifFile.delete()
-            uri
+            publishedUri
         } catch (e: Exception) {
             e.printStackTrace()
             if (tempGifFile.exists()) tempGifFile.delete()

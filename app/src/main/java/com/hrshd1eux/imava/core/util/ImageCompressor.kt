@@ -97,15 +97,35 @@ object ImageCompressor {
             put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
             put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
             put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/Compressed")
-        }
-
-        val targetUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
-        if (targetUri != null) {
-            resolver.openOutputStream(targetUri)?.use { output ->
-                output.write(bestBytes)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
         }
 
-        targetUri
+        val targetUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
+            ?: return@withContext null
+
+        val wrote = try {
+            val out = resolver.openOutputStream(targetUri)
+                ?: throw java.io.IOException("Cannot open output stream for compressed image: $targetUri")
+            out.use { output ->
+                output.write(bestBytes)
+                output.flush()
+            }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                val publishValues = ContentValues().apply {
+                    put(MediaStore.MediaColumns.IS_PENDING, 0)
+                }
+                if (resolver.update(targetUri, publishValues, null, null) <= 0) {
+                    throw java.io.IOException("Failed to clear IS_PENDING on compressed image: $targetUri")
+                }
+            }
+            true
+        } catch (_: Exception) {
+            try { resolver.delete(targetUri, null, null) } catch (_: Exception) {}
+            false
+        }
+
+        if (wrote) targetUri else null
     }
 }

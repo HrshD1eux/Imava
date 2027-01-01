@@ -44,15 +44,25 @@ object VideoFrameExtractor {
                 val targetUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
                     ?: return@withContext null
 
-                resolver.openOutputStream(targetUri)?.use { out ->
-                    bitmap.compress(Bitmap.CompressFormat.JPEG, 98, out)
+                try {
+                    val out = resolver.openOutputStream(targetUri)
+                        ?: throw java.io.IOException("Cannot open output stream for video frame: $targetUri")
+                    val ok = out.use { dst ->
+                        bitmap.compress(Bitmap.CompressFormat.JPEG, 98, dst)
+                    }
+                    if (!ok) {
+                        throw java.io.IOException("Bitmap compress failed for video frame: $targetUri")
+                    }
+                    values.clear()
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+                    if (resolver.update(targetUri, values, null, null) <= 0) {
+                        throw java.io.IOException("Failed to clear IS_PENDING on video frame: $targetUri")
+                    }
+                    targetUri
+                } catch (_: Exception) {
+                    try { resolver.delete(targetUri, null, null) } catch (_: Exception) {}
+                    null
                 }
-
-                values.clear()
-                values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-                resolver.update(targetUri, values, null, null)
-
-                targetUri
             } else {
                 val picturesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
                 val capturesDir = File(picturesDir, "Video_Captures").apply { mkdirs() }

@@ -835,6 +835,10 @@
     <string name="timeline_tag_suggestions">மீடியாவிலிருந்து பரிந்துரைகள்:</string>
     <string name="timeline_add_btn">சேர்</string>
     <string name="timeline_drag_reorder_cd">வரிசைப்படுத்த அழுத்தி இழுக்கவும்</string>
+    <string name="timeline_delete_tag_cd">எல்லா புகைப்படங்களிலிருந்தும் குறிச்சொல்லை நீக்கு</string>
+    <string name="timeline_delete_tag_title">குறிச்சொல்லை நீக்கு</string>
+    <string name="timeline_delete_tag_confirm_fmt">எல்லா புகைப்படங்கள், வீடியோக்கள், வால்ட் மற்றும் குப்பையிலிருந்து #%1$s நீக்கவா? உங்கள் மீடியா கோப்புகள் நீக்கப்படாது.</string>
+    <string name="timeline_delete_tag_action">குறிச்சொல்லை நீக்கு</string>
     <string name="timeline_edit_tag_cd">குறிச்சொல்லைத் திருத்து</string>
     <string name="timeline_hide_filter_cd">வடிப்பானை மறை அல்லது நீக்கு</string>
     <string name="timeline_hidden_filters_fmt">மறைக்கப்பட்ட வடிப்பான்கள் (%1$d)</string>
@@ -1846,4 +1850,14 @@
     <string name="wn_v148_vault_drop_fixes_desc">வால்ட் கண்டறிதல் செயலி கோப்புறைக்கு மட்டும் கட்டுப்படுத்தப்பட்டது, முன்கூட்டிய கேச் எழுதுதல் நிறுத்தப்பட்டது, Imava Drop போர்ட் திருத்தப்பட்டது மற்றும் 15 Lint பிழைகளும் நீக்கப்பட்டன.</string>
     <string name="wn_v148_test_suite_lint_title">விரிவான தானியங்கி சோதனைத் தொகுப்பு &amp; CI</string>
     <string name="wn_v148_test_suite_lint_desc">360+ புதிய யூனிட், Room இடம்பெயர்வு, HTTP, P2P, E2E, பல-சாதன UI மற்றும் Pixel 6 Pro API 35 சோதனைகள் சேர்க்கப்பட்டன (மொத்தம் 588).</string>
+
+    <!-- What's New v1.1.150 -->
+    <string name="wn_v150_tag_paging_fix_title">குறிச்சொல்லிலிருந்து All செல்லும்போது நகல் மற்றும் மறைந்த படங்கள் சரிசெய்யப்பட்டன</string>
+    <string name="wn_v150_tag_paging_fix_desc">கனோனிக்கல் ஸ்னாப்ஷாட், பாதை நகல் நீக்கம் மற்றும் நிலையான (dateTaken, id) வரிசைப்படுத்தல் சேர்க்கப்பட்டு, All தேர்வில் #tag அழிக்கப்படுகிறது.</string>
+    <string name="wn_v150_tag_delete_rename_title">அனைத்து படங்களிலும் குறிச்சொல் நீக்கம் மற்றும் பெயர் மாற்றம்</string>
+    <string name="wn_v150_tag_delete_rename_desc">Manage Filters-இல் Hide உடன் உறுதிப்படுத்தலுடன் Delete Tag சேர்க்கப்பட்டது; கோப்புகளை நீக்காமல் படங்கள், வீடியோக்கள், வால்ட் மற்றும் குப்பையில் புதுப்பிக்கப்படும்.</string>
+    <string name="wn_v150_data_safety_hardening_title">தரவு பாதுகாப்பு மற்றும் கசிவு சரிசெய்தல்</string>
+    <string name="wn_v150_data_safety_hardening_desc">வால்ட்/நகர்த்தல்/MediaStore எழுத்துகள் சரிபார்ப்பு, கோப்புறை சுழல் நீக்கம் அகற்றம், ImageLoader கசிவு மற்றும் எதிர்மறை பைட் வடிவமைப்பு சரிசெய்யப்பட்டன.</string>
+    <string name="wn_v150_test_coverage_expansion_title">706 சோதனைகள் மற்றும் பரந்த கவரேஜ்</string>
+    <string name="wn_v150_test_coverage_expansion_desc">இரண்டு பதிப்புகளிலும் 85 தொகுப்புகளில் 706 JVM சோதனைகள்: WebDAV ஒத்திசைவு, P2P சேவை, பயோமெட்ரிக்/வால்பேப்பர்/OCR, மெட்டாடேட்டா மற்றும் பிழை சோதனைகள்.</string>
 </resources>

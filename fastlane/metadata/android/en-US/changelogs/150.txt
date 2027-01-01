@@ -1,0 +1,4 @@
+- Fixed duplicate and missing photos when switching from a custom #tag filter back to All via canonical snapshot promotion, path deduplication, and deterministic (dateTaken, id) sorting.
+- Added global Delete Tag (with confirmation) and Rename Tag across all photos, videos, Vault, and Trash in Manage Filters without deleting any media files.
+- Hardened non-destructive move/copy/vault/export operations, removed blind recursive directory deletes, fixed CollageMakerUtil ImageLoader leak, and fixed negative-byte formatting.
+- Expanded test suite to 706 JVM unit tests (85 suites) on both github and fdroid flavors with 97.4% button coverage.

@@ -113,12 +113,16 @@ class MainViewModel @Inject constructor(
     private val _selectedCustomTag = MutableStateFlow<String?>(null)
     val selectedCustomTag: StateFlow<String?> = _selectedCustomTag.asStateFlow()
 
+    private fun normalizeTag(raw: String): String =
+        raw.trim().removePrefix("#").removePrefix("+").trim()
+
     fun setSelectedFilter(filter: MediaFilterType) {
+        _selectedCustomTag.value = null
         _selectedFilter.value = filter
     }
 
     fun setSelectedCustomTag(tag: String?) {
-        _selectedCustomTag.value = tag
+        _selectedCustomTag.value = tag?.let { normalizeTag(it) }?.takeIf { it.isNotBlank() }
     }
 
     val selectionState = SelectionState()
@@ -1431,7 +1435,7 @@ class MainViewModel @Inject constructor(
     val allDistinctTags: StateFlow<List<String>> = visibleMediaItems
         .map { items ->
             items.flatMap { it.tags }
-                .map { it.trim().removePrefix("#").lowercase() }
+                .map { normalizeTag(it).lowercase(java.util.Locale.ROOT) }
                 .filter { it.isNotBlank() }
                 .distinct()
                 .sorted()
@@ -1804,10 +1808,11 @@ class MainViewModel @Inject constructor(
                 toCompletedPagingData(allItems)
             }
         } else if (!customTag.isNullOrBlank()) {
+            val cleanCustomTag = normalizeTag(customTag)
             visibleMediaItems.map { allItems ->
                 val tagFiltered = allItems.filter { item ->
                     val matchesBucket = if (bucketId != null) item.bucketId in activeBucketIds else true
-                    matchesBucket && item.tags.any { t -> t.equals(customTag, ignoreCase = true) }
+                    matchesBucket && item.tags.any { t -> normalizeTag(t).equals(cleanCustomTag, ignoreCase = true) }
                 }
                 toCompletedPagingData(tagFiltered)
             }.flowOn(Dispatchers.Default)
@@ -1884,7 +1889,12 @@ class MainViewModel @Inject constructor(
                 else -> pagingData.filter { !it.isTrashed && !it.isHidden }
             }
             val baseFiltered = if (filter == MediaFilterType.ALL || filter == MediaFilterType.PHOTOS || filter == MediaFilterType.SCREENSHOTS || filter == MediaFilterType.FAVORITES || filter == MediaFilterType.GIFS || filter == MediaFilterType.RAW) nonTrashFiltered else nonTrashFiltered.filter { matchesFilter(it, filter) }
-            val filteredData = if (customTag.isNullOrBlank()) baseFiltered else baseFiltered.filter { it.tags.any { t -> t.equals(customTag, ignoreCase = true) } }
+            val filteredData = if (customTag.isNullOrBlank()) {
+                baseFiltered
+            } else {
+                val cleanCustomTag = normalizeTag(customTag)
+                baseFiltered.filter { it.tags.any { t -> normalizeTag(t).equals(cleanCustomTag, ignoreCase = true) } }
+            }
             val mapped: PagingData<TimelineItem> = filteredData.map { TimelineItem.Media(it) }
             if (mode == TimelineSortMode.DATE_GROUPED) {
                 mapped.insertSeparators { before: TimelineItem?, after: TimelineItem? ->
@@ -2308,11 +2318,12 @@ class MainViewModel @Inject constructor(
                         _mediaItems.value = _mediaItems.value.filter { it.id !in deletedIds }
                     }
 
-                    // Delete candidate directories recursively on disk
+                    // Safety invariant: only remove album directories if strictly empty so
+                    // non-media files or nested subfolders inside an album are never wiped silently.
                     candidateDirs.forEach { dir ->
                         try {
-                            if (dir.exists()) {
-                                dir.deleteRecursively()
+                            if (dir.exists() && dir.isDirectory && dir.listFiles().isNullOrEmpty()) {
+                                dir.delete()
                             }
                         } catch (_: Exception) {}
                     }
@@ -2332,6 +2343,7 @@ class MainViewModel @Inject constructor(
                         } catch (_: Exception) {}
                     }
                 } else {
+                    var canRemoveEmptyDirs = true
                     if (itemsInAlbum.isNotEmpty()) {
                         val primaryDir = candidateDirs.firstOrNull() ?: defaultAlbumDir
                         val targetDir = if (primaryDir.parentFile != null && primaryDir.parentFile?.exists() == true && primaryDir.parentFile?.canWrite() == true) {
@@ -2341,16 +2353,24 @@ class MainViewModel @Inject constructor(
                         }
                         val moveTitle = context.getString(R.string.moving_media)
                         _batchOperationProgress.value = BatchProgress(title = moveTitle, current = 0, total = itemsInAlbum.size)
-                        repository.moveOrCopyMedia(context, itemsInAlbum, targetDir, isCopy = false) { cur, tot ->
+                        val moveResult = repository.moveOrCopyMedia(context, itemsInAlbum, targetDir, isCopy = false) { cur, tot ->
                             _batchOperationProgress.value = BatchProgress(title = moveTitle, current = cur, total = tot)
                         }
+                        val moveInfo = moveResult.getOrNull()
+                        canRemoveEmptyDirs = moveResult.isSuccess &&
+                            moveInfo != null &&
+                            moveInfo.failedCount == 0 &&
+                            moveInfo.failedDeleteItems.isEmpty()
                     }
-                    candidateDirs.forEach { dir ->
-                        try {
-                            if (dir.exists()) {
-                                dir.deleteRecursively()
-                            }
-                        } catch (_: Exception) {}
+                    if (canRemoveEmptyDirs) {
+                        // Safety invariant: when keeping media, ONLY remove strictly empty album folders.
+                        candidateDirs.forEach { dir ->
+                            try {
+                                if (dir.exists() && dir.isDirectory && dir.listFiles().isNullOrEmpty()) {
+                                    dir.delete()
+                                }
+                            } catch (_: Exception) {}
+                        }
                     }
                     val pathsToScan = candidateDirs.map { it.absolutePath }.toTypedArray()
                     if (pathsToScan.isNotEmpty()) {
@@ -2411,6 +2431,78 @@ class MainViewModel @Inject constructor(
             selectionState.clear()
             refreshAll()
             scheduleAutoBackup()
+        }
+    }
+
+    fun deleteTagGlobally(tag: String, onComplete: ((Int) -> Unit)? = null) {
+        val clean = normalizeTag(tag)
+        if (clean.isBlank()) {
+            onComplete?.invoke(0)
+            return
+        }
+        val tagChipId = "TAG_${clean.lowercase(java.util.Locale.ROOT)}"
+        viewModelScope.launch {
+            val updatedCount = repository.deleteTagFromAllMedia(clean)
+            if (_selectedCustomTag.value?.let { normalizeTag(it).equals(clean, ignoreCase = true) } == true) {
+                _selectedCustomTag.value = null
+            }
+            val galleryPrefs = application.getSharedPreferences("gallery_prefs", Context.MODE_PRIVATE)
+            val newOrder = (galleryPrefs.getString("timeline_chip_order", "") ?: "")
+                .split(",")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() && !it.equals(tagChipId, ignoreCase = true) }
+                .joinToString(",")
+            val newHidden = (galleryPrefs.getString("timeline_chip_hidden", "") ?: "")
+                .split(",")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() && !it.equals(tagChipId, ignoreCase = true) }
+                .joinToString(",")
+            galleryPrefs.edit()
+                .putString("timeline_chip_order", newOrder)
+                .putString("timeline_chip_hidden", newHidden)
+                .apply()
+            refreshAll()
+            scheduleAutoBackup()
+            onComplete?.invoke(updatedCount)
+        }
+    }
+
+    fun renameTagGlobally(oldTag: String, newTag: String, onComplete: ((Int) -> Unit)? = null) {
+        val cleanOld = normalizeTag(oldTag)
+        val cleanNew = normalizeTag(newTag)
+        if (cleanOld.isBlank() || cleanNew.isBlank()) {
+            onComplete?.invoke(0)
+            return
+        }
+        val oldChipId = "TAG_${cleanOld.lowercase(java.util.Locale.ROOT)}"
+        val newChipId = "TAG_${cleanNew.lowercase(java.util.Locale.ROOT)}"
+        viewModelScope.launch {
+            val updatedCount = repository.renameTagAcrossAllMedia(cleanOld, cleanNew)
+            if (_selectedCustomTag.value?.let { normalizeTag(it).equals(cleanOld, ignoreCase = true) } == true) {
+                _selectedCustomTag.value = cleanNew
+            }
+            val galleryPrefs = application.getSharedPreferences("gallery_prefs", Context.MODE_PRIVATE)
+            val newOrder = (galleryPrefs.getString("timeline_chip_order", "") ?: "")
+                .split(",")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .map { if (it.equals(oldChipId, ignoreCase = true)) newChipId else it }
+                .distinctBy { it.lowercase(java.util.Locale.ROOT) }
+                .joinToString(",")
+            val newHidden = (galleryPrefs.getString("timeline_chip_hidden", "") ?: "")
+                .split(",")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .map { if (it.equals(oldChipId, ignoreCase = true)) newChipId else it }
+                .distinctBy { it.lowercase(java.util.Locale.ROOT) }
+                .joinToString(",")
+            galleryPrefs.edit()
+                .putString("timeline_chip_order", newOrder)
+                .putString("timeline_chip_hidden", newHidden)
+                .apply()
+            refreshAll()
+            scheduleAutoBackup()
+            onComplete?.invoke(updatedCount)
         }
     }
 
@@ -3854,15 +3946,9 @@ class MainViewModel @Inject constructor(
                                 if (albumDirsToClean != null) {
                                     albumDirsToClean.forEach { dir ->
                                         try {
-                                            if (dir.exists()) {
-                                                if (usedSystemTrash) {
-                                                    // Preserve .trashed-* files created by MediaStore; delete folder only if empty
-                                                    if (dir.listFiles().isNullOrEmpty()) {
-                                                        dir.delete()
-                                                    }
-                                                } else {
-                                                    dir.deleteRecursively()
-                                                }
+                                            if (dir.exists() && dir.isDirectory && dir.listFiles().isNullOrEmpty()) {
+                                                // Preserve .trashed-* files, subfolders, and any non-media files; delete folder only if empty
+                                                dir.delete()
                                             }
                                         } catch (_: Exception) {}
                                     }
@@ -3995,7 +4081,7 @@ class MainViewModel @Inject constructor(
                 val targets = if (batchItems != null) batchItems else if (item != null) listOf(item) else emptyList()
                 viewModelScope.launch {
                     targets.forEach { target ->
-                        repository.deleteMetadataPermanently(target.id)
+                        repository.rollbackPendingVaultHide(target.id)
                     }
                     pendingActionItem = null
                     pendingBatchActionItems = null

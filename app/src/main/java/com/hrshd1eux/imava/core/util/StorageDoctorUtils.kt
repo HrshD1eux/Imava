@@ -97,6 +97,7 @@ object StorageDoctorUtils {
 
     fun formatBytes(bytes: Long): String {
         val locale = java.util.Locale.getDefault()
+        if (bytes <= 0L) return "0 B"
         if (bytes < 1024) return "$bytes B"
         val kb = bytes / 1024.0
         if (kb < 1024) return String.format(locale, "%.1f KB", kb)

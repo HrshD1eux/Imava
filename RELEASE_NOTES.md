@@ -1,3 +1,12 @@
+## 🚀 What's New in Imava v1.1.150
+
+* **Tag-to-All Paging Parity & Duplicate Fix (`MediaRepositoryImpl`, `MainViewModel`)**: Promoted cold `offset == 0` queries to the canonical snapshot when third-party media or custom Room `dateTaken` overrides are present, deduplicated overlapping MediaStore vs. `discovered_media` paths (preferring positive MediaStore IDs), added deterministic `(dateTaken DESC, id DESC)` tiebreakers, extended `FULL_SNAPSHOT_TTL_MS` to 60s, and cleared active `#tag` selection when tapping standard filters like `All`.
+* **Global Tag Delete & Rename (`TimelineScreen`, `BulkTagDialog`, `MediaRepositoryImpl`, `MainViewModel`)**: Added a confirmed **Delete Tag** action (alongside Hide) in `Manage Filters` that removes or renames tags case-insensitively across all media metadata (normal, Vault, and Trash) without deleting files, prevents stacked `AlertDialog` windows, and updates chip order/hidden preferences cleanly.
+* **Non-Destructive Operation & Leak Hardening (`MainViewModel`, `MediaRepositoryImpl`, `CollageMakerUtil`, `StorageDoctorUtils`, `WebDavConfig`, `SharingUtils`)**: Verified vault restore/move/MediaStore `IS_PENDING = 0` writes, removed blind `dir.deleteRecursively()` calls, added rollback & orphan cleanup across image/video/PDF/drop utilities, switched `CollageMakerUtil` to the singleton Coil `ImageLoader`, clamped negative bytes in `StorageDoctorUtils.formatBytes()`, moved WebDAV synced-ID reads off the main thread, and hardened `sanitizeShareFileName`.
+* **Expanded Automated Verification (`test/`, `androidTest/`)**: Expanded JVM unit suites from `79` (`667` tests) to `85` (`706` tests) across both `github` and `fdroid` flavors (137/138 production files referenced, 97.4% button & 96.7% popup audit coverage), adding non-destructive invariant, storage fault injection, malformed-input fuzz, concurrency, WebDAV sync/worker, P2P service/share activity, device utility, and `ScopedStorageInvariantTest` suites.
+
+---
+
 ## 🚀 What's New in Imava v1.1.149
 
 * **Viewer & Photo Editor Multi-Device Test Coverage (`MultiDeviceViewerAndEditorUiMatrixTest`, `PhotoViewerScreen`, `PhotoEditorScreen`)**: Wired `ImavaTestTags.OVERLAY_VIEWER` and `ImavaTestTags.OVERLAY_EDITOR` onto the root viewer/editor containers and added 30 multi-device Compose UI tests covering normal, trashed, hidden/vault, favorite, overflow menu, and unmodified Cancel flows across 6 screen profiles.

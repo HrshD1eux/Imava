@@ -419,8 +419,26 @@ object AppUpdateManager {
                     }
 
                     if (partFile.exists() && partFile.length() > 0) {
-                        if (completedFile.exists()) completedFile.delete()
-                        partFile.renameTo(completedFile)
+                        val expectedSize = partFile.length()
+                        val backupFile = if (completedFile.exists()) {
+                            File(completedFile.parentFile, "${completedFile.name}.bak").also {
+                                if (it.exists()) it.delete()
+                                completedFile.renameTo(it)
+                            }
+                        } else null
+                        val committed = partFile.renameTo(completedFile) || try {
+                            partFile.copyTo(completedFile, overwrite = true)
+                            completedFile.exists() && completedFile.length() == expectedSize
+                        } catch (_: Exception) {
+                            false
+                        }
+                        if (!committed || !completedFile.exists() || completedFile.length() != expectedSize) {
+                            if (completedFile.exists()) completedFile.delete()
+                            backupFile?.renameTo(completedFile)
+                            throw IOException("Could not finalize downloaded update package")
+                        }
+                        if (partFile.exists()) partFile.delete()
+                        backupFile?.delete()
 
                         _downloadState.value = AppUpdateDownloadState.Completed(completedFile, version)
                         showCompletedNotification(context, completedFile, version)

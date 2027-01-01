@@ -328,7 +328,7 @@ object CollageMakerUtil {
 
         val cells = computeCellLayouts(imageUris.size, layoutVariant)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        val imageLoader = ImageLoader(context)
+        val imageLoader = coil.Coil.imageLoader(context)
 
         for (i in imageUris.indices) {
             if (i >= cells.size) break
@@ -408,15 +408,25 @@ object CollageMakerUtil {
                 val targetUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
                     ?: return@withContext null
 
-                resolver.openOutputStream(targetUri)?.use { out ->
-                    collageBitmap.compress(Bitmap.CompressFormat.JPEG, 95, out)
+                try {
+                    val out = resolver.openOutputStream(targetUri)
+                        ?: throw java.io.IOException("Cannot open output stream for collage: $targetUri")
+                    val ok = out.use { dst ->
+                        collageBitmap.compress(Bitmap.CompressFormat.JPEG, 95, dst)
+                    }
+                    if (!ok) {
+                        throw java.io.IOException("Bitmap compress failed for collage: $targetUri")
+                    }
+                    values.clear()
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+                    if (resolver.update(targetUri, values, null, null) <= 0) {
+                        throw java.io.IOException("Failed to clear IS_PENDING on collage: $targetUri")
+                    }
+                    targetUri
+                } catch (_: Exception) {
+                    try { resolver.delete(targetUri, null, null) } catch (_: Exception) {}
+                    null
                 }
-
-                values.clear()
-                values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-                resolver.update(targetUri, values, null, null)
-
-                targetUri
             } else {
                 val picturesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
                 val collagesDir = File(picturesDir, "Collages").apply { mkdirs() }

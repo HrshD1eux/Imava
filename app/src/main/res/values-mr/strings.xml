@@ -835,6 +835,10 @@
     <string name="timeline_tag_suggestions">मीडियामधील सूचना:</string>
     <string name="timeline_add_btn">जोडा</string>
     <string name="timeline_drag_reorder_cd">क्रम बदलण्यासाठी दाबून ड्रॅग करा</string>
+    <string name="timeline_delete_tag_cd">सर्व फोटोंमधून टॅग काढा</string>
+    <string name="timeline_delete_tag_title">टॅग काढा</string>
+    <string name="timeline_delete_tag_confirm_fmt">सर्व फोटो, व्हिडिओ, व्हॉल्ट आणि ट्रॅशमधून #%1$s काढायचे? तुमच्या मीडिया फाइल्स हटवल्या जाणार नाहीत.</string>
+    <string name="timeline_delete_tag_action">टॅग काढा</string>
     <string name="timeline_edit_tag_cd">टॅग संपादित करा</string>
     <string name="timeline_hide_filter_cd">फिल्टर लपवा किंवा हटवा</string>
     <string name="timeline_hidden_filters_fmt">लपवलेले / हटवलेले फिल्टर्स (%1$d)</string>
@@ -1846,4 +1850,14 @@
     <string name="wn_v148_vault_drop_fixes_desc">वॉल्ट ओळख अ‍ॅप फोल्डरपुरती मर्यादित केली, आगाऊ कॅशे लेखन थांबवले, Imava Drop पोर्ट दुरुस्त केला आणि सर्व 15 Lint त्रुटी दूर केल्या.</string>
     <string name="wn_v148_test_suite_lint_title">विस्तारित ऑटोमेटेड टेस्ट सूट आणि CI</string>
     <string name="wn_v148_test_suite_lint_desc">360+ नवीन युनिट, Room मायग्रेशन, HTTP, P2P, E2E, मल्टी-डिव्हाइस UI आणि Pixel 6 Pro API 35 टेस्ट जोडले (एकूण 588).</string>
+
+    <!-- What's New v1.1.150 -->
+    <string name="wn_v150_tag_paging_fix_title">टॅगवरून All वर डुप्लिकेट आणि गहाळ फोटो दुरुस्ती</string>
+    <string name="wn_v150_tag_paging_fix_desc">कॅनोनिकल स्नॅपशॉट, पाथ डीडुप्लिकेशन आणि निश्चित (dateTaken, id) क्रम जोडला असून All निवडल्यावर सक्रिय #tag साफ होतो.</string>
+    <string name="wn_v150_tag_delete_rename_title">सर्वत्र टॅग हटवा आणि नाव बदला</string>
+    <string name="wn_v150_tag_delete_rename_desc">Manage Filters मध्ये Hide सोबत खात्रीसह Delete Tag जोडले आहे; फाइल्स न हटवता सर्व फोटो, व्हिडिओ, व्हॉल्ट आणि ट्रॅशमधील टॅग अपडेट होतात.</string>
+    <string name="wn_v150_data_safety_hardening_title">नॉन-डिस्ट्रक्टिव्ह सुरक्षा आणि लीक दुरुस्ती</string>
+    <string name="wn_v150_data_safety_hardening_desc">व्हॉल्ट/मूव्ह/MediaStore लेखन तपासणी, रिकर्सिव्ह फोल्डर डिलीट काढणे, CollageMakerUtil ImageLoader लीक आणि नकारात्मक बाइट फॉरमॅटिंग दुरुस्त केले.</string>
+    <string name="wn_v150_test_coverage_expansion_title">706 चाचण्या आणि विस्तारित कव्हरेज</string>
+    <string name="wn_v150_test_coverage_expansion_desc">दोन्ही फ्लेवरमध्ये 85 सूट्स (706 JVM चाचण्या) मध्ये WebDAV सिंक, P2P सर्व्हिस, बायोमेट्रिक/वॉलपेपर/OCR, मेटाडेटा आणि फॉल्ट-इंजेक्शन चाचण्या जोडल्या.</string>
 </resources>

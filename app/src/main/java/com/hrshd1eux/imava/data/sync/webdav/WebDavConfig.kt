@@ -120,6 +120,16 @@ object WebDavConfigManager {
             .apply()
     }
 
+    suspend fun getSyncedIdsAsync(context: Context): Set<String> =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            getSyncedIds(context)
+        }
+
+    suspend fun clearSyncedIdsAsync(context: Context) =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            clearSyncedIds(context)
+        }
+
     fun getSyncedIds(context: Context): Set<String> {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         return try {
