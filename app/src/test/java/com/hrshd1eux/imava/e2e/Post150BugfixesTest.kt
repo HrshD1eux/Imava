@@ -330,6 +330,108 @@ class Post150BugfixesTest {
         assertFalse("File must no longer exist on disk", secondFile.exists())
     }
 
+    @Test
+    fun shredFile_largeMovieOverThreshold_usesFastEdgeShredWithProgressAndDeletes() = runBlocking {
+        val sparseMovie = tempFolder.newFile("huge_movie_300mb.mp4")
+        val targetSize = FileShredderUtil.MAX_FULL_SHRED_BYTES + 50L * 1024L * 1024L // 300 MB logical size
+        java.io.RandomAccessFile(sparseMovie, "rw").use { raf ->
+            raf.setLength(targetSize)
+            raf.seek(0L)
+            raf.write(byteArrayOf(0x00, 0x00, 0x00, 0x18, 'f'.code.toByte(), 't'.code.toByte(), 'y'.code.toByte(), 'p'.code.toByte()))
+            raf.seek(targetSize - 16L)
+            raf.write("MOOV_INDEX_TAIL!".toByteArray())
+        }
+        assertEquals(targetSize, sparseMovie.length())
+
+        var maxReportedTotal = 0L
+        var lastWritten = 0L
+        val ok = FileShredderUtil.shredFile(sparseMovie) { written, total ->
+            lastWritten = written
+            if (total > maxReportedTotal) maxReportedTotal = total
+        }
+
+        assertTrue("Large movie must shred & delete cleanly", ok)
+        assertFalse("Large movie file must no longer exist on disk", sparseMovie.exists())
+        assertEquals(
+            "Files above 250 MB must only overwrite head+tail edge regions (32 MB total), not full 300 MB",
+            FileShredderUtil.LARGE_FILE_EDGE_SHRED_BYTES * 2L,
+            maxReportedTotal
+        )
+        assertEquals(maxReportedTotal, lastWritten)
+    }
+
+    @Test
+    fun purgePhysicalAndStoreDetailed_whenDirectFileDeleteBlockedButMediaStoreDeletes_returnsSuccess() = runBlocking {
+        val fakeFile = tempFolder.newFile("scoped_storage_movie.mp4")
+        fakeFile.writeBytes(ByteArray(1024) { 0x33 })
+        fakeFile.setReadOnly()
+        val mediaUri = Uri.parse("content://media/external/video/media/777")
+        val item = MediaItem.Video(
+            id = 777L,
+            uri = mediaUri,
+            path = fakeFile.absolutePath,
+            mimeType = "video/mp4",
+            dateTaken = 1_700_000_000L,
+            size = fakeFile.length(),
+            width = 1920,
+            height = 1080,
+            durationMs = 120_000L
+        )
+
+        val resolver = mockk<android.content.ContentResolver>(relaxed = true)
+        every { resolver.delete(mediaUri, null, null) } answers {
+            // Simulate MediaStore actually removing the file on ContentResolver.delete()
+            fakeFile.setWritable(true)
+            fakeFile.delete()
+            1
+        }
+        val mockCtx = mockk<Context>(relaxed = true)
+        every { mockCtx.filesDir } returns tempFolder.newFolder("files_dir_scoped")
+        every { mockCtx.contentResolver } returns resolver
+
+        val result = MediaFileOperationHelper.purgePhysicalAndStoreDetailed(
+            context = mockCtx,
+            item = item,
+            secureShred = false,
+            rethrowRecoverable = false
+        )
+        assertTrue("purge must succeed when MediaStore deletes the file even if direct delete didn't run", result.success)
+        assertEquals(1, result.mediaStoreDeleted)
+        assertNull(result.errorDetail)
+    }
+
+    @Test
+    fun purgePhysicalAndStoreDetailed_whenMediaStoreThrowsSecurityException_reportsErrorAndNeedsSystemDelete() = runBlocking {
+        val mediaUri = Uri.parse("content://media/external/video/media/888")
+        val item = MediaItem.Video(
+            id = 888L,
+            uri = mediaUri,
+            path = "/nonexistent/scoped_movie.mp4",
+            mimeType = "video/mp4",
+            dateTaken = 1_700_000_000L,
+            size = 4_000_000_000L,
+            width = 3840,
+            height = 2160,
+            durationMs = 3_600_000L
+        )
+
+        val resolver = mockk<android.content.ContentResolver>(relaxed = true)
+        every { resolver.delete(mediaUri, null, null) } throws SecurityException("No write access to video 888")
+        val mockCtx = mockk<Context>(relaxed = true)
+        every { mockCtx.filesDir } returns tempFolder.newFolder("files_dir_sec")
+        every { mockCtx.contentResolver } returns resolver
+
+        val result = MediaFileOperationHelper.purgePhysicalAndStoreDetailed(
+            context = mockCtx,
+            item = item,
+            secureShred = false,
+            rethrowRecoverable = false
+        )
+        assertFalse("purge must NOT report success when MediaStore threw SecurityException", result.success)
+        assertTrue("purge should request OS createDeleteRequest escalation", result.needsSystemDelete)
+        assertTrue("errorDetail should preserve SecurityException message", result.errorDetail?.contains("No write access") == true)
+    }
+
     // ── 7. UI Regression: ExifTimeShiftDialog single-line labels on small phones ──
 
     private fun assertSingleLine(text: String) {

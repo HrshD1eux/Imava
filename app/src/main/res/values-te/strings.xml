@@ -1900,4 +1900,14 @@
     <string name="wn_v151_vault_integrity_desc">పాడైన ప్రివ్యూలను నివారించాము, దాచిన మీడియాకు క్యాష్ ఆపాము మరియు అసలు ఫైల్ తొలగించే ముందు ఎన్‌క్రిప్షన్ తనిఖీ చేస్తున్నాము.</string>
     <string name="wn_v151_trash_albums_date_title">ట్రాష్, ఆల్బమ్‌లు &amp; తేదీ మెరుగుదలలు</string>
     <string name="wn_v151_trash_albums_date_desc">తేదీ/పరిమాణం వారీగా ట్రాష్ క్రమం, పెద్ద వీడియోల వేగవంతమైన తొలగింపు, సరైన ఆల్బమ్ సంఖ్య మరియు సింగిల్-లైన్ తేదీ లేబుళ్లు.</string>
+
+    <!-- What's New v1.1.152 -->
+    <string name="wn_v152_fast_movie_purge_title">పెద్ద వీడియోల వేగవంతమైన తొలగింపు</string>
+    <string name="wn_v152_fast_movie_purge_desc">250 MB కంటే పెద్ద ఫైళ్లు నిమిషాల తరబడి ఆగకుండా మొదటి మరియు చివరి 16 MB ను త్వరగా తుడిచి తొలగిస్తాయి.</string>
+    <string name="wn_v152_scoped_purge_fix_title">Scoped Storage తొలగింపు ఫిక్స్</string>
+    <string name="wn_v152_scoped_purge_fix_desc">తుది స్థితికి ముందే MediaStore తొలగింపు నడుస్తుంది మరియు అనుమతి లేకపోతే సిస్టమ్ డైలాగ్ తెరుస్తుంది.</string>
+    <string name="wn_v152_delete_progress_toast_title">కనిపించే పురోగతి &amp; లోపాలు</string>
+    <string name="wn_v152_delete_progress_toast_desc">ఒకే పెద్ద ఫైల్ తొలగిస్తున్నప్పుడు కూడా లైవ్ పురోగతి కనిపిస్తుంది మరియు నిజమైన OS లోపం చూపబడుతుంది.</string>
+    <string name="wn_v152_trash_tests_title">ట్రాష్ తొలగింపు పరీక్షలు</string>
+    <string name="wn_v152_trash_tests_desc">300 MB ఎడ్జ్ ష్రెడింగ్, MediaStore ఫాల్‌బ్యాక్ మరియు SecurityException ఎస్కలేషన్ యూనిట్ టెస్టులు జోడించబడ్డాయి.</string>
 </resources>

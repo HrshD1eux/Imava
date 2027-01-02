@@ -1900,4 +1900,14 @@
     <string name="wn_v151_vault_integrity_desc">Aperçus corrompus évités, cache désactivé pour les médias masqués et chiffrement vérifié avant la suppression de l\'original.</string>
     <string name="wn_v151_trash_albums_date_title">Corbeille, albums &amp; dates</string>
     <string name="wn_v151_trash_albums_date_desc">Tri de la corbeille par date/taille, suppression rapide des grandes vidéos, compteurs d\'albums corrigés et libellés sur une ligne.</string>
+
+    <!-- What's New v1.1.152 -->
+    <string name="wn_v152_fast_movie_purge_title">Suppression rapide des grandes vidéos</string>
+    <string name="wn_v152_fast_movie_purge_desc">Les fichiers de plus de 250 Mo effacent désormais les 16 premiers et derniers Mo au lieu de bloquer pendant des minutes.</string>
+    <string name="wn_v152_scoped_purge_fix_title">Correctif Scoped Storage</string>
+    <string name="wn_v152_scoped_purge_fix_desc">La suppression MediaStore est exécutée avant le verdict final et ouvre le dialogue système en cas de refus d\'accès.</string>
+    <string name="wn_v152_delete_progress_toast_title">Progression et erreurs visibles</string>
+    <string name="wn_v152_delete_progress_toast_desc">Affiche la progression en direct même pour un seul gros fichier, corrige les notifications et affiche la vraie erreur.</string>
+    <string name="wn_v152_trash_tests_title">Tests de régression Corbeille</string>
+    <string name="wn_v152_trash_tests_desc">Ajout de tests unitaires pour le broyage rapide 300 Mo, le repli MediaStore et l\'escalade SecurityException.</string>
 </resources>

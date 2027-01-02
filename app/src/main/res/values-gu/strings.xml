@@ -1900,4 +1900,14 @@
     <string name="wn_v151_vault_integrity_desc">ખરાબ પ્રીવ્યૂ અટકાવ્યા, છુપાવેલ મીડિયા માટે કેશ બંધ કરી અને મૂળ ફોટો દૂર કરતાં પહેલા એન્ક્રિપ્શન ચકાસ્યું.</string>
     <string name="wn_v151_trash_albums_date_title">ટ્રૅશ સોર્ટ, આલ્બમ અને તારીખ સુધારા</string>
     <string name="wn_v151_trash_albums_date_desc">તારીખ અથવા કદ મુજબ ટ્રૅશ ગોઠવણી, મોટા વિડિયો ઝડપથી કાઢવા, સાચી આલ્બમ ગણતરી અને એક-લાઇન તારીખ લેબલ.</string>
+
+    <!-- What's New v1.1.152 -->
+    <string name="wn_v152_fast_movie_purge_title">મોટા વિડિયો ઝડપથી કાઢી નાખવા</string>
+    <string name="wn_v152_fast_movie_purge_desc">250 MB થી મોટા વિડિયો હવે મિનિટો અટકવાને બદલે પહેલા અને છેલ્લા 16 MB ઝડપથી સાફ કરીને તરત કાઢી નાખે છે.</string>
+    <string name="wn_v152_scoped_purge_fix_title">સ્કોપ્ડ સ્ટોરેજ ડિલીટ ફિક્સ</string>
+    <string name="wn_v152_scoped_purge_fix_desc">અંતિમ સ્થિતિ પહેલા MediaStore ડિલીટ થાય છે અને પરવાનગી ન હોય તો સિસ્ટમ ડાયલોગ ખોલે છે.</string>
+    <string name="wn_v152_delete_progress_toast_title">પ્રગતિ અને ભૂલોની સ્પષ્ટ માહિતી</string>
+    <string name="wn_v152_delete_progress_toast_desc">એક મોટી ફાઇલ માટે પણ લાઇવ પ્રગતિ દેખાય છે અને નિષ્ફળતાનું સાચું કારણ ટોસ્ટમાં બતાવાય છે.</string>
+    <string name="wn_v152_trash_tests_title">ટ્રૅશ ડિલીટ રિગ્રેશન ટેસ્ટ</string>
+    <string name="wn_v152_trash_tests_desc">300 MB એજ શ્રેડિંગ, MediaStore ફોલબેક અને SecurityException એસ્કેલેશન માટે નવા ટેસ્ટ ઉમેરાયા.</string>
 </resources>

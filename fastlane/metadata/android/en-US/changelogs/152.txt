@@ -1,0 +1,3 @@
+- Sped up permanent Trash deletion for large movies (>250 MB) using fast edge-region shredding (first and last 16 MB) with live size progress.
+- Fixed false delete failures under Scoped Storage by running MediaStore deletion before evaluating final purge status and escalating permission denials to the system dialog.
+- Enabled the progress pill for single-item permanent deletes, fixed off-main-thread toasts, and surfaced exact failure reasons instead of failing silently.

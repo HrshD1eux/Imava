@@ -1,3 +1,12 @@
+## 🚀 What's New in Imava v1.1.152
+
+* **Fast Large-Movie Trash Deletion (`FileShredderUtil`)**: Switched files larger than `250 MB` (such as `3–6 GB` movies) from full multi-GB byte-by-byte overwriting to fast edge-region shredding (first `16 MB` + last `16 MB` container headers/`moov` atoms/seek tables, header zeroing, truncate to `0`, sync, filename scramble, and unlink) with live `onProgress` callbacks and upfront `canWrite()` checks.
+* **Accurate Scoped Storage Purge & Error Reporting (`MediaFileOperationHelper`)**: Added `deleteFromMediaStoreAndRescanDetailed()` and `purgePhysicalAndStoreDetailed()` so MediaStore deletion runs before deciding pass/fail (fixing false failures when direct `File.delete()` is blocked under FUSE/Scoped Storage), preserves `SecurityException` details, and reports `needsSystemDelete = true` when OS confirmation is required.
+* **Visible Delete Progress & Toast Fixes (`MainViewModel`)**: Enabled the progress pill immediately even for single-item permanent deletes (with live `written / total` size text), moved `isItemMissingFromStorage` checks to `Dispatchers.IO`, deduplicated `createDeleteRequest()` URIs, cleared `pendingBatchActionItems` on exceptions, escalated `needsSystemDelete` items to `createDeleteRequest(1001)`, fixed `safeToast()` to dispatch onto `Looper.getMainLooper()`, and surfaced real failure messages in `emptyTrash()`, `deletePermanently()`, and `deleteSelectedMediaPermanently()`.
+* **Regression Tests (`Post150BugfixesTest`)**: Added 3 regression tests covering `300 MB` edge-region shredding with progress reporting, MediaStore-backed deletion when direct `File.delete()` is blocked, and `SecurityException` escalation (`84/84` targeted tests passing on both `github` and `fdroid` flavors; `lintGithubDebug` `0` errors, `885` warnings).
+
+---
+
 ## 🚀 What's New in Imava v1.1.151
 
 * **Photo Editor Save Confirmation & Panorama Crash Fix (`PhotoEditorScreen`, `PhotoEditorUtils`)**: Added a save confirmation dialog before creating an edited copy, fixed `calculateInSampleSize()` (`&&` → `||`, capped at `64`) to prevent OOM crashes on ultra-wide `15000×4700` images, added post-decode dimension capping and 4× OOM retry, avoided redundant preview copies, and recycled disposed bitmaps.

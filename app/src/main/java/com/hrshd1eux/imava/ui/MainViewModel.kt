@@ -986,9 +986,21 @@ class MainViewModel @Inject constructor(
 
     fun safeToast(context: Context?, message: String, duration: Int = android.widget.Toast.LENGTH_SHORT) {
         if (context == null) return
+        val showAction: () -> Unit = {
+            try {
+                android.widget.Toast.makeText(context, message, duration)?.show()
+            } catch (_: Exception) {}
+        }
         try {
-            android.widget.Toast.makeText(context, message, duration)?.show()
-        } catch (_: Exception) {}
+            val mainLooper = android.os.Looper.getMainLooper()
+            if (mainLooper == null || android.os.Looper.myLooper() == mainLooper) {
+                showAction()
+            } else {
+                android.os.Handler(mainLooper).post(showAction)
+            }
+        } catch (_: Exception) {
+            showAction()
+        }
     }
 
     private fun showCountToast(
@@ -3056,6 +3068,13 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    private fun formatDeleteProgressTitle(baseTitle: String, bytesWritten: Long, totalBytes: Long): String {
+        if (totalBytes <= 0L) return baseTitle
+        val written = com.hrshd1eux.imava.core.util.FormatUtils.formatFileSize(bytesWritten)
+        val total = com.hrshd1eux.imava.core.util.FormatUtils.formatFileSize(totalBytes)
+        return "$baseTitle ($written / $total)"
+    }
+
     fun emptyTrash(context: Context) {
         viewModelScope.launch {
             val trashedItems = trashed.value
@@ -3066,16 +3085,17 @@ class MainViewModel @Inject constructor(
                     if (mediaStoreItems.isNotEmpty()) {
                         val activity = context.findActivity()
                         if (activity != null) {
-                            pendingBatchActionItems = trashedItems
                             try {
-                                val uris = mediaStoreItems.map { getMediaProviderUri(it) }
+                                val uris = mediaStoreItems.map { getMediaProviderUri(it) }.distinct()
                                 val pendingIntent = android.provider.MediaStore.createDeleteRequest(
                                     context.contentResolver,
                                     uris
                                 )
+                                pendingBatchActionItems = trashedItems
                                 activity.startIntentSenderForResult(pendingIntent.intentSender, 1003, null, 0, 0, 0)
                                 return@launch
                             } catch (_: Exception) {
+                                pendingBatchActionItems = null
                                 // Fall through to direct physical deletion
                             }
                         }
@@ -3084,19 +3104,42 @@ class MainViewModel @Inject constructor(
                 try {
                     val title = context.getString(R.string.emptying_trash)
                     _batchOperationProgress.value = BatchProgress(title = title, current = 0, total = trashedItems.size)
+                    var purgedCount = 0
+                    var failedCount = 0
+                    var firstError: String? = null
                     trashedItems.forEachIndexed { index, item ->
                         _batchOperationProgress.value = BatchProgress(title = title, current = index + 1, total = trashedItems.size)
-                        com.hrshd1eux.imava.core.util.MediaFileOperationHelper.purgePhysicalAndStore(
+                        val result = com.hrshd1eux.imava.core.util.MediaFileOperationHelper.purgePhysicalAndStoreDetailed(
                             context = context,
                             item = item,
                             secureShred = secureShred,
-                            rethrowRecoverable = true
+                            rethrowRecoverable = true,
+                            onShredProgress = { written, totalBytes ->
+                                _batchOperationProgress.value = BatchProgress(
+                                    title = formatDeleteProgressTitle(title, written, totalBytes),
+                                    current = index + 1,
+                                    total = trashedItems.size
+                                )
+                            }
                         )
-                        repository.deleteMetadataPermanently(item.id)
-                        repository.evictSecondaryDiskItem(item.id, item.path)
+                        if (result.success) {
+                            repository.deleteMetadataPermanently(item.id)
+                            repository.evictSecondaryDiskItem(item.id, item.path)
+                            purgedCount++
+                        } else {
+                            failedCount++
+                            if (firstError == null) firstError = result.errorDetail
+                        }
                     }
                     refreshAll()
-                    showCountToast(context, trashedItems.size, R.string.toast_deleted_items_one, R.string.toast_deleted_items_many_fmt)
+                    if (purgedCount > 0) {
+                        showCountToast(context, purgedCount, R.string.toast_deleted_items_one, R.string.toast_deleted_items_many_fmt)
+                    }
+                    if (failedCount > 0) {
+                        val base = localizedString(context, R.string.trash_delete_failed_fmt, failedCount)
+                        val msg = if (!firstError.isNullOrBlank()) "$base ($firstError)" else base
+                        safeToast(context, msg, android.widget.Toast.LENGTH_LONG)
+                    }
                 } catch (e: Exception) {
                     val recoverable = e as? android.app.RecoverableSecurityException
                         ?: e.cause as? android.app.RecoverableSecurityException
@@ -3114,7 +3157,11 @@ class MainViewModel @Inject constructor(
                             )
                         }
                     } else {
-                        e.printStackTrace()
+                        safeToast(
+                            context,
+                            "${localizedString(context, R.string.trash_delete_failed_fmt, trashedItems.size)} (${e.message ?: e.javaClass.simpleName})",
+                            android.widget.Toast.LENGTH_LONG
+                        )
                     }
                 } finally {
                     _batchOperationProgress.value = null
@@ -3350,14 +3397,14 @@ class MainViewModel @Inject constructor(
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && !isDirectDiskFile && !hasAllFilesAccess) {
                     val activity = context.findActivity()
                     if (activity != null) {
-                        pendingActionItem = item
-                        pendingNextItem = targetNextItem
                         try {
                             val mediaUri = getMediaProviderUri(item)
                             val pendingIntent = android.provider.MediaStore.createDeleteRequest(
                                 context.contentResolver,
                                 listOf(mediaUri)
                             )
+                            pendingActionItem = item
+                            pendingNextItem = targetNextItem
                             activity.startIntentSenderForResult(
                                 pendingIntent.intentSender,
                                 1001,
@@ -3368,27 +3415,66 @@ class MainViewModel @Inject constructor(
                             )
                             return@launch
                         } catch (_: Exception) {
+                            pendingActionItem = null
+                            pendingNextItem = null
                             // If createDeleteRequest rejected the URI or failed, fall through to physical deletion
                         }
                     }
                 }
 
-                // Physical deletion fallback
+                // Physical deletion path with visible progress (critical for large videos)
+                val title = localizedString(context, R.string.deleting_media)
+                _batchOperationProgress.value = BatchProgress(title = title, current = 1, total = 1)
                 val secureShred = com.hrshd1eux.imava.core.util.FileShredderUtil.isSecureShredEnabled(context)
-                com.hrshd1eux.imava.core.util.MediaFileOperationHelper.purgePhysicalAndStore(
+                val result = com.hrshd1eux.imava.core.util.MediaFileOperationHelper.purgePhysicalAndStoreDetailed(
                     context = context,
                     item = item,
                     secureShred = secureShred,
-                    rethrowRecoverable = true
+                    rethrowRecoverable = true,
+                    onShredProgress = { written, totalBytes ->
+                        _batchOperationProgress.value = BatchProgress(
+                            title = formatDeleteProgressTitle(title, written, totalBytes),
+                            current = 1,
+                            total = 1
+                        )
+                    }
                 )
-                repository.deleteMetadataPermanently(item.id)
-                repository.evictSecondaryDiskItem(item.id, item.path)
-                advanceActiveMediaItem(item, targetNextItem)
-                _lastDeletedMediaId.value = item.id
-                pendingActionItem = null
-                pendingNextItem = null
-                refreshAll()
-                showCountToast(context, 1, R.string.toast_deleted_items_one, R.string.toast_deleted_items_many_fmt)
+                if (result.success) {
+                    repository.deleteMetadataPermanently(item.id)
+                    repository.evictSecondaryDiskItem(item.id, item.path)
+                    advanceActiveMediaItem(item, targetNextItem)
+                    _lastDeletedMediaId.value = item.id
+                    pendingActionItem = null
+                    pendingNextItem = null
+                    refreshAll()
+                    showCountToast(context, 1, R.string.toast_deleted_items_one, R.string.toast_deleted_items_many_fmt)
+                } else if (result.needsSystemDelete && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                    val activity = context.findActivity()
+                    if (activity != null) {
+                        try {
+                            val pendingIntent = android.provider.MediaStore.createDeleteRequest(
+                                context.contentResolver,
+                                listOf(getMediaProviderUri(item))
+                            )
+                            pendingActionItem = item
+                            pendingNextItem = targetNextItem
+                            activity.startIntentSenderForResult(pendingIntent.intentSender, 1001, null, 0, 0, 0)
+                            return@launch
+                        } catch (_: Exception) {
+                            pendingActionItem = null
+                            pendingNextItem = null
+                        }
+                    }
+                    refreshAll()
+                    val base = localizedString(context, R.string.trash_delete_failed_fmt, 1)
+                    val msg = if (!result.errorDetail.isNullOrBlank()) "$base (${result.errorDetail})" else base
+                    safeToast(context, msg, android.widget.Toast.LENGTH_LONG)
+                } else {
+                    refreshAll()
+                    val base = localizedString(context, R.string.trash_delete_failed_fmt, 1)
+                    val msg = if (!result.errorDetail.isNullOrBlank()) "$base (${result.errorDetail})" else base
+                    safeToast(context, msg, android.widget.Toast.LENGTH_LONG)
+                }
             } catch (e: Exception) {
                 val recoverable = e as? android.app.RecoverableSecurityException
                     ?: e.cause as? android.app.RecoverableSecurityException
@@ -3407,8 +3493,14 @@ class MainViewModel @Inject constructor(
                         )
                     }
                 } else {
-                    e.printStackTrace()
+                    safeToast(
+                        context,
+                        "${localizedString(context, R.string.trash_delete_failed_fmt, 1)} (${e.message ?: e.javaClass.simpleName})",
+                        android.widget.Toast.LENGTH_LONG
+                    )
                 }
+            } finally {
+                _batchOperationProgress.value = null
             }
         }
     }
@@ -3786,9 +3878,11 @@ class MainViewModel @Inject constructor(
         val selectedIds = selectionState.selectedIds.toSet()
         if (selectedIds.isEmpty()) return
 
-        // Instant UI feedback: dismiss selection and remove items immediately (0ms perceived latency)
+        // Instant UI feedback: dismiss selection and show active progress pill immediately
         selectionState.clear()
         _mediaItems.value = _mediaItems.value.filter { it.id !in selectedIds }
+        val deletingTitle = localizedString(context, R.string.deleting_media)
+        _batchOperationProgress.value = BatchProgress(title = deletingTitle, current = 0, total = selectedIds.size)
         try { com.hrshd1eux.imava.core.util.HapticUtil.performSuccess(context) } catch (_: Exception) {}
 
         viewModelScope.launch {
@@ -3801,12 +3895,15 @@ class MainViewModel @Inject constructor(
                     repository.evictSecondaryDiskItem(id, "")
                 }
                 selectionState.clear()
+                _batchOperationProgress.value = null
                 refreshAll()
                 return@launch
             }
-            val (brokenOrphans, validItems) = selectedItems.partition { item ->
-                !com.hrshd1eux.imava.core.util.MediaFileOperationHelper.hasLocalTrashBackup(context, item) &&
-                    isItemMissingFromStorage(context, item)
+            val (brokenOrphans, validItems) = withContext(Dispatchers.IO) {
+                selectedItems.partition { item ->
+                    !com.hrshd1eux.imava.core.util.MediaFileOperationHelper.hasLocalTrashBackup(context, item) &&
+                        isItemMissingFromStorage(context, item)
+                }
             }
 
             try {
@@ -3829,13 +3926,13 @@ class MainViewModel @Inject constructor(
                     val activity = context.findActivity()
                     val mediaStoreItems = validItems.filter { it.id > 0 && it.uri.scheme == android.content.ContentResolver.SCHEME_CONTENT }
                     if (activity != null && mediaStoreItems.isNotEmpty()) {
-                        pendingBatchActionItems = validItems
                         try {
-                            val uris = mediaStoreItems.map { getMediaProviderUri(it) }
+                            val uris = mediaStoreItems.map { getMediaProviderUri(it) }.distinct()
                             val pendingIntent = android.provider.MediaStore.createDeleteRequest(
                                 context.contentResolver,
                                 uris
                             )
+                            pendingBatchActionItems = validItems
                             activity.startIntentSenderForResult(
                                 pendingIntent.intentSender,
                                 1001,
@@ -3846,7 +3943,8 @@ class MainViewModel @Inject constructor(
                             )
                             return@launch
                         } catch (_: Exception) {
-                            // Fall back to physical deletion
+                            pendingBatchActionItems = null
+                            // Fall back to physical/ContentResolver deletion below
                         }
                     }
                 }
@@ -3860,31 +3958,66 @@ class MainViewModel @Inject constructor(
                 }
 
                 val total = validItems.size
-                val title = context.getString(R.string.deleting_media)
-                if (total > 1) {
-                    _batchOperationProgress.value = BatchProgress(title = title, current = 0, total = total)
-                }
+                val title = deletingTitle
+                _batchOperationProgress.value = BatchProgress(title = title, current = 0, total = total)
                 val secureShred = com.hrshd1eux.imava.core.util.FileShredderUtil.isSecureShredEnabled(context)
                 var deletedCount = brokenOrphans.size
                 var failedCount = 0
+                var firstError: String? = null
+                val itemsNeedingSystemDelete = mutableListOf<MediaItem>()
+
                 validItems.forEachIndexed { index, item ->
-                    if (total > 1) {
-                        _batchOperationProgress.value = BatchProgress(title = title, current = index + 1, total = total)
-                    }
-                    val purged = com.hrshd1eux.imava.core.util.MediaFileOperationHelper.purgePhysicalAndStore(
+                    _batchOperationProgress.value = BatchProgress(title = title, current = index + 1, total = total)
+                    val result = com.hrshd1eux.imava.core.util.MediaFileOperationHelper.purgePhysicalAndStoreDetailed(
                         context = context,
                         item = item,
                         secureShred = secureShred,
-                        rethrowRecoverable = true
+                        rethrowRecoverable = true,
+                        onShredProgress = { written, totalBytes ->
+                            _batchOperationProgress.value = BatchProgress(
+                                title = formatDeleteProgressTitle(title, written, totalBytes),
+                                current = index + 1,
+                                total = total
+                            )
+                        }
                     )
-                    if (purged) {
+                    if (result.success) {
                         repository.deleteMetadataPermanently(item.id)
                         repository.evictSecondaryDiskItem(item.id, item.path)
                         deletedCount++
+                    } else if (result.needsSystemDelete) {
+                        itemsNeedingSystemDelete.add(item)
+                        if (firstError == null) firstError = result.errorDetail
                     } else {
                         failedCount++
+                        if (firstError == null) firstError = result.errorDetail
                     }
                 }
+
+                // If direct deletion was denied for MediaStore items, escalate to the OS confirmation dialog.
+                if (itemsNeedingSystemDelete.isNotEmpty() && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                    val activity = context.findActivity()
+                    if (activity != null) {
+                        try {
+                            val uris = itemsNeedingSystemDelete.map { getMediaProviderUri(it) }.distinct()
+                            val pendingIntent = android.provider.MediaStore.createDeleteRequest(
+                                context.contentResolver,
+                                uris
+                            )
+                            pendingBatchActionItems = itemsNeedingSystemDelete
+                            activity.startIntentSenderForResult(pendingIntent.intentSender, 1001, null, 0, 0, 0)
+                            return@launch
+                        } catch (_: Exception) {
+                            pendingBatchActionItems = null
+                            failedCount += itemsNeedingSystemDelete.size
+                        }
+                    } else {
+                        failedCount += itemsNeedingSystemDelete.size
+                    }
+                } else {
+                    failedCount += itemsNeedingSystemDelete.size
+                }
+
                 selectionState.clear()
                 refreshAll()
                 if (deletedCount > 0) {
@@ -3896,7 +4029,9 @@ class MainViewModel @Inject constructor(
                     )
                 }
                 if (failedCount > 0) {
-                    safeToast(context, localizedString(context, R.string.trash_delete_failed_fmt, failedCount))
+                    val base = localizedString(context, R.string.trash_delete_failed_fmt, failedCount)
+                    val msg = if (!firstError.isNullOrBlank()) "$base ($firstError)" else base
+                    safeToast(context, msg, android.widget.Toast.LENGTH_LONG)
                 }
             } catch (e: Exception) {
                 val recoverable = e as? android.app.RecoverableSecurityException
@@ -3915,7 +4050,11 @@ class MainViewModel @Inject constructor(
                         )
                     }
                 } else {
-                    e.printStackTrace()
+                    safeToast(
+                        context,
+                        "${localizedString(context, R.string.trash_delete_failed_fmt, validItems.size)} (${e.message ?: e.javaClass.simpleName})",
+                        android.widget.Toast.LENGTH_LONG
+                    )
                 }
             } finally {
                 _batchOperationProgress.value = null
@@ -3937,33 +4076,40 @@ class MainViewModel @Inject constructor(
                             context,
                             if (requestCode == 1003) R.string.emptying_trash else R.string.deleting_media
                         )
-                        if (targets.size > 1) {
+                        if (targets.isNotEmpty()) {
                             _batchOperationProgress.value = BatchProgress(title = title, current = 0, total = targets.size)
                         }
 
                         try {
                             var purgedCount = 0
                             var failedCount = 0
+                            var firstError: String? = null
                             targets.forEachIndexed { index, target ->
-                                if (targets.size > 1) {
-                                    _batchOperationProgress.value = BatchProgress(title = title, current = index + 1, total = targets.size)
-                                }
-                                val purged = if (context != null) {
-                                    com.hrshd1eux.imava.core.util.MediaFileOperationHelper.purgePhysicalAndStore(
+                                _batchOperationProgress.value = BatchProgress(title = title, current = index + 1, total = targets.size)
+                                val result = if (context != null) {
+                                    com.hrshd1eux.imava.core.util.MediaFileOperationHelper.purgePhysicalAndStoreDetailed(
                                         context = context,
                                         item = target,
                                         secureShred = secureShred,
-                                        rethrowRecoverable = false
+                                        rethrowRecoverable = false,
+                                        onShredProgress = { written, totalBytes ->
+                                            _batchOperationProgress.value = BatchProgress(
+                                                title = formatDeleteProgressTitle(title, written, totalBytes),
+                                                current = index + 1,
+                                                total = targets.size
+                                            )
+                                        }
                                     )
                                 } else {
-                                    true
+                                    com.hrshd1eux.imava.core.util.MediaFileOperationHelper.PurgeResult(success = true)
                                 }
-                                if (purged) {
+                                if (result.success) {
                                     repository.deleteMetadataPermanently(target.id)
                                     repository.evictSecondaryDiskItem(target.id, target.path)
                                     purgedCount++
                                 } else {
                                     failedCount++
+                                    if (firstError == null) firstError = result.errorDetail
                                 }
                             }
 
@@ -3987,7 +4133,9 @@ class MainViewModel @Inject constructor(
                                 )
                             }
                             if (failedCount > 0 && context != null) {
-                                safeToast(context, localizedString(context, R.string.trash_delete_failed_fmt, failedCount))
+                                val base = localizedString(context, R.string.trash_delete_failed_fmt, failedCount)
+                                val msg = if (!firstError.isNullOrBlank()) "$base ($firstError)" else base
+                                safeToast(context, msg, android.widget.Toast.LENGTH_LONG)
                             }
                         } finally {
                             _batchOperationProgress.value = null

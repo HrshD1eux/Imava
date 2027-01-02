@@ -77,7 +77,29 @@ object WhatsNewRepository {
         val clean = sanitizeVersion(version)
         val patch = clean.substringAfterLast(".").toIntOrNull() ?: 0
         return when {
-            patch >= 151 -> listOf(
+            patch >= 152 -> listOf(
+                WhatsNewItem(
+                    titleRes = R.string.wn_v152_fast_movie_purge_title,
+                    descRes = R.string.wn_v152_fast_movie_purge_desc,
+                    category = WhatsNewCategory.PERFORMANCE
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v152_scoped_purge_fix_title,
+                    descRes = R.string.wn_v152_scoped_purge_fix_desc,
+                    category = WhatsNewCategory.FIXES
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v152_delete_progress_toast_title,
+                    descRes = R.string.wn_v152_delete_progress_toast_desc,
+                    category = WhatsNewCategory.FEATURES
+                ),
+                WhatsNewItem(
+                    titleRes = R.string.wn_v152_trash_tests_title,
+                    descRes = R.string.wn_v152_trash_tests_desc,
+                    category = WhatsNewCategory.SECURITY
+                )
+            )
+            patch == 151 -> listOf(
                 WhatsNewItem(
                     titleRes = R.string.wn_v151_editor_confirm_pano_title,
                     descRes = R.string.wn_v151_editor_confirm_pano_desc,

@@ -1900,4 +1900,14 @@
     <string name="wn_v151_vault_integrity_desc">Prévias corrompidas evitadas, cache desativado para itens ocultos e criptografia verificada antes de remover originais.</string>
     <string name="wn_v151_trash_albums_date_title">Lixeira, álbuns e datas</string>
     <string name="wn_v151_trash_albums_date_desc">Ordenação por data/tamanho na Lixeira, exclusão rápida de vídeos grandes, contagem de álbuns corrigida e rótulos em uma linha.</string>
+
+    <!-- What's New v1.1.152 -->
+    <string name="wn_v152_fast_movie_purge_title">Exclusão rápida de vídeos grandes</string>
+    <string name="wn_v152_fast_movie_purge_desc">Arquivos acima de 250 MB agora limpam os primeiros e últimos 16 MB em vez de travar por minutos.</string>
+    <string name="wn_v152_scoped_purge_fix_title">Correção Scoped Storage</string>
+    <string name="wn_v152_scoped_purge_fix_desc">A exclusão no MediaStore roda antes da avaliação final e abre o diálogo do sistema quando falta permissão.</string>
+    <string name="wn_v152_delete_progress_toast_title">Progresso e erros visíveis</string>
+    <string name="wn_v152_delete_progress_toast_desc">Mostra progresso ao vivo mesmo para um único arquivo grande, corrige toasts e exibe o erro real.</string>
+    <string name="wn_v152_trash_tests_title">Testes de regressão da Lixeira</string>
+    <string name="wn_v152_trash_tests_desc">Adicionados testes para arquivos de 300 MB, fallback MediaStore e escalonamento de SecurityException.</string>
 </resources>

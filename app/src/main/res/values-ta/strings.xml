@@ -1900,4 +1900,14 @@
     <string name="wn_v151_vault_integrity_desc">சேதமான முன்னோட்டங்கள் தவிர்க்கப்பட்டன, மறைந்த கோப்புகளுக்கு கேச் நிறுத்தப்பட்டது, அசல் நீக்கும் முன் மறைகுறியாக்கம் சரிபார்க்கப்படுகிறது.</string>
     <string name="wn_v151_trash_albums_date_title">குப்பை, ஆல்பங்கள் &amp; தேதி மேம்பாடு</string>
     <string name="wn_v151_trash_albums_date_desc">தேதி/அளவு வரிசைப்படுத்தல், பெரிய வீடியோக்கள் விரைவு நீக்கம், சரியான ஆல்பம் எண்ணிக்கை மற்றும் ஒற்றை-வரி தேதி லேபிள்கள்.</string>
+
+    <!-- What's New v1.1.152 -->
+    <string name="wn_v152_fast_movie_purge_title">பெரிய வீடியோக்கள் விரைவு நீக்கம்</string>
+    <string name="wn_v152_fast_movie_purge_desc">250 MB-க்கு மேற்பட்ட கோப்புகள் நிமிடங்கள் நிற்காமல் முதல் மற்றும் கடைசி 16 MB-ஐ மட்டும் அழித்து உடனே நீக்கப்படுகின்றன.</string>
+    <string name="wn_v152_scoped_purge_fix_title">Scoped Storage நீக்கத் திருத்தம்</string>
+    <string name="wn_v152_scoped_purge_fix_desc">இறுதி நிலைக்கு முன் MediaStore நீக்கம் இயங்கி அனுமதி மறுக்கப்பட்டால் சிஸ்டம் உரையாடல் திறக்கிறது.</string>
+    <string name="wn_v152_delete_progress_toast_title">தெளிவான முன்னேற்றம் &amp; பிழை</string>
+    <string name="wn_v152_delete_progress_toast_desc">ஒரு பெரிய கோப்பை நீக்கும்போதும் நேரடி முன்னேற்றம் தெரியும் மற்றும் தோல்விக்கான உண்மையான காரணம் காட்டப்படும்.</string>
+    <string name="wn_v152_trash_tests_title">குப்பை நீக்க சோதனைகள்</string>
+    <string name="wn_v152_trash_tests_desc">300 MB கோப்பு நீக்கம், MediaStore மாற்று வழி மற்றும் SecurityException சோதனைகள் சேர்க்கப்பட்டன.</string>
 </resources>

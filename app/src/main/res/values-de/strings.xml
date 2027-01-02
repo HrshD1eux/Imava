@@ -1900,4 +1900,14 @@
     <string name="wn_v151_vault_integrity_desc">Fehlerhafte Vorschauen verhindert, Caching für verborgene Medien deaktiviert und Verschlüsselung vor dem Entfernen des Originals geprüft.</string>
     <string name="wn_v151_trash_albums_date_title">Papierkorb, Alben &amp; Datumsdialog</string>
     <string name="wn_v151_trash_albums_date_desc">Sortierung nach Datum/Größe im Papierkorb, schnelleres Löschen großer Videos, korrekte Albenanzahl und einzeilige Datumsbeschriftungen.</string>
+
+    <!-- What's New v1.1.152 -->
+    <string name="wn_v152_fast_movie_purge_title">Schnelles Löschen großer Videos</string>
+    <string name="wn_v152_fast_movie_purge_desc">Videos über 250 MB nutzen jetzt schnelles Rand-Shredding (erste und letzte 16 MB) statt minutenlang zu blockieren.</string>
+    <string name="wn_v152_scoped_purge_fix_title">Scoped-Storage-Löschfix</string>
+    <string name="wn_v152_scoped_purge_fix_desc">MediaStore-Löschung läuft vor der finalen Statusprüfung und eskaliert Berechtigungsfehler an den Systemdialog.</string>
+    <string name="wn_v152_delete_progress_toast_title">Sichtbarer Fortschritt &amp; Fehler</string>
+    <string name="wn_v152_delete_progress_toast_desc">Zeigt auch bei einzelnen großen Dateien live den Fortschritt, behebt Hintergrund-Toasts und nennt echte Fehlerursachen.</string>
+    <string name="wn_v152_trash_tests_title">Papierkorb-Regressionstests</string>
+    <string name="wn_v152_trash_tests_desc">Neue Unit-Tests für 300-MB-Rand-Shredding, MediaStore-Fallback und SecurityException-Eskalation hinzugefügt.</string>
 </resources>

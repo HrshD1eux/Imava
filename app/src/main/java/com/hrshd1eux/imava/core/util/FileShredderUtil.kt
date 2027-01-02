@@ -37,8 +37,17 @@ object FileShredderUtil {
 
     private const val PREFS_NAME = "gallery_prefs"
     private const val KEY_SECURE_SHRED_ENABLED = "secure_shred_enabled"
-    private const val CHUNK_SIZE = 1024 * 1024 // 1 MB write buffer (orders of magnitude faster on large movies)
+    private const val CHUNK_SIZE = 1024 * 1024 // 1 MB write buffer
     private const val HEADER_ZERO_SIZE = 8 * 1024 // 8 KB magic bytes zero-out
+    /**
+     * Above this size (e.g. 3–6 GB movies), overwriting every single byte stalls for minutes
+     * and wears out UFS/eMMC flash without reliably erasing FTL wear-leveled NAND cells anyway.
+     * For larger files, overwrite the first & last [LARGE_FILE_EDGE_SHRED_BYTES] regions
+     * (container headers, `moov` atoms, seek tables, initial/trailing GOPs), zero magic bytes,
+     * truncate to 0, sync, scramble the dentry name, and unlink.
+     */
+    internal const val MAX_FULL_SHRED_BYTES = 250L * 1024L * 1024L
+    internal const val LARGE_FILE_EDGE_SHRED_BYTES = 16L * 1024L * 1024L
 
     fun isSecureShredEnabled(context: Context): Boolean {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -53,27 +62,71 @@ object FileShredderUtil {
     /**
      * Shreds a physical file in place using cryptographic random overwrites.
      * Guarded to ensure only normal files (never directories or system entries) are touched.
+     * Files larger than [MAX_FULL_SHRED_BYTES] use fast edge-region shredding (first & last
+     * 16 MB + header zero + truncate) so multi-GB movies delete in under a second instead of
+     * stalling silently for minutes.
      */
-    suspend fun shredFile(file: File): Boolean = withContext(Dispatchers.IO) {
+    suspend fun shredFile(
+        file: File,
+        onProgress: ((bytesWritten: Long, totalBytes: Long) -> Unit)? = null
+    ): Boolean = withContext(Dispatchers.IO) {
         if (!file.exists() || !file.isFile || file.isDirectory) return@withContext false
         val fileLength = file.length()
         if (fileLength == 0L) {
             return@withContext file.delete()
         }
+        if (!file.canWrite()) {
+            return@withContext false
+        }
 
         try {
             val secureRandom = SecureRandom()
-            val bufferSize = minOf(CHUNK_SIZE.toLong(), fileLength).toInt().coerceAtLeast(1)
+            val isLargeFile = fileLength > MAX_FULL_SHRED_BYTES
+            val edgeBytes = minOf(LARGE_FILE_EDGE_SHRED_BYTES, fileLength)
+            val totalToWrite = if (isLargeFile) {
+                minOf(fileLength, edgeBytes * 2L)
+            } else {
+                fileLength
+            }
+            val bufferSize = minOf(CHUNK_SIZE.toLong(), totalToWrite).toInt().coerceAtLeast(1)
             val randomBuffer = ByteArray(bufferSize)
             secureRandom.nextBytes(randomBuffer)
 
             RandomAccessFile(file, "rw").use { raf ->
                 var bytesWritten = 0L
-                while (bytesWritten < fileLength) {
-                    val remaining = fileLength - bytesWritten
-                    val toWrite = minOf(randomBuffer.size.toLong(), remaining).toInt()
-                    raf.write(randomBuffer, 0, toWrite)
-                    bytesWritten += toWrite
+                if (isLargeFile) {
+                    // Region 1: beginning of file (ftyp, headers, leading moov/tracks, keyframes)
+                    raf.seek(0L)
+                    var headWritten = 0L
+                    while (headWritten < edgeBytes) {
+                        val toWrite = minOf(randomBuffer.size.toLong(), edgeBytes - headWritten).toInt()
+                        raf.write(randomBuffer, 0, toWrite)
+                        headWritten += toWrite
+                        bytesWritten += toWrite
+                        onProgress?.invoke(bytesWritten, totalToWrite)
+                    }
+                    // Region 2: end of file (trailing moov atom, seek indices, metadata)
+                    val tailStart = (fileLength - edgeBytes).coerceAtLeast(headWritten)
+                    if (tailStart < fileLength) {
+                        raf.seek(tailStart)
+                        var tailWritten = 0L
+                        val tailLen = fileLength - tailStart
+                        while (tailWritten < tailLen) {
+                            val toWrite = minOf(randomBuffer.size.toLong(), tailLen - tailWritten).toInt()
+                            raf.write(randomBuffer, 0, toWrite)
+                            tailWritten += toWrite
+                            bytesWritten += toWrite
+                            onProgress?.invoke(bytesWritten, totalToWrite)
+                        }
+                    }
+                } else {
+                    while (bytesWritten < fileLength) {
+                        val remaining = fileLength - bytesWritten
+                        val toWrite = minOf(randomBuffer.size.toLong(), remaining).toInt()
+                        raf.write(randomBuffer, 0, toWrite)
+                        bytesWritten += toWrite
+                        onProgress?.invoke(bytesWritten, totalToWrite)
+                    }
                 }
                 raf.fd.sync()
 
@@ -110,6 +163,8 @@ object FileShredderUtil {
                 return@withContext false
             }
             val secureRandom = SecureRandom()
+            val isLargeFile = length > MAX_FULL_SHRED_BYTES
+            val edgeBytes = minOf(LARGE_FILE_EDGE_SHRED_BYTES, length)
             val bufferSize = if (length > 0) minOf(CHUNK_SIZE.toLong(), length).toInt().coerceAtLeast(1) else CHUNK_SIZE
             val randomBuffer = ByteArray(bufferSize)
             secureRandom.nextBytes(randomBuffer)
@@ -117,12 +172,32 @@ object FileShredderUtil {
             FileOutputStream(pfd.fileDescriptor).use { fos ->
                 val channel = fos.channel
                 channel.position(0)
-                var bytesWritten = 0L
-                while (bytesWritten < length) {
-                    val remaining = length - bytesWritten
-                    val toWrite = minOf(randomBuffer.size.toLong(), remaining).toInt()
-                    fos.write(randomBuffer, 0, toWrite)
-                    bytesWritten += toWrite
+                if (isLargeFile) {
+                    var headWritten = 0L
+                    while (headWritten < edgeBytes) {
+                        val toWrite = minOf(randomBuffer.size.toLong(), edgeBytes - headWritten).toInt()
+                        fos.write(randomBuffer, 0, toWrite)
+                        headWritten += toWrite
+                    }
+                    val tailStart = (length - edgeBytes).coerceAtLeast(headWritten)
+                    if (tailStart < length) {
+                        channel.position(tailStart)
+                        var tailWritten = 0L
+                        val tailLen = length - tailStart
+                        while (tailWritten < tailLen) {
+                            val toWrite = minOf(randomBuffer.size.toLong(), tailLen - tailWritten).toInt()
+                            fos.write(randomBuffer, 0, toWrite)
+                            tailWritten += toWrite
+                        }
+                    }
+                } else {
+                    var bytesWritten = 0L
+                    while (bytesWritten < length) {
+                        val remaining = length - bytesWritten
+                        val toWrite = minOf(randomBuffer.size.toLong(), remaining).toInt()
+                        fos.write(randomBuffer, 0, toWrite)
+                        bytesWritten += toWrite
+                    }
                 }
                 channel.force(true)
 

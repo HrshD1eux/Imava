@@ -1901,4 +1901,14 @@
     <string name="wn_v151_vault_integrity_desc">Se evitaron vistas previas corruptas, se desactivó la caché para archivos ocultos y se verifica el cifrado antes de quitar originales.</string>
     <string name="wn_v151_trash_albums_date_title">Papelera, álbumes y fechas</string>
     <string name="wn_v151_trash_albums_date_desc">Orden en Papelera por fecha o tamaño, borrado rápido de videos grandes, conteo correcto en álbumes y etiquetas en una línea.</string>
+
+    <!-- What's New v1.1.152 -->
+    <string name="wn_v152_fast_movie_purge_title">Eliminación rápida de videos grandes</string>
+    <string name="wn_v152_fast_movie_purge_desc">Los videos mayores a 250 MB ahora sobrescriben los primeros y últimos 16 MB en lugar de bloquearse por minutos.</string>
+    <string name="wn_v152_scoped_purge_fix_title">Corrección en Scoped Storage</string>
+    <string name="wn_v152_scoped_purge_fix_desc">La eliminación en MediaStore se ejecuta antes de evaluar el estado final y escala permisos denegados al diálogo del sistema.</string>
+    <string name="wn_v152_delete_progress_toast_title">Progreso y errores visibles</string>
+    <string name="wn_v152_delete_progress_toast_desc">Muestra progreso en vivo incluso para un solo archivo grande, corrige toasts fuera del hilo principal y detalla el error real.</string>
+    <string name="wn_v152_trash_tests_title">Pruebas de regresión de papelera</string>
+    <string name="wn_v152_trash_tests_desc">Se añadieron pruebas para archivos de 300 MB, eliminación mediante MediaStore y escalado de SecurityException.</string>
 </resources>

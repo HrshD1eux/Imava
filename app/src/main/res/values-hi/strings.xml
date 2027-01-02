@@ -1900,4 +1900,14 @@
     <string name="wn_v151_vault_integrity_desc">ख़राब प्रीव्यू रोके गए, छिपे मीडिया के लिए कैश बंद किया गया और मूल हटाने से पहले एन्क्रिप्शन सत्यापित किया जाता है।</string>
     <string name="wn_v151_trash_albums_date_title">ट्रैश क्रम, एल्बम और दिनांक सुधार</string>
     <string name="wn_v151_trash_albums_date_desc">दिनांक या आकार से ट्रैश क्रमबद्धता, बड़े वीडियो तेज़ी से हटाना, सही एल्बम गिनती और एक-पंक्ति दिनांक लेबल।</string>
+
+    <!-- What's New v1.1.152 -->
+    <string name="wn_v152_fast_movie_purge_title">बड़ी फ़िल्मों को तेज़ी से हटाना</string>
+    <string name="wn_v152_fast_movie_purge_desc">250 MB से बड़ी फ़ाइलें अब मिनटों अटकने के बजाय पहले और आखिरी 16 MB साफ़ करके तुरंत ट्रैश से हट जाती हैं।</string>
+    <string name="wn_v152_scoped_purge_fix_title">स्कोप्ड स्टोरेज डिलीट सुधार</string>
+    <string name="wn_v152_scoped_purge_fix_desc">अंतिम स्थिति से पहले MediaStore डिलीट चलता है और अनुमति न मिलने पर सिस्टम डायलॉग खुलता है।</string>
+    <string name="wn_v152_delete_progress_toast_title">स्पष्ट प्रगति और त्रुटि संदेश</string>
+    <string name="wn_v152_delete_progress_toast_desc">एक बड़ी फ़ाइल हटाते समय भी लाइव प्रगति दिखती है और असफल होने पर वास्तविक OS त्रुटि दिखाई जाती है।</string>
+    <string name="wn_v152_trash_tests_title">ट्रैश सुरक्षा रिग्रेशन टेस्ट</string>
+    <string name="wn_v152_trash_tests_desc">300 MB एज श्रेडिंग, MediaStore फ़ॉलबैक और SecurityException एस्केलेशन के लिए नए यूनिट टेस्ट जोड़े गए।</string>
 </resources>

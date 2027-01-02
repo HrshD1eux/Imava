@@ -1900,4 +1900,14 @@
     <string name="wn_v151_vault_integrity_desc">ত্রুটিপূর্ণ প্রিভিউ রোধ করা হয়েছে, লুকানো মিডিয়ার জন্য ক্যাশিং বন্ধ করা হয়েছে এবং আসল ছবি সরানোর আগে এনক্রিপশন যাচাই করা হচ্ছে।</string>
     <string name="wn_v151_trash_albums_date_title">ট্র্যাশ সাজানো, অ্যালবাম ও তারিখ উন্নতি</string>
     <string name="wn_v151_trash_albums_date_desc">তারিখ বা আকার অনুযায়ী ট্র্যাশ সাজানো, বড় ভিডিও স্থায়ীভাবে মোছার গতি বৃদ্ধি, অ্যালবাম সংখ্যা ও কভার ঠিক করা হয়েছে।</string>
+
+    <!-- What's New v1.1.152 -->
+    <string name="wn_v152_fast_movie_purge_title">বড় ভিডিও দ্রুত স্থায়ী মুছে ফেলা</string>
+    <string name="wn_v152_fast_movie_purge_desc">২৫০ MB-এর বড় ভিডিও এখন প্রথম ও শেষ ১৬ MB দ্রুত মুছে দিয়ে মিনিটের বদলে এক সেকেন্ডের কমে ট্র্যাশ থেকে মুছে যায়।</string>
+    <string name="wn_v152_scoped_purge_fix_title">স্কোপড স্টোরেজ মুছে ফেলা ফিক্স</string>
+    <string name="wn_v152_scoped_purge_fix_desc">চূড়ান্ত অবস্থা যাচাইয়ের আগেই MediaStore থেকে মোছা হয় এবং অনুমতি না থাকলে সিস্টেম ডায়ালগ খোলে।</string>
+    <string name="wn_v152_delete_progress_toast_title">স্পষ্ট অগ্রগতি ও ত্রুটির বার্তা</string>
+    <string name="wn_v152_delete_progress_toast_desc">একটি বড় ফাইল মোছার সময়েও লাইভ অগ্রগতি দেখা যায় এবং ব্যর্থ হলে আসল ত্রুটির কারণ দেখানো হয়।</string>
+    <string name="wn_v152_trash_tests_title">ট্র্যাশ সুরক্ষা রিগ্রেশন টেস্ট</string>
+    <string name="wn_v152_trash_tests_desc">৩০০ MB এজ-শ্রেডিং, MediaStore ফলব্যাক এবং SecurityException এসকেলেশনের জন্য নতুন ইউনিট টেস্ট যোগ করা হয়েছে।</string>
 </resources>

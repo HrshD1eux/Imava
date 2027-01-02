@@ -1901,4 +1901,14 @@
     <string name="wn_v151_vault_integrity_desc">Prevented corrupted fallback previews, disabled Coil caching for hidden media, and verified encryption before removing originals.</string>
     <string name="wn_v151_trash_albums_date_title">Trash Sort, Albums &amp; Date Polish</string>
     <string name="wn_v151_trash_albums_date_desc">Added Trash sorting by date or size, sped up large video permanent deletes, fixed album counts and fallback covers, and kept date labels single-line.</string>
+
+    <!-- What's New v1.1.152 -->
+    <string name="wn_v152_fast_movie_purge_title">Fast Large-Movie Trash Deletion</string>
+    <string name="wn_v152_fast_movie_purge_desc">Movies over 250 MB now use fast edge-region shredding (first and last 16 MB) with header zeroing and truncate instead of stalling for minutes.</string>
+    <string name="wn_v152_scoped_purge_fix_title">Scoped Storage Purge Fix</string>
+    <string name="wn_v152_scoped_purge_fix_desc">MediaStore deletion now runs before evaluating final purge status and escalates permission denials to the system delete dialog.</string>
+    <string name="wn_v152_delete_progress_toast_title">Visible Delete Progress &amp; Errors</string>
+    <string name="wn_v152_delete_progress_toast_desc">Shows a live progress pill even for single large files, fixes off-main-thread toasts, and displays exact OS error reasons on failure.</string>
+    <string name="wn_v152_trash_tests_title">Trash Purge Safety Regression Tests</string>
+    <string name="wn_v152_trash_tests_desc">Added unit tests covering 300 MB edge shredding, MediaStore-backed deletion fallback, and SecurityException escalation.</string>
 </resources>

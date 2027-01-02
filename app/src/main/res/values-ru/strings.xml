@@ -1900,4 +1900,14 @@
     <string name="wn_v151_vault_integrity_desc">Исключены повреждённые превью, отключён кэш скрытых файлов и проверяется шифрование перед удалением оригинала.</string>
     <string name="wn_v151_trash_albums_date_title">Корзина, альбомы и даты</string>
     <string name="wn_v151_trash_albums_date_desc">Сортировка корзины по дате и размеру, быстрое удаление больших видео, точные счётчики альбомов и однострочные подписи дат.</string>
+
+    <!-- What's New v1.1.152 -->
+    <string name="wn_v152_fast_movie_purge_title">Быстрое удаление больших видео</string>
+    <string name="wn_v152_fast_movie_purge_desc">Файлы больше 250 МБ теперь очищают первые и последние 16 МБ вместо многоминутного зависания.</string>
+    <string name="wn_v152_scoped_purge_fix_title">Исправление Scoped Storage</string>
+    <string name="wn_v152_scoped_purge_fix_desc">Удаление через MediaStore выполняется до итоговой проверки, а отказ доступа передаётся системному диалогу.</string>
+    <string name="wn_v152_delete_progress_toast_title">Видимый прогресс и ошибки</string>
+    <string name="wn_v152_delete_progress_toast_desc">Показывает живой прогресс даже для одного большого файла, исправляет тосты и выводит реальную причину сбоя.</string>
+    <string name="wn_v152_trash_tests_title">Регрессионные тесты корзины</string>
+    <string name="wn_v152_trash_tests_desc">Добавлены тесты для 300 МБ файлов, удаления через MediaStore и эскалации SecurityException.</string>
 </resources>
