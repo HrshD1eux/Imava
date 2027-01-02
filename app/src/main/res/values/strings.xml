@@ -1861,4 +1861,44 @@
     <string name="wn_v150_data_safety_hardening_desc">Verified vault/move/MediaStore writes, removed blind recursive folder deletes, fixed CollageMakerUtil ImageLoader leaks, clamped negative byte formatting, and moved WebDAV ID reads off the main thread.</string>
     <string name="wn_v150_test_coverage_expansion_title">706-Test Suite &amp; Gap Coverage</string>
     <string name="wn_v150_test_coverage_expansion_desc">Expanded JVM tests to 85 suites (706 tests) on both flavors with new WebDAV sync, P2P service, biometric/wallpaper/OCR, metadata, non-destructive invariant, and fault-injection coverage.</string>
+
+    <!-- Bugfix & UI Polish Strings (post-v1.1.150) -->
+    <string name="editor_save_confirm_title">Save edited copy?</string>
+    <string name="editor_save_confirm_desc_fmt">A new edited copy will be saved in %1$s. Your original photo will remain unchanged.</string>
+    <string name="editor_save_confirm_action">Save Copy</string>
+    <string name="vault_source_delete_needed_toast">Encrypted copy saved to Vault. Please confirm deleting the original photo.</string>
+    <string name="vault_encrypt_failed_toast">Failed to encrypt media into Vault. Original photo was kept safe.</string>
+    <string name="vault_picker_original_kept_toast">Saved to Vault. Android Photo Picker is read-only, so delete the original from Photos if needed.</string>
+    <string name="trash_sort_cd">Sort Trash</string>
+    <string name="trash_sort_date_newest">Date Deleted (Newest)</string>
+    <string name="trash_sort_date_oldest">Date Deleted (Oldest)</string>
+    <string name="trash_sort_size_largest">File Size (Largest)</string>
+    <string name="trash_sort_size_smallest">File Size (Smallest)</string>
+    <string name="trash_delete_failed_fmt">Could not permanently delete %1$d item(s). Check storage permissions.</string>
+    <string name="drop_history_short">History</string>
+    <string name="drop_add_more_media">Add media</string>
+    <string name="drop_history_filter_activity">Activity</string>
+    <string name="drop_history_today">Today</string>
+    <string name="drop_history_yesterday">Yesterday</string>
+    <string name="drop_history_retention_btn">Keep history</string>
+    <string name="drop_history_retention_title">History Retention</string>
+    <string name="drop_history_retention_desc">Older Imava Drop transfer and session logs are pruned automatically.</string>
+    <string name="drop_retention_1_week">1 week</string>
+    <string name="drop_retention_1_month">1 month</string>
+    <string name="drop_retention_3_months">3 months</string>
+    <string name="drop_retention_6_months">6 months</string>
+    <string name="drop_retention_1_year">1 year</string>
+    <string name="drop_retention_never">Never</string>
+    <string name="drop_event_started_label">Started</string>
+    <string name="drop_event_stopped_label">Stopped</string>
+
+    <!-- What's New v1.1.151 -->
+    <string name="wn_v151_editor_confirm_pano_title">Photo Editor Confirm &amp; Panorama Fix</string>
+    <string name="wn_v151_editor_confirm_pano_desc">Added a confirmation dialog before saving edited copies and fixed out-of-memory crashes on ultra-wide panoramas.</string>
+    <string name="wn_v151_drop_ui_history_title">Imava Drop UI &amp; History Upgrades</string>
+    <string name="wn_v151_drop_ui_history_desc">Added in-app Add media, aligned URL actions, 6-box PIN card, day-grouped logs with session events, and history retention settings.</string>
+    <string name="wn_v151_vault_integrity_title">Vault Integrity &amp; Safe Hiding</string>
+    <string name="wn_v151_vault_integrity_desc">Prevented corrupted fallback previews, disabled Coil caching for hidden media, and verified encryption before removing originals.</string>
+    <string name="wn_v151_trash_albums_date_title">Trash Sort, Albums &amp; Date Polish</string>
+    <string name="wn_v151_trash_albums_date_desc">Added Trash sorting by date or size, sped up large video permanent deletes, fixed album counts and fallback covers, and kept date labels single-line.</string>
 </resources>

@@ -733,6 +733,8 @@ class MediaStoreDataSource @Inject constructor(
         val bucketNames = mutableMapOf<Long, String>()
         val bucketPaths = mutableMapOf<Long, String>()
         val bucketCoverUris = mutableMapOf<Long, Uri>()
+        val bucketCoverCandidates = mutableMapOf<Long, MutableList<Pair<Long, Uri>>>()
+        val bucketMediaIds = mutableMapOf<Long, MutableSet<Long>>()
         val bucketLatestTimestamp = mutableMapOf<Long, Long>()
         val seenMediaStorePaths = HashSet<String>(1024)
 
@@ -804,7 +806,11 @@ class MediaStoreDataSource @Inject constructor(
                 val count = (bucketCounts[bucketId] ?: 0) + 1
                 bucketCounts[bucketId] = count
                 if (!filePath.isNullOrBlank()) {
-                    seenMediaStorePaths.add(filePath)
+                    seenMediaStorePaths.add(filePath.trim().lowercase(java.util.Locale.ROOT))
+                }
+                val rowMediaId = if (idCol != -1) it.getLong(idCol) else 0L
+                if (rowMediaId > 0L) {
+                    bucketMediaIds.getOrPut(bucketId) { HashSet() }.add(rowMediaId)
                 }
 
                 val parent = if (!filePath.isNullOrBlank()) filePath.substringBeforeLast('/', "") else ""
@@ -829,18 +835,27 @@ class MediaStoreDataSource @Inject constructor(
                     else -> 0L
                 }
 
-                val prevLatest = bucketLatestTimestamp[bucketId] ?: -1L
-                if (effectiveTimestamp > prevLatest || !bucketCoverUris.containsKey(bucketId)) {
-                    bucketLatestTimestamp[bucketId] = effectiveTimestamp
-                    val mediaId = if (idCol != -1) it.getLong(idCol) else 0L
-                    if (mediaId > 0L) {
-                        val mType = if (mediaTypeCol != -1) it.getInt(mediaTypeCol) else MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE
-                        val baseUri = if (mType == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO) {
-                            MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-                        } else {
-                            MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                if (rowMediaId > 0L) {
+                    val mType = if (mediaTypeCol != -1) it.getInt(mediaTypeCol) else MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE
+                    val baseUri = if (mType == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO) {
+                        MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                    } else {
+                        MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                    }
+                    val candidateUri = ContentUris.withAppendedId(baseUri, rowMediaId)
+                    val prevLatest = bucketLatestTimestamp[bucketId] ?: -1L
+                    if (effectiveTimestamp > prevLatest || !bucketCoverUris.containsKey(bucketId)) {
+                        bucketLatestTimestamp[bucketId] = effectiveTimestamp
+                        bucketCoverUris[bucketId] = candidateUri
+                    }
+                    val list = bucketCoverCandidates.getOrPut(bucketId) { mutableListOf() }
+                    if (list.size < 4) {
+                        list.add(effectiveTimestamp to candidateUri)
+                    } else {
+                        val oldestIdx = list.indices.minByOrNull { idx -> list[idx].first } ?: 0
+                        if (effectiveTimestamp > list[oldestIdx].first) {
+                            list[oldestIdx] = effectiveTimestamp to candidateUri
                         }
-                        bucketCoverUris[bucketId] = ContentUris.withAppendedId(baseUri, mediaId)
                     }
                 }
             }
@@ -856,9 +871,12 @@ class MediaStoreDataSource @Inject constructor(
             if (diskMedia.isNotEmpty()) {
                 diskMedia.groupBy { it.bucketId }.forEach { (bId, items) ->
                     val currentCount = bucketCounts[bId] ?: 0
-                    val extraItems = items.filter { it.path.isNotBlank() && it.path !in seenMediaStorePaths }
+                    val extraItems = items.filter {
+                        it.path.isNotBlank() && it.path.trim().lowercase(java.util.Locale.ROOT) !in seenMediaStorePaths
+                    }
                     if (extraItems.isNotEmpty()) {
                         bucketCounts[bId] = currentCount + extraItems.size
+                        bucketMediaIds.getOrPut(bId) { HashSet() }.addAll(extraItems.map { it.id })
                         if (!bucketNames.containsKey(bId) || bucketNames[bId] == "Unknown") {
                             bucketNames[bId] = extraItems.firstOrNull()?.bucketName ?: "Unknown"
                         }
@@ -876,6 +894,12 @@ class MediaStoreDataSource @Inject constructor(
                         } else if (!bucketCoverUris.containsKey(bId)) {
                             extraItems.firstOrNull()?.uri?.let { bucketCoverUris[bId] = it }
                         }
+                        val candList = bucketCoverCandidates.getOrPut(bId) { mutableListOf() }
+                        extraItems.sortedByDescending { it.dateTaken }.take(3).forEach { extra ->
+                            if (candList.size < 4 && candList.none { it.second == extra.uri }) {
+                                candList.add(extra.dateTaken to extra.uri)
+                            }
+                        }
                     }
                 }
             }
@@ -883,14 +907,23 @@ class MediaStoreDataSource @Inject constructor(
 
         val buckets = mutableListOf<BucketInfo>()
         bucketCounts.forEach { (id, count) ->
+            val primaryCover = bucketCoverUris[id]
+            val fallbacks = bucketCoverCandidates[id]
+                ?.sortedByDescending { it.first }
+                ?.map { it.second }
+                ?.distinct()
+                ?.filter { it != primaryCover }
+                .orEmpty()
             buckets.add(
                 BucketInfo(
                     id = id,
                     name = bucketNames[id] ?: "Unknown",
                     count = count,
                     path = bucketPaths[id],
-                    coverUri = bucketCoverUris[id],
-                    latestDateTaken = bucketLatestTimestamp[id] ?: 0L
+                    coverUri = primaryCover,
+                    latestDateTaken = bucketLatestTimestamp[id] ?: 0L,
+                    fallbackCoverUris = fallbacks,
+                    mediaIds = bucketMediaIds[id].orEmpty()
                 )
             )
         }
@@ -1762,5 +1795,7 @@ data class BucketInfo(
     val mergedBucketIds: List<Long> = listOf(id),
     val paths: List<String> = if (path != null) listOf(path) else emptyList(),
     val coverUri: android.net.Uri? = null,
-    val latestDateTaken: Long = 0L
+    val latestDateTaken: Long = 0L,
+    val fallbackCoverUris: List<android.net.Uri> = emptyList(),
+    val mediaIds: Set<Long> = emptySet()
 )

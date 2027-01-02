@@ -1860,4 +1860,44 @@
     <string name="wn_v150_data_safety_hardening_desc">Проверка записей в Сейф/перенос/MediaStore, удаление рекурсивного удаления папок, устранение утечки ImageLoader и исправление отрицательных байтов.</string>
     <string name="wn_v150_test_coverage_expansion_title">706 тестов и расширенное покрытие</string>
     <string name="wn_v150_test_coverage_expansion_desc">JVM-тесты расширены до 85 наборов (706 тестов) для обеих сборок: WebDAV-синхронизация, P2P-сервис, биометрия/обои/OCR, метаданные и сбои.</string>
+
+    <!-- Bugfix & UI Polish Strings (post-v1.1.150) -->
+    <string name="editor_save_confirm_title">Сохранить изменённую копию?</string>
+    <string name="editor_save_confirm_desc_fmt">Новая изменённая копия будет сохранена в %1$s. Оригинальное фото останется без изменений.</string>
+    <string name="editor_save_confirm_action">Сохранить копию</string>
+    <string name="vault_source_delete_needed_toast">Зашифрованная копия сохранена в Сейф. Подтвердите удаление оригинала.</string>
+    <string name="vault_encrypt_failed_toast">Не удалось зашифровать файл в Сейфе. Оригинал сохранён.</string>
+    <string name="vault_picker_original_kept_toast">Сохранено в Сейф. Системный выбор фото Android работает только на чтение; удалите оригинал вручную при необходимости.</string>
+    <string name="trash_sort_cd">Сортировать корзину</string>
+    <string name="trash_sort_date_newest">Дата удаления (сначала новые)</string>
+    <string name="trash_sort_date_oldest">Дата удаления (сначала старые)</string>
+    <string name="trash_sort_size_largest">Размер файла (сначала большие)</string>
+    <string name="trash_sort_size_smallest">Размер файла (сначала маленькие)</string>
+    <string name="trash_delete_failed_fmt">Не удалось окончательно удалить %1$d объект(ов). Проверьте разрешения памяти.</string>
+    <string name="drop_history_short">История</string>
+    <string name="drop_add_more_media">Добавить медиа</string>
+    <string name="drop_history_filter_activity">Активность</string>
+    <string name="drop_history_today">Сегодня</string>
+    <string name="drop_history_yesterday">Вчера</string>
+    <string name="drop_history_retention_btn">Хранить историю</string>
+    <string name="drop_history_retention_title">Срок хранения истории</string>
+    <string name="drop_history_retention_desc">Старые журналы передач и сеансов Imava Drop удаляются автоматически.</string>
+    <string name="drop_retention_1_week">1 неделя</string>
+    <string name="drop_retention_1_month">1 месяц</string>
+    <string name="drop_retention_3_months">3 месяца</string>
+    <string name="drop_retention_6_months">6 месяцев</string>
+    <string name="drop_retention_1_year">1 год</string>
+    <string name="drop_retention_never">Никогда</string>
+    <string name="drop_event_started_label">Запущен</string>
+    <string name="drop_event_stopped_label">Остановлен</string>
+
+    <!-- What's New v1.1.151 -->
+    <string name="wn_v151_editor_confirm_pano_title">Подтверждение в редакторе и панорамы</string>
+    <string name="wn_v151_editor_confirm_pano_desc">Добавлено подтверждение перед сохранением копии и исправлены сбои памяти на сверхшироких панорамах.</string>
+    <string name="wn_v151_drop_ui_history_title">Улучшения Imava Drop и истории</string>
+    <string name="wn_v151_drop_ui_history_desc">Добавление медиа в приложении, ровные кнопки URL, 6-значный PIN, журналы по дням и настройка срока хранения.</string>
+    <string name="wn_v151_vault_integrity_title">Целостность Сейфа</string>
+    <string name="wn_v151_vault_integrity_desc">Исключены повреждённые превью, отключён кэш скрытых файлов и проверяется шифрование перед удалением оригинала.</string>
+    <string name="wn_v151_trash_albums_date_title">Корзина, альбомы и даты</string>
+    <string name="wn_v151_trash_albums_date_desc">Сортировка корзины по дате и размеру, быстрое удаление больших видео, точные счётчики альбомов и однострочные подписи дат.</string>
 </resources>

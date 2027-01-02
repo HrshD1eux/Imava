@@ -33,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextAlign
 import com.hrshd1eux.imava.R
 import java.util.Calendar
 
@@ -112,12 +114,30 @@ fun ExifTimeShiftDialog(
                     FilterChip(
                         selected = mode == 0,
                         onClick = { mode = 0 },
-                        label = { Text(stringResource(R.string.shift_relative)) }
+                        modifier = Modifier.weight(1f),
+                        label = {
+                            AutoFitText(
+                                text = stringResource(R.string.shift_relative),
+                                modifier = Modifier.fillMaxWidth(),
+                                maxLines = 1,
+                                minFontSize = 10.sp,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     )
                     FilterChip(
                         selected = mode == 1,
                         onClick = { mode = 1 },
-                        label = { Text(stringResource(R.string.set_exact_date)) }
+                        modifier = Modifier.weight(1f),
+                        label = {
+                            AutoFitText(
+                                text = stringResource(R.string.set_exact_date),
+                                modifier = Modifier.fillMaxWidth(),
+                                maxLines = 1,
+                                minFontSize = 10.sp,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     )
                 }
 
@@ -127,26 +147,39 @@ fun ExifTimeShiftDialog(
                     // Relative shift mode
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
+                                .weight(1f)
                                 .clickable { isForward = true }
-                                .padding(end = 16.dp)
+                                .padding(end = 4.dp)
                         ) {
                             RadioButton(selected = isForward, onClick = { isForward = true })
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringResource(R.string.direction_forward))
+                            AutoFitText(
+                                text = stringResource(R.string.direction_forward),
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                minFontSize = 10.sp
+                            )
                         }
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.clickable { isForward = false }
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { isForward = false }
+                                .padding(end = 4.dp)
                         ) {
                             RadioButton(selected = !isForward, onClick = { isForward = false })
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringResource(R.string.direction_backward))
+                            AutoFitText(
+                                text = stringResource(R.string.direction_backward),
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                minFontSize = 10.sp
+                            )
                         }
                     }
 

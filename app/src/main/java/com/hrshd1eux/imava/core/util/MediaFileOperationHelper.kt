@@ -144,15 +144,23 @@ object MediaFileOperationHelper {
         item: MediaItem,
         secureShred: Boolean,
         rethrowRecoverable: Boolean = true
-    ) {
+    ): Boolean {
+        var anyFailed = false
         val baseDir = context.filesDir
         if (baseDir != null) {
             val trashDir = File(baseDir, TRASH_DIR_NAME)
             if (trashDir.exists()) {
                 trashDir.listFiles { _, name -> name.startsWith("${item.id}_") }?.forEach { tf ->
                     try {
-                        if (secureShred) FileShredderUtil.shredFile(tf) else tf.delete()
-                    } catch (_: Exception) {}
+                        val shredded = if (secureShred) FileShredderUtil.shredFile(tf) else false
+                        if (!shredded && tf.exists()) {
+                            tf.delete()
+                        }
+                        if (tf.exists()) anyFailed = true
+                    } catch (_: Exception) {
+                        try { if (tf.exists()) tf.delete() } catch (_: Exception) {}
+                        if (tf.exists()) anyFailed = true
+                    }
                 }
             }
         }
@@ -161,11 +169,21 @@ object MediaFileOperationHelper {
             val srcFile = File(item.path)
             if (srcFile.exists()) {
                 try {
-                    if (secureShred) FileShredderUtil.shredFile(srcFile) else srcFile.delete()
-                } catch (_: Exception) {}
+                    val shredded = if (secureShred) FileShredderUtil.shredFile(srcFile) else false
+                    if (!shredded && srcFile.exists()) {
+                        srcFile.delete()
+                    }
+                    if (srcFile.exists()) anyFailed = true
+                } catch (_: Exception) {
+                    try { if (srcFile.exists()) srcFile.delete() } catch (_: Exception) {}
+                    if (srcFile.exists()) anyFailed = true
+                }
             }
         }
 
         deleteFromMediaStoreAndRescan(context, item, rethrowRecoverable = rethrowRecoverable)
+
+        val stillExistsOnDisk = item.path.isNotBlank() && File(item.path).let { it.exists() && it.length() > 0L }
+        return !anyFailed && !stillExistsOnDisk
     }
 }

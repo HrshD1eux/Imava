@@ -1860,4 +1860,44 @@
     <string name="wn_v150_data_safety_hardening_desc">Tresor-, Verschiebe- und MediaStore-Schreibvorgänge geprüft, rekursives Ordnerlöschen entfernt, ImageLoader-Leak im Collage-Maker behoben und negative Bytewerte korrigiert.</string>
     <string name="wn_v150_test_coverage_expansion_title">706 Tests &amp; erweiterte Abdeckung</string>
     <string name="wn_v150_test_coverage_expansion_desc">JVM-Tests auf 85 Suiten (706 Tests) für beide Varianten erweitert: WebDAV-Sync, P2P-Service, Biometrie/Hintergrund/OCR, Metadaten und Fehlerinjektion.</string>
+
+    <!-- Bugfix & UI Polish Strings (post-v1.1.150) -->
+    <string name="editor_save_confirm_title">Bearbeitete Kopie speichern?</string>
+    <string name="editor_save_confirm_desc_fmt">Eine neue bearbeitete Kopie wird in %1$s gespeichert. Das Originalfoto bleibt unverändert.</string>
+    <string name="editor_save_confirm_action">Kopie speichern</string>
+    <string name="vault_source_delete_needed_toast">Verschlüsselte Kopie im Tresor gespeichert. Bitte Löschen des Originals bestätigen.</string>
+    <string name="vault_encrypt_failed_toast">Verschlüsselung im Tresor fehlgeschlagen. Das Originalfoto blieb erhalten.</string>
+    <string name="vault_picker_original_kept_toast">Im Tresor gespeichert. Die Android-Fotoauswahl ist schreibgeschützt; lösche das Original bei Bedarf manuell.</string>
+    <string name="trash_sort_cd">Papierkorb sortieren</string>
+    <string name="trash_sort_date_newest">Löschdatum (Neueste)</string>
+    <string name="trash_sort_date_oldest">Löschdatum (Älteste)</string>
+    <string name="trash_sort_size_largest">Dateigröße (Größte)</string>
+    <string name="trash_sort_size_smallest">Dateigröße (Kleinste)</string>
+    <string name="trash_delete_failed_fmt">%1$d Element(e) konnten nicht dauerhaft gelöscht werden. Speicherberechtigungen prüfen.</string>
+    <string name="drop_history_short">Verlauf</string>
+    <string name="drop_add_more_media">Medien hinzufügen</string>
+    <string name="drop_history_filter_activity">Aktivität</string>
+    <string name="drop_history_today">Heute</string>
+    <string name="drop_history_yesterday">Gestern</string>
+    <string name="drop_history_retention_btn">Aufbewahren</string>
+    <string name="drop_history_retention_title">Verlauf aufbewahren</string>
+    <string name="drop_history_retention_desc">Ältere Imava Drop-Übertragungs- und Sitzungsprotokolle werden automatisch bereinigt.</string>
+    <string name="drop_retention_1_week">1 Woche</string>
+    <string name="drop_retention_1_month">1 Monat</string>
+    <string name="drop_retention_3_months">3 Monate</string>
+    <string name="drop_retention_6_months">6 Monate</string>
+    <string name="drop_retention_1_year">1 Jahr</string>
+    <string name="drop_retention_never">Niemals</string>
+    <string name="drop_event_started_label">Gestartet</string>
+    <string name="drop_event_stopped_label">Gestoppt</string>
+
+    <!-- What's New v1.1.151 -->
+    <string name="wn_v151_editor_confirm_pano_title">Editor-Bestätigung &amp; Panorama-Fix</string>
+    <string name="wn_v151_editor_confirm_pano_desc">Bestätigungsdialog vor dem Speichern bearbeiteter Kopien hinzugefügt und Speicherabstürze bei ultra-breiten Panoramen behoben.</string>
+    <string name="wn_v151_drop_ui_history_title">Imava Drop UI &amp; Verlauf</string>
+    <string name="wn_v151_drop_ui_history_desc">Schaltfläche zum Hinzufügen von Medien, ausgerichtete URL-Aktionen, 6-Felder-PIN-Karte, nach Tag gruppierte Protokolle und Aufbewahrungsfrist.</string>
+    <string name="wn_v151_vault_integrity_title">Tresor-Integrität &amp; sicheres Verbergen</string>
+    <string name="wn_v151_vault_integrity_desc">Fehlerhafte Vorschauen verhindert, Caching für verborgene Medien deaktiviert und Verschlüsselung vor dem Entfernen des Originals geprüft.</string>
+    <string name="wn_v151_trash_albums_date_title">Papierkorb, Alben &amp; Datumsdialog</string>
+    <string name="wn_v151_trash_albums_date_desc">Sortierung nach Datum/Größe im Papierkorb, schnelleres Löschen großer Videos, korrekte Albenanzahl und einzeilige Datumsbeschriftungen.</string>
 </resources>

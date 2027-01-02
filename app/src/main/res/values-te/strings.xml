@@ -1860,4 +1860,44 @@
     <string name="wn_v150_data_safety_hardening_desc">వాల్ట్/మూవ్/MediaStore వ్రాతల తనిఖీ, బ్లైండ్ రికర్సివ్ ఫోల్డర్ తొలగింపుల తొలగింపు, ImageLoader లీక్ మరియు నెగెటివ్ బైట్ ఫార్మాటింగ్ సరిచేయబడ్డాయి.</string>
     <string name="wn_v150_test_coverage_expansion_title">706 పరీక్షలు మరియు విస్తృత కవరేజ్</string>
     <string name="wn_v150_test_coverage_expansion_desc">రెండు ఫ్లేవర్లలో 85 సూట్‌లలో 706 JVM పరీక్షలు: WebDAV సింక్, P2P సర్వీస్, బయోమెట్రిక్/వాల్‌పేపర్/OCR, మెటాడేటా మరియు ఫాల్ట్-ఇంజెక్షన్ పరీక్షలు.</string>
+
+    <!-- Bugfix & UI Polish Strings (post-v1.1.150) -->
+    <string name="editor_save_confirm_title">సవరించిన కాపీని సేవ్ చేయాలా?</string>
+    <string name="editor_save_confirm_desc_fmt">కొత్త సవరించిన కాపీ %1$s లో సేవ్ చేయబడుతుంది. మీ అసలు ఫోటో మారదు.</string>
+    <string name="editor_save_confirm_action">కాపీ సేవ్ చేయి</string>
+    <string name="vault_source_delete_needed_toast">ఎన్‌క్రిప్ట్ చేసిన కాపీ వాల్ట్‌లో సేవ్ చేయబడింది. దయచేసి అసలు ఫోటోను తొలగించడాన్ని నిర్ధారించండి.</string>
+    <string name="vault_encrypt_failed_toast">వాల్ట్‌లో ఎన్‌క్రిప్ట్ చేయడంలో విఫలమైంది. అసలు ఫోటో సురక్షితంగా ఉంది.</string>
+    <string name="vault_picker_original_kept_toast">వాల్ట్‌లో సేవ్ చేయబడింది. Android ఫోటో పికర్ రీడ్-ఓన్లీ, కాబట్టి అవసరమైతే అసలు ఫోటోను తొలగించండి.</string>
+    <string name="trash_sort_cd">ట్రాష్ క్రమబద్ధీకరించు</string>
+    <string name="trash_sort_date_newest">తొలగించిన తేదీ (కొత్తవి)</string>
+    <string name="trash_sort_date_oldest">తొలగించిన తేదీ (పాతవి)</string>
+    <string name="trash_sort_size_largest">ఫైల్ పరిమాణం (పెద్దవి)</string>
+    <string name="trash_sort_size_smallest">ఫైల్ పరిమాణం (చిన్నవి)</string>
+    <string name="trash_delete_failed_fmt">%1$d అంశం(లు) శాశ్వతంగా తొలగించబడలేదు. స్టోరేజ్ అనుమతులను తనిఖీ చేయండి.</string>
+    <string name="drop_history_short">చరిత్ర</string>
+    <string name="drop_add_more_media">మీడియా జోడించు</string>
+    <string name="drop_history_filter_activity">కార్యకలాపం</string>
+    <string name="drop_history_today">ఈరోజు</string>
+    <string name="drop_history_yesterday">నిన్న</string>
+    <string name="drop_history_retention_btn">చరిత్ర ఉంచు</string>
+    <string name="drop_history_retention_title">చరిత్ర నిల్వ వ్యవధి</string>
+    <string name="drop_history_retention_desc">పాత Imava Drop బదిలీ మరియు సెషన్ లాగ్‌లు స్వయంచాలకంగా తొలగించబడతాయి.</string>
+    <string name="drop_retention_1_week">1 వారం</string>
+    <string name="drop_retention_1_month">1 నెల</string>
+    <string name="drop_retention_3_months">3 నెలలు</string>
+    <string name="drop_retention_6_months">6 నెలలు</string>
+    <string name="drop_retention_1_year">1 సంవత్సరం</string>
+    <string name="drop_retention_never">ఎప్పుడూ కాదు</string>
+    <string name="drop_event_started_label">ప్రారంభమైంది</string>
+    <string name="drop_event_stopped_label">ఆగింది</string>
+
+    <!-- What's New v1.1.151 -->
+    <string name="wn_v151_editor_confirm_pano_title">ఎడిటర్ నిర్ధారణ &amp; పనోరమా ఫిక్స్</string>
+    <string name="wn_v151_editor_confirm_pano_desc">సవరించిన కాపీని సేవ్ చేసే ముందు నిర్ధారణ జోడించబడింది మరియు అతి వెడల్పు పనోరమాల మెమరీ క్రాష్‌లు సరిచేయబడ్డాయి.</string>
+    <string name="wn_v151_drop_ui_history_title">Imava Drop UI &amp; చరిత్ర మెరుగుదలలు</string>
+    <string name="wn_v151_drop_ui_history_desc">యాప్‌లో మీడియా జోడించు బటన్, సమలేఖన URL బటన్లు, 6-బాక్స్ PIN కార్డ్, రోజు వారీ లాగ్‌లు మరియు నిల్వ వ్యవధి.</string>
+    <string name="wn_v151_vault_integrity_title">వాల్ట్ భద్రత &amp; సురక్షిత దాచిపెట్టడం</string>
+    <string name="wn_v151_vault_integrity_desc">పాడైన ప్రివ్యూలను నివారించాము, దాచిన మీడియాకు క్యాష్ ఆపాము మరియు అసలు ఫైల్ తొలగించే ముందు ఎన్‌క్రిప్షన్ తనిఖీ చేస్తున్నాము.</string>
+    <string name="wn_v151_trash_albums_date_title">ట్రాష్, ఆల్బమ్‌లు &amp; తేదీ మెరుగుదలలు</string>
+    <string name="wn_v151_trash_albums_date_desc">తేదీ/పరిమాణం వారీగా ట్రాష్ క్రమం, పెద్ద వీడియోల వేగవంతమైన తొలగింపు, సరైన ఆల్బమ్ సంఖ్య మరియు సింగిల్-లైన్ తేదీ లేబుళ్లు.</string>
 </resources>

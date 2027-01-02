@@ -170,31 +170,77 @@ object PhotoEditorUtils {
         return finalMatrix
     }
 
+    private fun capBitmapDimension(bitmap: Bitmap, maxDimension: Int): Bitmap {
+        val safeMax = maxDimension.coerceAtLeast(1)
+        val maxSide = maxOf(bitmap.width, bitmap.height)
+        if (maxSide <= safeMax) return bitmap
+        val scale = safeMax.toFloat() / maxSide.toFloat()
+        val targetW = (bitmap.width * scale).toInt().coerceAtLeast(1)
+        val targetH = (bitmap.height * scale).toInt().coerceAtLeast(1)
+        return try {
+            val scaled = Bitmap.createScaledBitmap(bitmap, targetW, targetH, true)
+            if (scaled !== bitmap && !bitmap.isRecycled) {
+                bitmap.recycle()
+            }
+            scaled
+        } catch (_: OutOfMemoryError) {
+            bitmap
+        }
+    }
+
+    private fun decodeWithBoundsAndFallback(
+        context: android.content.Context,
+        uri: android.net.Uri,
+        reqWidth: Int,
+        reqHeight: Int,
+        maxDimension: Int
+    ): Bitmap? {
+        val bounds = android.graphics.BitmapFactory.Options().apply {
+            inJustDecodeBounds = true
+        }
+        try {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                android.graphics.BitmapFactory.decodeStream(stream, null, bounds)
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            return null
+        }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+        var sampleSize = calculateInSampleSize(bounds, reqWidth, reqHeight).coerceAtLeast(1)
+        repeat(4) {
+            try {
+                val decodeOptions = android.graphics.BitmapFactory.Options().apply {
+                    inSampleSize = sampleSize
+                    inJustDecodeBounds = false
+                    inPreferredConfig = Bitmap.Config.ARGB_8888
+                }
+                val decoded = context.contentResolver.openInputStream(uri)?.use { stream ->
+                    android.graphics.BitmapFactory.decodeStream(stream, null, decodeOptions)
+                }
+                if (decoded != null) {
+                    return capBitmapDimension(decoded, maxDimension)
+                }
+                return null
+            } catch (_: OutOfMemoryError) {
+                sampleSize = (sampleSize * 2).coerceAtLeast(2)
+            } catch (e: Exception) {
+                e.printStackTrace()
+                return null
+            }
+        }
+        return null
+    }
+
     fun decodeSubSampledBitmapFromUri(
         context: android.content.Context,
         uri: android.net.Uri,
         reqWidth: Int,
         reqHeight: Int
     ): Bitmap? {
-        return try {
-            val options = android.graphics.BitmapFactory.Options().apply {
-                inJustDecodeBounds = true
-            }
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                android.graphics.BitmapFactory.decodeStream(stream, null, options)
-            }
-
-            options.inSampleSize = calculateInSampleSize(options, reqWidth, reqHeight)
-            options.inJustDecodeBounds = false
-            options.inPreferredConfig = Bitmap.Config.ARGB_8888
-
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                android.graphics.BitmapFactory.decodeStream(stream, null, options)
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-            null
-        }
+        val maxDim = maxOf(reqWidth, reqHeight).coerceAtLeast(1)
+        return decodeWithBoundsAndFallback(context, uri, reqWidth, reqHeight, maxDim)
     }
 
     fun decodeFullBitmapFromUri(
@@ -202,36 +248,7 @@ object PhotoEditorUtils {
         uri: android.net.Uri,
         maxDimension: Int = 4096
     ): Bitmap? {
-        return try {
-            val options = android.graphics.BitmapFactory.Options().apply {
-                inJustDecodeBounds = true
-            }
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                android.graphics.BitmapFactory.decodeStream(stream, null, options)
-            }
-            options.inSampleSize = calculateInSampleSize(options, maxDimension, maxDimension)
-            options.inJustDecodeBounds = false
-            options.inPreferredConfig = Bitmap.Config.ARGB_8888
-
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                android.graphics.BitmapFactory.decodeStream(stream, null, options)
-            }
-        } catch (e: OutOfMemoryError) {
-            e.printStackTrace()
-            try {
-                val emergencyOptions = android.graphics.BitmapFactory.Options().apply {
-                    inSampleSize = 4
-                }
-                context.contentResolver.openInputStream(uri)?.use { stream ->
-                    android.graphics.BitmapFactory.decodeStream(stream, null, emergencyOptions)
-                }
-            } catch (ex: Throwable) {
-                null
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-            null
-        }
+        return decodeWithBoundsAndFallback(context, uri, maxDimension, maxDimension, maxDimension)
     }
 
     fun calculateInSampleSize(
@@ -239,16 +256,16 @@ object PhotoEditorUtils {
         reqWidth: Int,
         reqHeight: Int
     ): Int {
-        val (height: Int, width: Int) = options.outHeight to options.outWidth
+        val width = options.outWidth
+        val height = options.outHeight
+        if (width <= 0 || height <= 0 || reqWidth <= 0 || reqHeight <= 0) return 1
         var inSampleSize = 1
 
-        if (height > reqHeight || width > reqWidth) {
-            val halfHeight: Int = height / 2
-            val halfWidth: Int = width / 2
-
-            while (halfHeight / inSampleSize >= reqHeight && halfWidth / inSampleSize >= reqWidth) {
-                inSampleSize *= 2
-            }
+        // Use OR (not AND) so wide/tall panoramas (e.g. 15000x4700) are ALWAYS
+        // subsampled down safely instead of decoding at inSampleSize = 1 (282 MB OOM).
+        while (width / inSampleSize > reqWidth || height / inSampleSize > reqHeight) {
+            inSampleSize *= 2
+            if (inSampleSize >= 64) break
         }
         return inSampleSize
     }

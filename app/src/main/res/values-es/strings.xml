@@ -1861,4 +1861,44 @@
     <string name="wn_v150_data_safety_hardening_desc">Se verifican escrituras de Bóveda, movimientos y MediaStore, se eliminó el borrado recursivo ciego, se corrigió la fuga de ImageLoader y los bytes negativos.</string>
     <string name="wn_v150_test_coverage_expansion_title">706 pruebas y mayor cobertura</string>
     <string name="wn_v150_test_coverage_expansion_desc">Las pruebas JVM suben a 85 suites (706 pruebas) en ambos sabores, cubriendo sincronización WebDAV, servicio P2P, biometría/fondo/OCR, metadatos e inyección de fallos.</string>
+
+    <!-- Bugfix & UI Polish Strings (post-v1.1.150) -->
+    <string name="editor_save_confirm_title">¿Guardar copia editada?</string>
+    <string name="editor_save_confirm_desc_fmt">Se guardará una nueva copia editada en %1$s. Tu foto original permanecerá sin cambios.</string>
+    <string name="editor_save_confirm_action">Guardar copia</string>
+    <string name="vault_source_delete_needed_toast">Copia cifrada guardada en la Bóveda. Confirma la eliminación de la foto original.</string>
+    <string name="vault_encrypt_failed_toast">Error al cifrar en la Bóveda. La foto original se mantuvo a salvo.</string>
+    <string name="vault_picker_original_kept_toast">Guardado en la Bóveda. El selector de fotos de Android es de solo lectura; elimina el original manualmente si lo deseas.</string>
+    <string name="trash_sort_cd">Ordenar papelera</string>
+    <string name="trash_sort_date_newest">Fecha de eliminación (Más reciente)</string>
+    <string name="trash_sort_date_oldest">Fecha de eliminación (Más antigua)</string>
+    <string name="trash_sort_size_largest">Tamaño de archivo (Mayor)</string>
+    <string name="trash_sort_size_smallest">Tamaño de archivo (Menor)</string>
+    <string name="trash_delete_failed_fmt">No se pudieron eliminar permanentemente %1$d elemento(s). Revisa los permisos de almacenamiento.</string>
+    <string name="drop_history_short">Historial</string>
+    <string name="drop_add_more_media">Añadir medios</string>
+    <string name="drop_history_filter_activity">Actividad</string>
+    <string name="drop_history_today">Hoy</string>
+    <string name="drop_history_yesterday">Ayer</string>
+    <string name="drop_history_retention_btn">Conservar</string>
+    <string name="drop_history_retention_title">Retención del historial</string>
+    <string name="drop_history_retention_desc">Los registros antiguos de Imava Drop se eliminan automáticamente.</string>
+    <string name="drop_retention_1_week">1 semana</string>
+    <string name="drop_retention_1_month">1 mes</string>
+    <string name="drop_retention_3_months">3 meses</string>
+    <string name="drop_retention_6_months">6 meses</string>
+    <string name="drop_retention_1_year">1 año</string>
+    <string name="drop_retention_never">Nunca</string>
+    <string name="drop_event_started_label">Iniciado</string>
+    <string name="drop_event_stopped_label">Detenido</string>
+
+    <!-- What's New v1.1.151 -->
+    <string name="wn_v151_editor_confirm_pano_title">Confirmación en Editor y panoramas</string>
+    <string name="wn_v151_editor_confirm_pano_desc">Se añadió confirmación antes de guardar copias editadas y se corrigieron fallos de memoria en panorámicas ultra anchas.</string>
+    <string name="wn_v151_drop_ui_history_title">Mejoras de Imava Drop e historial</string>
+    <string name="wn_v151_drop_ui_history_desc">Añadir medios en la app, botones URL alineados, tarjeta PIN de 6 casillas, registros agrupados por día y retención configurable.</string>
+    <string name="wn_v151_vault_integrity_title">Integridad de la Bóveda</string>
+    <string name="wn_v151_vault_integrity_desc">Se evitaron vistas previas corruptas, se desactivó la caché para archivos ocultos y se verifica el cifrado antes de quitar originales.</string>
+    <string name="wn_v151_trash_albums_date_title">Papelera, álbumes y fechas</string>
+    <string name="wn_v151_trash_albums_date_desc">Orden en Papelera por fecha o tamaño, borrado rápido de videos grandes, conteo correcto en álbumes y etiquetas en una línea.</string>
 </resources>

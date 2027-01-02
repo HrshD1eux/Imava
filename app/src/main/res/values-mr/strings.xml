@@ -1860,4 +1860,44 @@
     <string name="wn_v150_data_safety_hardening_desc">व्हॉल्ट/मूव्ह/MediaStore लेखन तपासणी, रिकर्सिव्ह फोल्डर डिलीट काढणे, CollageMakerUtil ImageLoader लीक आणि नकारात्मक बाइट फॉरमॅटिंग दुरुस्त केले.</string>
     <string name="wn_v150_test_coverage_expansion_title">706 चाचण्या आणि विस्तारित कव्हरेज</string>
     <string name="wn_v150_test_coverage_expansion_desc">दोन्ही फ्लेवरमध्ये 85 सूट्स (706 JVM चाचण्या) मध्ये WebDAV सिंक, P2P सर्व्हिस, बायोमेट्रिक/वॉलपेपर/OCR, मेटाडेटा आणि फॉल्ट-इंजेक्शन चाचण्या जोडल्या.</string>
+
+    <!-- Bugfix & UI Polish Strings (post-v1.1.150) -->
+    <string name="editor_save_confirm_title">संपादित प्रत जतन करायची का?</string>
+    <string name="editor_save_confirm_desc_fmt">%1$s मध्ये नवीन संपादित प्रत जतन केली जाईल. तुमचा मूळ फोटो तसाच राहील.</string>
+    <string name="editor_save_confirm_action">प्रत जतन करा</string>
+    <string name="vault_source_delete_needed_toast">एनक्रिप्टेड प्रत व्हॉल्टमध्ये जतन झाली. कृपया मूळ फोटो हटवण्याची पुष्टी करा.</string>
+    <string name="vault_encrypt_failed_toast">व्हॉल्टमध्ये मीडिया एनक्रिप्ट करण्यात अपयश. मूळ फोटो सुरक्षित आहे.</string>
+    <string name="vault_picker_original_kept_toast">व्हॉल्टमध्ये जतन झाले. Android फोटो पिकर केवळ वाचनीय आहे, त्यामुळे गरज असल्यास मूळ फोटो हटवा.</string>
+    <string name="trash_sort_cd">ट्रॅश क्रमवारी लावा</string>
+    <string name="trash_sort_date_newest">हटवण्याची तारीख (नवीनतम)</string>
+    <string name="trash_sort_date_oldest">हटवण्याची तारीख (जुनी)</string>
+    <string name="trash_sort_size_largest">फाइल आकार (मोठा)</string>
+    <string name="trash_sort_size_smallest">फाइल आकार (लहान)</string>
+    <string name="trash_delete_failed_fmt">%1$d आयटम कायमचे हटवता आले नाहीत. स्टोरेज परवानग्या तपासा.</string>
+    <string name="drop_history_short">इतिहास</string>
+    <string name="drop_add_more_media">मीडिया जोडा</string>
+    <string name="drop_history_filter_activity">क्रियाकलाप</string>
+    <string name="drop_history_today">आज</string>
+    <string name="drop_history_yesterday">काल</string>
+    <string name="drop_history_retention_btn">इतिहास ठेवा</string>
+    <string name="drop_history_retention_title">इतिहास जतन कालावधी</string>
+    <string name="drop_history_retention_desc">जुने Imava Drop ट्रान्सफर आणि सत्र लॉग आपोआप काढले जातात.</string>
+    <string name="drop_retention_1_week">1 आठवडा</string>
+    <string name="drop_retention_1_month">1 महिना</string>
+    <string name="drop_retention_3_months">3 महिने</string>
+    <string name="drop_retention_6_months">6 महिने</string>
+    <string name="drop_retention_1_year">1 वर्ष</string>
+    <string name="drop_retention_never">कधीही नाही</string>
+    <string name="drop_event_started_label">सुरू झाले</string>
+    <string name="drop_event_stopped_label">थांबले</string>
+
+    <!-- What's New v1.1.151 -->
+    <string name="wn_v151_editor_confirm_pano_title">फोटो एडिटर पुष्टी व पॅनोरमा दुरुस्ती</string>
+    <string name="wn_v151_editor_confirm_pano_desc">संपादित प्रत जतन करण्यापूर्वी पुष्टी संवाद जोडला आणि अति-रुंद पॅनोरमावरील मेमरी क्रॅश दुरुस्त केला.</string>
+    <string name="wn_v151_drop_ui_history_title">Imava Drop UI व इतिहास सुधारणा</string>
+    <string name="wn_v151_drop_ui_history_desc">अॅपमध्ये मीडिया जोडा, संरेखित URL बटणे, 6-बॉक्स PIN कार्ड, दिवसानुसार गट केलेले लॉग आणि जतन कालावधी.</string>
+    <string name="wn_v151_vault_integrity_title">व्हॉल्ट अखंडता व सुरक्षित लपणे</string>
+    <string name="wn_v151_vault_integrity_desc">खराब प्रीव्ह्यू टाळले, लपलेल्या मीडियासाठी कॅश बंद केले आणि मूळ काढण्यापूर्वी एनक्रिप्शन तपासले.</string>
+    <string name="wn_v151_trash_albums_date_title">ट्रॅश क्रमवारी, अल्बम व तारीख सुधारणा</string>
+    <string name="wn_v151_trash_albums_date_desc">तारीख किंवा आकारानुसार ट्रॅश क्रमवारी, मोठे व्हिडिओ जलद हटवणे, अचूक अल्बम संख्या आणि एक-ओळ तारीख लेबल.</string>
 </resources>

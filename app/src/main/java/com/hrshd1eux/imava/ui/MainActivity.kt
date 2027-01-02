@@ -45,6 +45,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
@@ -759,7 +760,7 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                             }
                         },
                         actions = {
-                            if (viewModel.currentCategoryName != "Hidden Vault") {
+                            if (viewModel.currentCategoryName != "Hidden Vault" && viewModel.currentCategoryName != "Trash") {
                                 IconButton(
                                     onClick = { showImavaDropDialog = true }
                                 ) {
@@ -1016,6 +1017,46 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                         }
                     } else if (currentScreen == Screen.Photos && viewModel.currentCategoryName == "Trash") {
                         var showEmptyTrashConfirm by remember { mutableStateOf(false) }
+                        var showTrashSortMenu by remember { mutableStateOf(false) }
+                        val currentTrashSort by viewModel.trashSortOption.collectAsState()
+
+                        Box {
+                            IconButton(onClick = { showTrashSortMenu = true }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.SwapVert,
+                                    contentDescription = stringResource(R.string.trash_sort_cd),
+                                    tint = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = showTrashSortMenu,
+                                onDismissRequest = { showTrashSortMenu = false }
+                            ) {
+                                listOf(
+                                    TrashSortOption.DATE_DESC to stringResource(R.string.trash_sort_date_newest),
+                                    TrashSortOption.DATE_ASC to stringResource(R.string.trash_sort_date_oldest),
+                                    TrashSortOption.SIZE_DESC to stringResource(R.string.trash_sort_size_largest),
+                                    TrashSortOption.SIZE_ASC to stringResource(R.string.trash_sort_size_smallest)
+                                ).forEach { (option, label) ->
+                                    DropdownMenuItem(
+                                        text = { Text(label) },
+                                        leadingIcon = {
+                                            if (currentTrashSort == option) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Check,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary
+                                                )
+                                            }
+                                        },
+                                        onClick = {
+                                            showTrashSortMenu = false
+                                            viewModel.setTrashSortOption(option)
+                                        }
+                                    )
+                                }
+                            }
+                        }
 
                         IconButton(onClick = { showEmptyTrashConfirm = true }) {
                             Icon(

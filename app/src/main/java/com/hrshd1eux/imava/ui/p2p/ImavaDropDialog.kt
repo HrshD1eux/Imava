@@ -11,6 +11,7 @@ import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedVisibility
@@ -37,6 +38,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -49,6 +51,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -63,17 +67,23 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.hrshd1eux.imava.R
 import com.hrshd1eux.imava.ui.common.AutoFitText
 import androidx.compose.ui.text.style.TextAlign
@@ -94,11 +104,34 @@ fun ImavaDropDialog(
     onDismissRequest: () -> Unit
 ) {
     val context = LocalContext.current
-    val safeItemsToShare = remember(itemsToShare) { itemsToShare.filter { !it.isHidden } }
+    val scope = rememberCoroutineScope()
+    val configuration = LocalConfiguration.current
+    val showHistoryLabel = configuration.screenWidthDp >= 400
+    val initialSafeItems = remember(itemsToShare) { itemsToShare.filter { !it.isHidden } }
+    var activeShareItems by remember(initialSafeItems) { mutableStateOf(initialSafeItems) }
     val serverState by ImavaDropServer.state.collectAsState()
     var isCopied by remember { mutableStateOf(false) }
     var showLogs by remember { mutableStateOf(false) }
     var showHistoryDialog by remember { mutableStateOf(false) }
+
+    val addMediaLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            scope.launch {
+                val added = withContext(Dispatchers.IO) {
+                    resolvePickedUrisToMediaItems(context, uris)
+                }
+                if (added.isNotEmpty()) {
+                    val existingUris = activeShareItems.map { it.uri }.toSet()
+                    val merged = activeShareItems + added.filter { it.uri !in existingUris }
+                    activeShareItems = merged
+                    ImavaDropServer.updateItems(merged)
+                    HapticUtil.performSuccess(context)
+                }
+            }
+        }
+    }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -115,15 +148,15 @@ fun ImavaDropDialog(
 
     // Start server on entry if not running, update items if already running
     DisposableEffect(Unit) {
-        ImavaDropServer.start(context, safeItemsToShare, fromExternalShare = fromExternalShare)
+        ImavaDropServer.start(context, activeShareItems, fromExternalShare = fromExternalShare)
         onDispose {
             ImavaDropServer.stop()
         }
     }
 
-    LaunchedEffect(safeItemsToShare, fromExternalShare) {
-        if (ImavaDropServer.isRunning() && ImavaDropServer.state.value.sharedItems != safeItemsToShare) {
-            ImavaDropServer.start(context, safeItemsToShare, fromExternalShare = fromExternalShare)
+    LaunchedEffect(activeShareItems, fromExternalShare) {
+        if (ImavaDropServer.isRunning() && ImavaDropServer.state.value.sharedItems != activeShareItems) {
+            ImavaDropServer.start(context, activeShareItems, fromExternalShare = fromExternalShare)
         }
     }
 
@@ -191,13 +224,35 @@ fun ImavaDropDialog(
                             )
                         }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { showHistoryDialog = true }) {
-                            Icon(
-                                imageVector = Icons.Rounded.History,
-                                contentDescription = stringResource(R.string.drop_history_title),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (showHistoryLabel) {
+                            FilledTonalButton(
+                                onClick = { showHistoryDialog = true },
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                modifier = Modifier.height(34.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.History,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    text = stringResource(R.string.drop_history_short),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        } else {
+                            IconButton(onClick = { showHistoryDialog = true }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.History,
+                                    contentDescription = stringResource(R.string.drop_history_title),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                         IconButton(onClick = {
                             ImavaDropServer.stop()
@@ -387,12 +442,14 @@ fun ImavaDropDialog(
                                         fontSize = 13.sp
                                     ),
                                     color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.fillMaxWidth()
                                 )
-                                Spacer(modifier = Modifier.height(8.dp))
+                                Spacer(modifier = Modifier.height(10.dp))
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     OutlinedButton(
@@ -403,25 +460,29 @@ fun ImavaDropDialog(
                                             isCopied = true
                                             Toast.makeText(context, context.getString(R.string.drop_link_copied_toast), Toast.LENGTH_SHORT).show()
                                         },
-                                        modifier = Modifier.height(32.dp),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                                        shape = RoundedCornerShape(8.dp)
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(36.dp),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                                        shape = RoundedCornerShape(10.dp)
                                     ) {
                                         Icon(
                                             imageVector = if (isCopied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
                                             contentDescription = null,
-                                            modifier = Modifier.size(14.dp),
+                                            modifier = Modifier.size(16.dp),
                                             tint = if (isCopied) Color(0xFF10B981) else MaterialTheme.colorScheme.primary
                                         )
-                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
                                         Text(
                                             text = if (isCopied) stringResource(R.string.drop_copied) else stringResource(R.string.drop_copy_link),
-                                            style = MaterialTheme.typography.labelSmall,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
                                             color = if (isCopied) Color(0xFF10B981) else MaterialTheme.colorScheme.primary
                                         )
                                     }
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    IconButton(
+                                    FilledTonalIconButton(
                                         onClick = {
                                             val sendIntent = Intent(Intent.ACTION_SEND).apply {
                                                 putExtra(Intent.EXTRA_TEXT, url)
@@ -429,7 +490,8 @@ fun ImavaDropDialog(
                                             }
                                             context.startActivity(Intent.createChooser(sendIntent, context.getString(R.string.drop_share_link_chooser)))
                                         },
-                                        modifier = Modifier.size(32.dp)
+                                        modifier = Modifier.size(36.dp),
+                                        shape = RoundedCornerShape(10.dp)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.Share,
@@ -438,7 +500,7 @@ fun ImavaDropDialog(
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
-                                    IconButton(
+                                    FilledTonalIconButton(
                                         onClick = {
                                             try {
                                                 val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
@@ -447,7 +509,8 @@ fun ImavaDropDialog(
                                                 Toast.makeText(context, context.getString(R.string.drop_open_browser_error), Toast.LENGTH_SHORT).show()
                                             }
                                         },
-                                        modifier = Modifier.size(32.dp)
+                                        modifier = Modifier.size(36.dp),
+                                        shape = RoundedCornerShape(10.dp)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.OpenInBrowser,
@@ -463,69 +526,100 @@ fun ImavaDropDialog(
 
                     // Pairing PIN Card (shown only when an active local network is detected)
                     if (serverState.ipAddress != null && serverState.pin.isNotBlank()) {
+                        var pinCopied by remember { mutableStateOf(false) }
                         Spacer(modifier = Modifier.height(10.dp))
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f),
                             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Row(
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                    .padding(horizontal = 14.dp, vertical = 12.dp)
                             ) {
-                                Column(modifier = Modifier.weight(1f, fill = false)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
                                     Text(
                                         text = stringResource(R.string.drop_pin_label),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary
                                     )
-                                    Text(
-                                        text = serverState.pin.chunked(3).joinToString(" "),
-                                        style = MaterialTheme.typography.titleLarge.copy(
-                                            fontFamily = FontFamily.Monospace,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            letterSpacing = 4.sp
-                                        ),
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.drop_pin_instructions),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                                    OutlinedButton(
+                                        onClick = {
+                                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                            cm.setPrimaryClip(ClipData.newPlainText("Imava Drop PIN", serverState.pin))
+                                            HapticUtil.performSelection(context)
+                                            pinCopied = true
+                                            Toast.makeText(context, context.getString(R.string.drop_pin_copied), Toast.LENGTH_SHORT).show()
+                                        },
+                                        modifier = Modifier.height(32.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (pinCopied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(14.dp),
+                                            tint = if (pinCopied) Color(0xFF10B981) else MaterialTheme.colorScheme.primary
+                                        )
+                                        Spacer(modifier = Modifier.width(5.dp))
+                                        Text(
+                                            text = if (pinCopied) stringResource(R.string.drop_copied) else stringResource(R.string.drop_copy_pin),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            color = if (pinCopied) Color(0xFF10B981) else MaterialTheme.colorScheme.primary
+                                        )
+                                    }
                                 }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                var pinCopied by remember { mutableStateOf(false) }
-                                OutlinedButton(
-                                    onClick = {
-                                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                        cm.setPrimaryClip(ClipData.newPlainText("Imava Drop PIN", serverState.pin))
-                                        HapticUtil.performSelection(context)
-                                        pinCopied = true
-                                        Toast.makeText(context, context.getString(R.string.drop_pin_copied), Toast.LENGTH_SHORT).show()
-                                    },
-                                    modifier = Modifier.height(34.dp),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                                    shape = RoundedCornerShape(8.dp)
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        imageVector = if (pinCopied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(14.dp),
-                                        tint = if (pinCopied) Color(0xFF10B981) else MaterialTheme.colorScheme.primary
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = if (pinCopied) stringResource(R.string.drop_copied) else stringResource(R.string.drop_copy_pin),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (pinCopied) Color(0xFF10B981) else MaterialTheme.colorScheme.primary
-                                    )
+                                    serverState.pin.forEachIndexed { idx, ch ->
+                                        if (idx == 3) {
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                        }
+                                        Surface(
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = MaterialTheme.colorScheme.surface,
+                                            border = androidx.compose.foundation.BorderStroke(
+                                                1.dp,
+                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                                            ),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(44.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Text(
+                                                    text = ch.toString(),
+                                                    style = MaterialTheme.typography.titleLarge.copy(
+                                                        fontFamily = FontFamily.Monospace,
+                                                        fontWeight = FontWeight.ExtraBold
+                                                    ),
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = stringResource(R.string.drop_pin_instructions),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                             }
                         }
                     }
@@ -622,6 +716,30 @@ fun ImavaDropDialog(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 lineHeight = 16.sp
                             )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            FilledTonalButton(
+                                onClick = {
+                                    addMediaLauncher.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
+                                    )
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AddPhotoAlternate,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.drop_add_more_media),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
                         }
                     }
 
@@ -767,4 +885,65 @@ private fun InstructionRow(
             )
         }
     }
+}
+
+private fun resolvePickedUrisToMediaItems(context: Context, uris: List<Uri>): List<MediaItem> {
+    val resolver = context.contentResolver
+    val out = mutableListOf<MediaItem>()
+    for ((idx, uri) in uris.withIndex()) {
+        val mime = try { resolver.getType(uri) } catch (_: Exception) { null } ?: "image/jpeg"
+        val isVideo = mime.startsWith("video/", ignoreCase = true)
+        var size = 0L
+        var name = "drop_${System.currentTimeMillis()}_$idx.${if (isVideo) "mp4" else "jpg"}"
+        try {
+            resolver.query(
+                uri,
+                arrayOf(android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val nameIdx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                    val sizeIdx = cursor.getColumnIndex(android.provider.OpenableColumns.SIZE)
+                    if (nameIdx >= 0) cursor.getString(nameIdx)?.takeIf { it.isNotBlank() }?.let { name = it }
+                    if (sizeIdx >= 0 && !cursor.isNull(sizeIdx)) size = cursor.getLong(sizeIdx).coerceAtLeast(0L)
+                }
+            }
+        } catch (_: Exception) {}
+        val synthId = -kotlin.math.abs(uri.toString().hashCode().toLong() * 31L + idx + 1L)
+        if (isVideo) {
+            out.add(
+                MediaItem.Video(
+                    id = synthId,
+                    uri = uri,
+                    path = name,
+                    mimeType = mime,
+                    dateTaken = System.currentTimeMillis(),
+                    size = size,
+                    width = 0,
+                    height = 0,
+                    durationMs = 0L,
+                    bucketId = 0L,
+                    bucketName = "ImavaDrop"
+                )
+            )
+        } else {
+            out.add(
+                MediaItem.Photo(
+                    id = synthId,
+                    uri = uri,
+                    path = name,
+                    mimeType = mime,
+                    dateTaken = System.currentTimeMillis(),
+                    size = size,
+                    width = 0,
+                    height = 0,
+                    bucketId = 0L,
+                    bucketName = "ImavaDrop"
+                )
+            )
+        }
+    }
+    return out
 }

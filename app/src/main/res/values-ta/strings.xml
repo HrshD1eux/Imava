@@ -1860,4 +1860,44 @@
     <string name="wn_v150_data_safety_hardening_desc">வால்ட்/நகர்த்தல்/MediaStore எழுத்துகள் சரிபார்ப்பு, கோப்புறை சுழல் நீக்கம் அகற்றம், ImageLoader கசிவு மற்றும் எதிர்மறை பைட் வடிவமைப்பு சரிசெய்யப்பட்டன.</string>
     <string name="wn_v150_test_coverage_expansion_title">706 சோதனைகள் மற்றும் பரந்த கவரேஜ்</string>
     <string name="wn_v150_test_coverage_expansion_desc">இரண்டு பதிப்புகளிலும் 85 தொகுப்புகளில் 706 JVM சோதனைகள்: WebDAV ஒத்திசைவு, P2P சேவை, பயோமெட்ரிக்/வால்பேப்பர்/OCR, மெட்டாடேட்டா மற்றும் பிழை சோதனைகள்.</string>
+
+    <!-- Bugfix & UI Polish Strings (post-v1.1.150) -->
+    <string name="editor_save_confirm_title">திருத்தப்பட்ட நகலைச் சேமிக்கவா?</string>
+    <string name="editor_save_confirm_desc_fmt">புதிய திருத்தப்பட்ட நகல் %1$s இல் சேமிக்கப்படும். உங்கள் அசல் புகைப்படம் மாறாது.</string>
+    <string name="editor_save_confirm_action">நகலைச் சேமி</string>
+    <string name="vault_source_delete_needed_toast">மறைகுறியாக்கப்பட்ட நகல் வால்ட்டில் சேமிக்கப்பட்டது. அசல் புகைப்படத்தை நீக்க உறுதிப்படுத்தவும்.</string>
+    <string name="vault_encrypt_failed_toast">வால்ட்டில் மறைகுறியாக்க முடியவில்லை. அசல் புகைப்படம் பாதுகாப்பாக உள்ளது.</string>
+    <string name="vault_picker_original_kept_toast">வால்ட்டில் சேமிக்கப்பட்டது. Android புகைப்படத் தேர்வி படிக்க மட்டும்; தேவைப்பட்டால் அசலை நீக்கவும்.</string>
+    <string name="trash_sort_cd">குப்பை வரிசைப்படுத்து</string>
+    <string name="trash_sort_date_newest">நீக்கப்பட்ட தேதி (புதியது)</string>
+    <string name="trash_sort_date_oldest">நீக்கப்பட்ட தேதி (பழையது)</string>
+    <string name="trash_sort_size_largest">கோப்பு அளவு (பெரியது)</string>
+    <string name="trash_sort_size_smallest">கோப்பு அளவு (சிறியது)</string>
+    <string name="trash_delete_failed_fmt">%1$d உருப்படி(கள்) நிரந்தரமாக நீக்க முடியவில்லை. சேமிப்பக அனுமதிகளைச் சரிபார்க்கவும்.</string>
+    <string name="drop_history_short">வரலாறு</string>
+    <string name="drop_add_more_media">மீடியா சேர்</string>
+    <string name="drop_history_filter_activity">செயல்பாடு</string>
+    <string name="drop_history_today">இன்று</string>
+    <string name="drop_history_yesterday">நேற்று</string>
+    <string name="drop_history_retention_btn">வரலாற்றை வைத்திரு</string>
+    <string name="drop_history_retention_title">வரலாறு சேமிப்பு காலம்</string>
+    <string name="drop_history_retention_desc">பழைய Imava Drop பரிமாற்ற மற்றும் அமர்வு பதிவுகள் தானாக நீக்கப்படும்.</string>
+    <string name="drop_retention_1_week">1 வாரம்</string>
+    <string name="drop_retention_1_month">1 மாதம்</string>
+    <string name="drop_retention_3_months">3 மாதங்கள்</string>
+    <string name="drop_retention_6_months">6 மாதங்கள்</string>
+    <string name="drop_retention_1_year">1 வருடம்</string>
+    <string name="drop_retention_never">ஒருபோதும் இல்லை</string>
+    <string name="drop_event_started_label">தொடங்கியது</string>
+    <string name="drop_event_stopped_label">நிறுத்தப்பட்டது</string>
+
+    <!-- What's New v1.1.151 -->
+    <string name="wn_v151_editor_confirm_pano_title">எடிட்டர் உறுதிப்படுத்தல் &amp; பனோரமா</string>
+    <string name="wn_v151_editor_confirm_pano_desc">திருத்தப்பட்ட நகலைச் சேமிக்கும் முன் உறுதிப்படுத்தல் சேர்க்கப்பட்டு மிக அகலமான பனோரமா செயலிழப்புகள் சரி செய்யப்பட்டன.</string>
+    <string name="wn_v151_drop_ui_history_title">Imava Drop UI &amp; வரலாறு மேம்பாடு</string>
+    <string name="wn_v151_drop_ui_history_desc">மீடியா சேர் பொத்தான், சீரான URL பொத்தான்கள், 6-பெட்டி PIN அட்டை, நாள் வாரியான பதிவுகள் மற்றும் சேமிப்பு காலம்.</string>
+    <string name="wn_v151_vault_integrity_title">வால்ட் பாதுகாப்பு</string>
+    <string name="wn_v151_vault_integrity_desc">சேதமான முன்னோட்டங்கள் தவிர்க்கப்பட்டன, மறைந்த கோப்புகளுக்கு கேச் நிறுத்தப்பட்டது, அசல் நீக்கும் முன் மறைகுறியாக்கம் சரிபார்க்கப்படுகிறது.</string>
+    <string name="wn_v151_trash_albums_date_title">குப்பை, ஆல்பங்கள் &amp; தேதி மேம்பாடு</string>
+    <string name="wn_v151_trash_albums_date_desc">தேதி/அளவு வரிசைப்படுத்தல், பெரிய வீடியோக்கள் விரைவு நீக்கம், சரியான ஆல்பம் எண்ணிக்கை மற்றும் ஒற்றை-வரி தேதி லேபிள்கள்.</string>
 </resources>

@@ -70,6 +70,7 @@ object ImavaDropServer {
     private var idleCheckJob: Job? = null
     private var networkMonitorJob: Job? = null
     private var lastActivityTime = System.currentTimeMillis()
+    private var sessionStartTimeMs = 0L
     private var threadPool = Executors.newCachedThreadPool()
     private var wifiLock: WifiManager.WifiLock? = null
 
@@ -187,6 +188,7 @@ object ImavaDropServer {
         val pin = String.format(Locale.US, "%06d", SecureRandom().nextInt(1_000_000))
         val base = if (ip != null) "http://$ip:$port" else null
         val fullUrl = if (base != null) "$base?pin=$pin" else null
+        sessionStartTimeMs = System.currentTimeMillis()
 
         _state.value = ImavaDropState(
             isRunning = true,
@@ -202,6 +204,12 @@ object ImavaDropServer {
                 "Pairing PIN: $pin",
                 "Ready to transfer ${items.size} items (${FormatUtils.formatFileSize(totalSize)})"
             )
+        )
+
+        recordEventHistory(
+            direction = com.hrshd1eux.imava.data.database.ImavaDropHistoryEntity.DIRECTION_EVENT_STARTED,
+            summary = if (base != null) "Session started ($base)" else "Session started (Waiting for Wi-Fi/Hotspot)",
+            clientIp = ip ?: ""
         )
 
         serverJob = scope.launch {
@@ -240,7 +248,7 @@ object ImavaDropServer {
                 val elapsed = System.currentTimeMillis() - lastActivityTime
                 if (elapsed >= 15 * 60 * 1000L) { // 15 minutes idle timeout
                     addLog("Imava Drop stopped automatically after 15 minutes of inactivity.")
-                    stop()
+                    stop(reason = "Idle timeout (15 min)")
                     break
                 }
             }
@@ -280,7 +288,13 @@ object ImavaDropServer {
     }
 
     @Synchronized
-    fun stop(stopService: Boolean = true) {
+    fun stop(stopService: Boolean = true, reason: String = "Stopped") {
+        val wasRunning = _state.value.isRunning
+        val startedAt = sessionStartTimeMs
+        val receivedCount = _state.value.filesReceivedCount
+        val lastIp = _state.value.ipAddress ?: ""
+        sessionStartTimeMs = 0L
+
         if (stopService) {
             appContext?.let {
                 try { ImavaDropService.stop(it) } catch (_: Exception) {}
@@ -318,6 +332,33 @@ object ImavaDropServer {
             isRunning = false,
             logs = _state.value.logs + "Imava Drop stopped."
         )
+
+        if (wasRunning) {
+            val durationSec = if (startedAt > 0L) ((System.currentTimeMillis() - startedAt) / 1000L).coerceAtLeast(0L) else 0L
+            val summary = if (durationSec > 0L) {
+                "Session stopped ($reason • ${formatSessionDuration(durationSec)})"
+            } else {
+                "Session stopped ($reason)"
+            }
+            recordEventHistory(
+                direction = com.hrshd1eux.imava.data.database.ImavaDropHistoryEntity.DIRECTION_EVENT_STOPPED,
+                summary = if (receivedCount > 0) "$summary • $receivedCount received" else summary,
+                clientIp = lastIp
+            )
+        }
+    }
+
+    private fun formatSessionDuration(seconds: Long): String {
+        val mins = seconds / 60L
+        val secs = seconds % 60L
+        return if (mins >= 60L) {
+            val hrs = mins / 60L
+            "${hrs}h ${mins % 60L}m"
+        } else if (mins > 0L) {
+            "${mins}m ${secs}s"
+        } else {
+            "${secs}s"
+        }
     }
 
     private fun addLog(message: String) {
@@ -1140,6 +1181,21 @@ object ImavaDropServer {
         }
     }
 
+    internal fun recordEventHistory(
+        direction: String,
+        summary: String,
+        clientIp: String = ""
+    ) {
+        recordTransferHistory(
+            fileName = summary,
+            fileSizeBytes = 0L,
+            direction = direction,
+            clientIp = clientIp,
+            status = com.hrshd1eux.imava.data.database.ImavaDropHistoryEntity.STATUS_SUCCESS,
+            mediaUri = null
+        )
+    }
+
     private fun recordTransferHistory(
         fileName: String,
         fileSizeBytes: Long,
@@ -1152,6 +1208,10 @@ object ImavaDropServer {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val dao = com.hrshd1eux.imava.data.database.GalleryDatabase.getInstance(ctx).imavaDropHistoryDao()
+                val cutoff = com.hrshd1eux.imava.data.database.DropHistoryRetention.load(ctx).cutoffTimestampMs()
+                if (cutoff != null) {
+                    dao.deleteOlderThan(cutoff)
+                }
                 dao.insert(
                     com.hrshd1eux.imava.data.database.ImavaDropHistoryEntity(
                         fileName = fileName,

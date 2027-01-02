@@ -524,6 +524,9 @@ class MediaRepositoryImpl @Inject constructor(
         val rawBuckets = mediaStoreDataSource.fetchBuckets()
         val metadataList = getSanitizedHiddenOrTrashedMetadata()
         
+        val hiddenOrTrashedIds = metadataList
+            .filter { it.isHidden || it.isTrashed }
+            .mapTo(HashSet()) { it.mediaId }
         val hiddenOrTrashedCounts = metadataList
             .filter { it.isHidden || it.isTrashed }
             .groupBy { it.bucketId }
@@ -533,8 +536,19 @@ class MediaRepositoryImpl @Inject constructor(
         val createdAlbums = userPrefs.getStringSet("created_albums", emptySet()) ?: emptySet()
 
         val processedBuckets = rawBuckets.map { bucket ->
-            val subtractCount = hiddenOrTrashedCounts[bucket.id] ?: 0
+            // Only subtract metadata rows that are ACTUALLY present in the raw bucket cursor.
+            // Prevents double-subtracting OS-trashed/vault-deleted items (fixes "7 photos shows 1").
+            val subtractCount = if (bucket.mediaIds.isNotEmpty()) {
+                bucket.mediaIds.count { it in hiddenOrTrashedIds }
+            } else {
+                hiddenOrTrashedCounts[bucket.id] ?: 0
+            }
             val newCount = (bucket.count - subtractCount).coerceAtLeast(0)
+            val allCoverCandidates = (listOfNotNull(bucket.coverUri) + bucket.fallbackCoverUris).distinct()
+            val validCovers = allCoverCandidates.filter { uri ->
+                val trailingId = uri.lastPathSegment?.toLongOrNull()
+                trailingId == null || trailingId !in hiddenOrTrashedIds
+            }
             BucketInfo(
                 id = bucket.id,
                 name = bucket.name,
@@ -542,8 +556,10 @@ class MediaRepositoryImpl @Inject constructor(
                 path = bucket.path,
                 mergedBucketIds = bucket.mergedBucketIds,
                 paths = bucket.paths,
-                coverUri = if (newCount > 0) bucket.coverUri else null,
-                latestDateTaken = if (newCount > 0) bucket.latestDateTaken else 0L
+                coverUri = if (newCount > 0) validCovers.firstOrNull() ?: bucket.coverUri else null,
+                latestDateTaken = if (newCount > 0) bucket.latestDateTaken else 0L,
+                fallbackCoverUris = if (newCount > 0) validCovers.drop(1) else emptyList(),
+                mediaIds = bucket.mediaIds
             )
         }.toMutableList()
 
@@ -719,15 +735,28 @@ class MediaRepositoryImpl @Inject constructor(
                 throw java.io.IOException("Cannot open input stream for media: ${mediaItem.uri}")
             }
 
+            var plaintextBytesRead = 0L
             inputStream.use { input ->
+                val countingIn = object : java.io.FilterInputStream(input) {
+                    override fun read(): Int = super.read().also { if (it >= 0) plaintextBytesRead++ }
+                    override fun read(b: ByteArray, off: Int, len: Int): Int =
+                        super.read(b, off, len).also { if (it > 0) plaintextBytesRead += it }
+                }
                 tempVaultFile.outputStream().use { output ->
-                    com.hrshd1eux.imava.core.util.VaultCrypto.encrypt(input, output)
+                    com.hrshd1eux.imava.core.util.VaultCrypto.encrypt(countingIn, output)
                 }
             }
 
-            if (tempVaultFile.length() <= 0) {
+            if (plaintextBytesRead <= 0L || tempVaultFile.length() <= 0L) {
                 tempVaultFile.delete()
                 throw java.io.IOException("Vault encryption failed: file is empty")
+            }
+
+            // Verify encrypted vault blob decrypts cleanly back to exact byte count BEFORE
+            // touching Room metadata or removing the original from Photos (zero data loss).
+            if (!verifyEncryptedVaultFile(tempVaultFile, plaintextBytesRead)) {
+                tempVaultFile.delete()
+                throw java.io.IOException("Vault encryption integrity verification failed; original preserved.")
             }
 
             if (!commitTempVaultFile(tempVaultFile, vaultFile)) {
@@ -1238,6 +1267,23 @@ class MediaRepositoryImpl @Inject constructor(
             }
         }
         invalidateHiddenTrashedCache()
+    }
+
+    private fun verifyEncryptedVaultFile(vaultFile: java.io.File, expectedPlaintextBytes: Long = -1L): Boolean {
+        if (!vaultFile.exists() || vaultFile.length() <= 0L) return false
+        return try {
+            var decryptedBytes = 0L
+            val sink = object : java.io.OutputStream() {
+                override fun write(b: Int) { decryptedBytes++ }
+                override fun write(b: ByteArray, off: Int, len: Int) { decryptedBytes += len }
+            }
+            vaultFile.inputStream().use { input ->
+                com.hrshd1eux.imava.core.util.VaultCrypto.decrypt(input, sink)
+            }
+            decryptedBytes > 0L && (expectedPlaintextBytes <= 0L || decryptedBytes == expectedPlaintextBytes)
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun commitTempVaultFile(tempFile: java.io.File, targetFile: java.io.File): Boolean {
@@ -1934,14 +1980,25 @@ class MediaRepositoryImpl @Inject constructor(
             val vaultFile = java.io.File(vaultDir, "vault_$newId")
             val tempVaultFile = java.io.File(vaultDir, "vault_$newId.tmp")
 
+            var plaintextBytesRead = 0L
             val openStream = resolver.openInputStream(uri) ?: return@withContext false
             openStream.use { input ->
+                val countingIn = object : java.io.FilterInputStream(input) {
+                    override fun read(): Int = super.read().also { if (it >= 0) plaintextBytesRead++ }
+                    override fun read(b: ByteArray, off: Int, len: Int): Int =
+                        super.read(b, off, len).also { if (it > 0) plaintextBytesRead += it }
+                }
                 tempVaultFile.outputStream().use { output ->
-                    com.hrshd1eux.imava.core.util.VaultCrypto.encrypt(input, output)
+                    com.hrshd1eux.imava.core.util.VaultCrypto.encrypt(countingIn, output)
                 }
             }
 
-            if (tempVaultFile.length() <= 0) {
+            if (plaintextBytesRead <= 0L || tempVaultFile.length() <= 0L) {
+                tempVaultFile.delete()
+                return@withContext false
+            }
+
+            if (!verifyEncryptedVaultFile(tempVaultFile, plaintextBytesRead)) {
                 tempVaultFile.delete()
                 return@withContext false
             }

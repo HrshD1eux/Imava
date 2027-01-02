@@ -911,6 +911,7 @@ fun AlbumsScreen(
                         AlbumRowItem(
                             icon = Icons.Rounded.Folder,
                             coverUri = coverUri,
+                            fallbackCoverUris = if (customAlbumCovers[bucket.id] != null) listOfNotNull(bucket.coverUri) + bucket.fallbackCoverUris else bucket.fallbackCoverUris,
                             title = bucket.name,
                             count = liveCount,
                             subtitle = if (bucket.paths.size > 1) stringResource(R.string.folder_locations, bucket.paths.size) else null,
@@ -974,6 +975,7 @@ fun AlbumsScreen(
                         AlbumRowItem(
                             icon = Icons.Rounded.Folder,
                             coverUri = coverUri,
+                            fallbackCoverUris = if (customAlbumCovers[bucket.id] != null) listOfNotNull(bucket.coverUri) + bucket.fallbackCoverUris else bucket.fallbackCoverUris,
                             title = bucket.name,
                             count = liveCount,
                             subtitle = if (bucket.paths.size > 1) stringResource(R.string.folder_locations, bucket.paths.size) else null,
@@ -1731,8 +1733,13 @@ fun AlbumGridCard(
 ) {
     val context = LocalContext.current
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val coverRequest = remember(coverUri) {
-        coverUri?.let { buildCoverImageRequest(context, it, 320) }
+    val coverCandidates = remember(coverUri, bucket.fallbackCoverUris) {
+        (listOfNotNull(coverUri) + bucket.fallbackCoverUris).distinct()
+    }
+    var coverIndex by remember(coverCandidates) { mutableStateOf(0) }
+    val activeCoverUri = coverCandidates.getOrNull(coverIndex)
+    val coverRequest = remember(activeCoverUri) {
+        activeCoverUri?.let { buildCoverImageRequest(context, it, 320) }
     }
     Card(
         modifier = Modifier
@@ -1768,7 +1775,12 @@ fun AlbumGridCard(
                         model = coverRequest,
                         contentDescription = bucket.name,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
+                        onError = {
+                            if (coverIndex < coverCandidates.size) {
+                                coverIndex += 1
+                            }
+                        }
                     )
                 } else {
                     Icon(
@@ -1827,21 +1839,28 @@ fun AlbumGridCard(
                         }
                     )
             ) {
-                Text(
+                com.hrshd1eux.imava.ui.common.AutoFitText(
                     text = bucket.name,
                     style = when (layoutMode) {
                         MainViewModel.AlbumLayoutMode.GRID_4 -> MaterialTheme.typography.labelSmall
                         MainViewModel.AlbumLayoutMode.GRID_3 -> MaterialTheme.typography.bodySmall
                         else -> MaterialTheme.typography.bodyMedium
-                    },
-                    lineHeight = when (layoutMode) {
-                        MainViewModel.AlbumLayoutMode.GRID_4 -> 13.sp
-                        MainViewModel.AlbumLayoutMode.GRID_3 -> 15.sp
-                        else -> 18.sp
-                    },
+                    }.copy(
+                        lineHeight = when (layoutMode) {
+                            MainViewModel.AlbumLayoutMode.GRID_4 -> 13.sp
+                            MainViewModel.AlbumLayoutMode.GRID_3 -> 15.sp
+                            else -> 18.sp
+                        }
+                    ),
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    minFontSize = when (layoutMode) {
+                        MainViewModel.AlbumLayoutMode.GRID_4 -> 9.sp
+                        MainViewModel.AlbumLayoutMode.GRID_3 -> 10.sp
+                        else -> 11.sp
+                    },
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 val subtitleText = when {
@@ -1873,12 +1892,18 @@ fun AlbumRowItem(
     actionIcon: ImageVector? = null,
     isSelected: Boolean = false,
     onClick: () -> Unit,
-    onLongClick: (() -> Unit)? = null
+    onLongClick: (() -> Unit)? = null,
+    fallbackCoverUris: List<Uri> = emptyList()
 ) {
     val context = LocalContext.current
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val rowCoverRequest = remember(coverUri) {
-        coverUri?.let { buildCoverImageRequest(context, it, 160) }
+    val rowCandidates = remember(coverUri, fallbackCoverUris) {
+        (listOfNotNull(coverUri) + fallbackCoverUris).distinct()
+    }
+    var rowCoverIndex by remember(rowCandidates) { mutableStateOf(0) }
+    val activeRowCover = rowCandidates.getOrNull(rowCoverIndex)
+    val rowCoverRequest = remember(activeRowCover) {
+        activeRowCover?.let { buildCoverImageRequest(context, it, 160) }
     }
     Row(
         modifier = Modifier
@@ -1915,7 +1940,12 @@ fun AlbumRowItem(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                onError = {
+                    if (rowCoverIndex < rowCandidates.size) {
+                        rowCoverIndex += 1
+                    }
+                }
             )
         } else {
             Icon(
@@ -1950,6 +1980,7 @@ fun AlbumRowItem(
                 )
             }
         }
+        Spacer(modifier = Modifier.width(12.dp))
         if (actionLabel != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (actionIcon != null) {

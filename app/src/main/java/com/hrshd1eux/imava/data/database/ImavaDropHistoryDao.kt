@@ -24,6 +24,9 @@ interface ImavaDropHistoryDao {
     @Query("DELETE FROM imava_drop_history WHERE id = :id")
     suspend fun deleteById(id: Long)
 
+    @Query("DELETE FROM imava_drop_history WHERE timestamp < :cutoffMs")
+    suspend fun deleteOlderThan(cutoffMs: Long): Int
+
     @Query("DELETE FROM imava_drop_history")
     suspend fun clearAll()
 }

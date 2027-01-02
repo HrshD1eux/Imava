@@ -37,7 +37,7 @@ object FileShredderUtil {
 
     private const val PREFS_NAME = "gallery_prefs"
     private const val KEY_SECURE_SHRED_ENABLED = "secure_shred_enabled"
-    private const val CHUNK_SIZE = 64 * 1024 // 64 KB write buffer
+    private const val CHUNK_SIZE = 1024 * 1024 // 1 MB write buffer (orders of magnitude faster on large movies)
     private const val HEADER_ZERO_SIZE = 8 * 1024 // 8 KB magic bytes zero-out
 
     fun isSecureShredEnabled(context: Context): Boolean {
@@ -67,7 +67,7 @@ object FileShredderUtil {
             val randomBuffer = ByteArray(bufferSize)
             secureRandom.nextBytes(randomBuffer)
 
-            RandomAccessFile(file, "rws").use { raf ->
+            RandomAccessFile(file, "rw").use { raf ->
                 var bytesWritten = 0L
                 while (bytesWritten < fileLength) {
                     val remaining = fileLength - bytesWritten
@@ -106,6 +106,9 @@ object FileShredderUtil {
     suspend fun shredFileDescriptor(pfd: ParcelFileDescriptor): Boolean = withContext(Dispatchers.IO) {
         try {
             val length = pfd.statSize
+            if (length < 0L) {
+                return@withContext false
+            }
             val secureRandom = SecureRandom()
             val bufferSize = if (length > 0) minOf(CHUNK_SIZE.toLong(), length).toInt().coerceAtLeast(1) else CHUNK_SIZE
             val randomBuffer = ByteArray(bufferSize)

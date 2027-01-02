@@ -1,0 +1,4 @@
+- Added save confirmation in Photo Editor and fixed OOM crashes on ultra-wide panoramas (e.g. 15000x4700).
+- Imava Drop: added in-app Add media button, aligned URL buttons, 6-box PIN card, day-grouped history with start/stop logs, Activity filter, and retention picker (1 month default).
+- Vault: prevented corrupted fallback previews, disabled Coil caching for hidden items, verified encryption before removing originals, and surfaced read-only Photo Picker notices.
+- Added Trash sorting by date/size, hid Imava Drop in Trash, sped up large video permanent deletion, fixed album count double-subtraction and fallback covers, and kept Edit Date & Time labels single-line.

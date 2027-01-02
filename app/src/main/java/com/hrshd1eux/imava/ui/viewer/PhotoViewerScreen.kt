@@ -484,12 +484,13 @@ fun PhotoViewerScreen(
 
                 val imageRequest = remember(item.uri, item.dateTaken, item.width, item.height, item.isPending, item.size, maxTextureDim, useHiResTarget) {
                     val targetDim = if (useHiResTarget) maxTextureDim else displayMaxDim
+                    val viewerCachePolicy = if (item.isHidden) coil.request.CachePolicy.DISABLED else coil.request.CachePolicy.ENABLED
                     val builder = coil.request.ImageRequest.Builder(context)
                         .data(item.uri)
                         .crossfade(false)
-                        .diskCachePolicy(coil.request.CachePolicy.ENABLED)
-                        .memoryCachePolicy(coil.request.CachePolicy.ENABLED)
-                        .allowHardware(true)
+                        .diskCachePolicy(viewerCachePolicy)
+                        .memoryCachePolicy(viewerCachePolicy)
+                        .allowHardware(!item.isHidden)
                         .error(android.R.drawable.ic_menu_report_image)
                         .fallback(android.R.drawable.ic_menu_report_image)
 

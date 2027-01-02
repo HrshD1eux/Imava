@@ -1860,4 +1860,44 @@
     <string name="wn_v150_data_safety_hardening_desc">Verificação de gravações no Cofre/mover/MediaStore, remoção de exclusão recursiva cega, correção do vazamento de ImageLoader e bytes negativos.</string>
     <string name="wn_v150_test_coverage_expansion_title">706 testes e maior cobertura</string>
     <string name="wn_v150_test_coverage_expansion_desc">Testes JVM expandidos para 85 suítes (706 testes) em ambas as variantes, cobrindo WebDAV, serviço P2P, biometria/papel de parede/OCR, metadados e falhas.</string>
+
+    <!-- Bugfix & UI Polish Strings (post-v1.1.150) -->
+    <string name="editor_save_confirm_title">Salvar cópia editada?</string>
+    <string name="editor_save_confirm_desc_fmt">Uma nova cópia editada será salva em %1$s. A foto original permanecerá inalterada.</string>
+    <string name="editor_save_confirm_action">Salvar cópia</string>
+    <string name="vault_source_delete_needed_toast">Cópia criptografada salva no Cofre. Confirme a exclusão da foto original.</string>
+    <string name="vault_encrypt_failed_toast">Falha ao criptografar no Cofre. A foto original foi mantida em segurança.</string>
+    <string name="vault_picker_original_kept_toast">Salvo no Cofre. O seletor de fotos do Android é somente leitura; exclua o original se necessário.</string>
+    <string name="trash_sort_cd">Ordenar lixeira</string>
+    <string name="trash_sort_date_newest">Data de exclusão (Mais recente)</string>
+    <string name="trash_sort_date_oldest">Data de exclusão (Mais antiga)</string>
+    <string name="trash_sort_size_largest">Tamanho do arquivo (Maior)</string>
+    <string name="trash_sort_size_smallest">Tamanho do arquivo (Menor)</string>
+    <string name="trash_delete_failed_fmt">Não foi possível excluir permanentemente %1$d item(ns). Verifique as permissões de armazenamento.</string>
+    <string name="drop_history_short">Histórico</string>
+    <string name="drop_add_more_media">Adicionar mídia</string>
+    <string name="drop_history_filter_activity">Atividade</string>
+    <string name="drop_history_today">Hoje</string>
+    <string name="drop_history_yesterday">Ontem</string>
+    <string name="drop_history_retention_btn">Manter histórico</string>
+    <string name="drop_history_retention_title">Retenção do histórico</string>
+    <string name="drop_history_retention_desc">Registros antigos do Imava Drop são removidos automaticamente.</string>
+    <string name="drop_retention_1_week">1 semana</string>
+    <string name="drop_retention_1_month">1 mês</string>
+    <string name="drop_retention_3_months">3 meses</string>
+    <string name="drop_retention_6_months">6 meses</string>
+    <string name="drop_retention_1_year">1 ano</string>
+    <string name="drop_retention_never">Nunca</string>
+    <string name="drop_event_started_label">Iniciado</string>
+    <string name="drop_event_stopped_label">Parado</string>
+
+    <!-- What's New v1.1.151 -->
+    <string name="wn_v151_editor_confirm_pano_title">Confirmação no Editor e panoramas</string>
+    <string name="wn_v151_editor_confirm_pano_desc">Adicionada confirmação antes de salvar cópias editadas e corrigidas falhas de memória em panoramas muito largos.</string>
+    <string name="wn_v151_drop_ui_history_title">Melhorias do Imava Drop e histórico</string>
+    <string name="wn_v151_drop_ui_history_desc">Botão Adicionar mídia, ações URL alinhadas, cartão PIN de 6 caixas, registros por dia e retenção configurável.</string>
+    <string name="wn_v151_vault_integrity_title">Integridade do Cofre</string>
+    <string name="wn_v151_vault_integrity_desc">Prévias corrompidas evitadas, cache desativado para itens ocultos e criptografia verificada antes de remover originais.</string>
+    <string name="wn_v151_trash_albums_date_title">Lixeira, álbuns e datas</string>
+    <string name="wn_v151_trash_albums_date_desc">Ordenação por data/tamanho na Lixeira, exclusão rápida de vídeos grandes, contagem de álbuns corrigida e rótulos em uma linha.</string>
 </resources>

@@ -2095,15 +2095,20 @@ fun MediaGridCell(
     val targetWidth = if (aspectRatio >= 1f) (targetDimension * aspectRatio).toInt().coerceAtMost(1080) else targetDimension
     val targetHeight = if (aspectRatio < 1f) (targetDimension / aspectRatio).toInt().coerceAtMost(1080) else targetDimension
 
-    val imageRequest = remember(item.uri, item.dateTaken, targetWidth, targetHeight) {
+    val imageRequest = remember(item.uri, item.dateTaken, item.isHidden, targetWidth, targetHeight) {
+        val cachePolicy = if (item.isHidden) coil.request.CachePolicy.DISABLED else coil.request.CachePolicy.ENABLED
         coil.request.ImageRequest.Builder(context)
             .data(item.uri)
             .crossfade(false)
-            .allowHardware(true)
+            .allowHardware(!item.isHidden)
             .size(targetWidth, targetHeight)
-            .diskCachePolicy(coil.request.CachePolicy.ENABLED)
-            .memoryCachePolicy(coil.request.CachePolicy.ENABLED)
-            .memoryCacheKey("${item.uri}_${item.dateTaken}")
+            .diskCachePolicy(cachePolicy)
+            .memoryCachePolicy(cachePolicy)
+            .apply {
+                if (!item.isHidden) {
+                    memoryCacheKey("${item.uri}_${item.dateTaken}")
+                }
+            }
             .precision(coil.size.Precision.INEXACT)
             .error(android.R.drawable.ic_menu_report_image)
             .fallback(android.R.drawable.ic_menu_report_image)

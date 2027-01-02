@@ -1024,12 +1024,21 @@ class MainViewModel @Inject constructor(
                 val mergedIds = group.flatMap { it.mergedBucketIds }.distinct()
                 val mergedPaths = group.flatMap { it.paths }.distinct()
                 val bestCoverBucket = group.filter { it.count > 0 && it.coverUri != null }.maxByOrNull { it.latestDateTaken }
+                val mergedFallbacks = group
+                    .filter { it.count > 0 }
+                    .sortedByDescending { it.latestDateTaken }
+                    .flatMap { listOfNotNull(it.coverUri) + it.fallbackCoverUris }
+                    .distinct()
+                    .filter { it != bestCoverBucket?.coverUri }
+                    .take(4)
                 primary.copy(
                     count = totalCount,
                     mergedBucketIds = mergedIds,
                     paths = mergedPaths,
                     coverUri = if (totalCount > 0) bestCoverBucket?.coverUri else null,
-                    latestDateTaken = if (totalCount > 0) (bestCoverBucket?.latestDateTaken ?: 0L) else 0L
+                    latestDateTaken = if (totalCount > 0) (bestCoverBucket?.latestDateTaken ?: 0L) else 0L,
+                    fallbackCoverUris = if (totalCount > 0) mergedFallbacks else emptyList(),
+                    mediaIds = group.flatMap { it.mediaIds }.toSet()
                 )
             }
         } else {
@@ -1311,13 +1320,45 @@ class MainViewModel @Inject constructor(
         sortOrder = if (sortOrder == SortOrder.NEWEST_FIRST) SortOrder.OLDEST_FIRST else SortOrder.NEWEST_FIRST
     }
 
+    private val _trashSortOption = MutableStateFlow(
+        try {
+            TrashSortOption.valueOf(
+                prefs.getString("trash_sort_option", TrashSortOption.DATE_DESC.name)
+                    ?: TrashSortOption.DATE_DESC.name
+            )
+        } catch (_: Exception) {
+            TrashSortOption.DATE_DESC
+        }
+    )
+    val trashSortOption: StateFlow<TrashSortOption> = _trashSortOption.asStateFlow()
+
+    fun setTrashSortOption(option: TrashSortOption) {
+        _trashSortOption.value = option
+        prefs.edit().putString("trash_sort_option", option.name).apply()
+    }
+
+    internal fun sortTrashItems(items: List<MediaItem>, option: TrashSortOption): List<MediaItem> = when (option) {
+        TrashSortOption.DATE_DESC -> items.sortedWith(
+            compareByDescending<MediaItem> { if (it.trashTime > 0L) it.trashTime else it.dateTaken }.thenByDescending { it.id }
+        )
+        TrashSortOption.DATE_ASC -> items.sortedWith(
+            compareBy<MediaItem> { if (it.trashTime > 0L) it.trashTime else it.dateTaken }.thenBy { it.id }
+        )
+        TrashSortOption.SIZE_DESC -> items.sortedWith(
+            compareByDescending<MediaItem> { it.size }.thenByDescending { it.id }
+        )
+        TrashSortOption.SIZE_ASC -> items.sortedWith(
+            compareBy<MediaItem> { it.size }.thenBy { it.id }
+        )
+    }
+
     val visibleMediaItems: StateFlow<List<MediaItem>> = combine(
         combine(mediaItems, favorites) { m, f -> Pair(m, f) },
         combine(trashed, hidden) { t, h -> Pair(t, h) },
-        combine(_currentCategoryName, snapshotFlow { sortOrder }) { c, o -> Pair(c, o) },
+        combine(_currentCategoryName, snapshotFlow { sortOrder }, _trashSortOption) { c, o, ts -> Triple(c, o, ts) },
         albumState.excludedBucketIds,
         com.hrshd1eux.imava.core.util.AppLockManager.lockStateVersion
-    ) { (raw, favs), (trash, vault), (category, activeSortOrder), excluded, _ ->
+    ) { (raw, favs), (trash, vault), (category, activeSortOrder, activeTrashSort), excluded, _ ->
         val lockSnapshot = com.hrshd1eux.imava.core.util.AppLockManager.getLockedSnapshot(application)
         val isAscending = (activeSortOrder == SortOrder.OLDEST_FIRST)
         val list = when (category) {
@@ -1386,11 +1427,7 @@ class MainViewModel @Inject constructor(
             }
         }
         if (category == "Trash") {
-            if (isAscending) {
-                list.sortedWith(compareBy<MediaItem> { if (it.trashTime > 0L) it.trashTime else it.dateTaken }.thenBy { it.id })
-            } else {
-                list.sortedWith(compareByDescending<MediaItem> { if (it.trashTime > 0L) it.trashTime else it.dateTaken }.thenByDescending { it.id })
-            }
+            sortTrashItems(list, activeTrashSort)
         } else {
             // Raw list from getMediaFlow() / Paging is already sorted in the requested sortOrder from MediaStore.
             // Avoid redundant O(N log N) Kotlin re-sorting on every StateFlow emission.
@@ -1773,11 +1810,11 @@ class MainViewModel @Inject constructor(
 
     val pagingDataFlow: Flow<PagingData<TimelineItem>> = combine(
         combine(snapshotFlow { Triple(currentBucketId, currentBucketIds.toList(), _currentCategoryName.value) }, _currentCategoryName) { (bId, bIds, _), cat -> Triple(bId, bIds, cat) },
-        combine(snapshotFlow { sortMode }, snapshotFlow { sortOrder }) { mode, order -> Pair(mode, order) },
+        combine(snapshotFlow { sortMode }, snapshotFlow { sortOrder }, _trashSortOption) { mode, order, tSort -> Triple(mode, order, tSort) },
         albumState.excludedBucketIds,
         com.hrshd1eux.imava.core.util.AppLockManager.lockStateVersion,
         combine(_selectedFilter, _selectedCustomTag, refreshTrigger, vaultState.vaultConfigVersion) { f, tag, r, _ -> Triple(f, tag, r) }
-    ) { (bucketId, bucketIdsSnapshot, category), (mode, order), excluded, _, (filter, customTag, _) ->
+    ) { (bucketId, bucketIdsSnapshot, category), (mode, order, activeTrashSort), excluded, _, (filter, customTag, _) ->
         val activeBucketIds = if (bucketId != null) {
             bucketIdsSnapshot.ifEmpty { listOf(bucketId) }.toSet()
         } else {
@@ -1788,10 +1825,7 @@ class MainViewModel @Inject constructor(
                 if (com.hrshd1eux.imava.core.util.AppLockManager.isTrashLocked(application)) {
                     toCompletedPagingData(emptyList())
                 } else {
-                    val sorted = list.sortedWith(
-                        compareByDescending<MediaItem> { if (it.trashTime > 0L) it.trashTime else it.dateTaken }.thenByDescending { it.id }
-                    )
-                    toCompletedPagingData(sorted)
+                    toCompletedPagingData(sortTrashItems(list, activeTrashSort))
                 }
             }.flowOn(Dispatchers.Default)
         } else if (category == "Hidden Vault") {
@@ -1896,7 +1930,9 @@ class MainViewModel @Inject constructor(
                 baseFiltered.filter { it.tags.any { t -> normalizeTag(t).equals(cleanCustomTag, ignoreCase = true) } }
             }
             val mapped: PagingData<TimelineItem> = filteredData.map { TimelineItem.Media(it) }
-            if (mode == TimelineSortMode.DATE_GROUPED) {
+            val isTrashSortedBySize = category == "Trash" &&
+                (activeTrashSort == TrashSortOption.SIZE_DESC || activeTrashSort == TrashSortOption.SIZE_ASC)
+            if (mode == TimelineSortMode.DATE_GROUPED && !isTrashSortedBySize) {
                 mapped.insertSeparators { before: TimelineItem?, after: TimelineItem? ->
                     if (before == null && after is TimelineItem.Media) {
                         TimelineItem.Header(getHeaderTitleForMedia(after.item, category))
@@ -2858,27 +2894,37 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.toggleHidden(context, item, isDecoy = isDecoy)
+                repository.evictSecondaryDiskItem(item.id, item.path)
                 refreshAll()
-            } catch (e: Exception) {
+                advanceActiveMediaItem(item, targetNextItem)
+            } catch (e: SecurityException) {
                 val recoverable = e as? android.app.RecoverableSecurityException
                     ?: e.cause as? android.app.RecoverableSecurityException
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && !android.os.Environment.isExternalStorageManager()) {
+                val providerUri = getMediaProviderUri(item)
+                val canRequestDelete = providerUri.scheme == android.content.ContentResolver.SCHEME_CONTENT && item.id > 0L
+                if (canRequestDelete && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && !android.os.Environment.isExternalStorageManager()) {
                     val activity = context.findActivity()
                     if (activity != null) {
                         pendingActionItem = item
                         pendingNextItem = targetNextItem
-                        val pendingIntent = android.provider.MediaStore.createDeleteRequest(
-                            context.contentResolver,
-                            listOf(item.uri)
-                        )
-                        activity.startIntentSenderForResult(
-                            pendingIntent.intentSender,
-                            1004,
-                            null,
-                            0,
-                            0,
-                            0
-                        )
+                        try {
+                            val pendingIntent = android.provider.MediaStore.createDeleteRequest(
+                                context.contentResolver,
+                                listOf(providerUri)
+                            )
+                            activity.startIntentSenderForResult(
+                                pendingIntent.intentSender,
+                                1004,
+                                null,
+                                0,
+                                0,
+                                0
+                            )
+                            return@launch
+                        } catch (_: Exception) {
+                            pendingActionItem = null
+                            pendingNextItem = null
+                        }
                     }
                 } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q && recoverable != null) {
                     val activity = context.findActivity()
@@ -2893,10 +2939,16 @@ class MainViewModel @Inject constructor(
                             0,
                             0
                         )
+                        return@launch
                     }
                 }
+                safeToast(context, localizedString(context, R.string.vault_source_delete_needed_toast))
+                refreshAll()
+            } catch (e: Exception) {
+                e.printStackTrace()
+                safeToast(context, localizedString(context, R.string.vault_encrypt_failed_toast))
+                refreshAll()
             }
-            advanceActiveMediaItem(item, targetNextItem)
         }
     }
 
@@ -3142,22 +3194,32 @@ class MainViewModel @Inject constructor(
             val selectedItems = getSelectedMediaItems(ids)
             val itemsNeedingUserDelete = mutableListOf<MediaItem>()
             var successCount = 0
+            var failedCount = 0
 
             selectedItems.forEach { item ->
                 try {
                     repository.toggleHidden(context, item, isDecoy = isDecoy)
+                    repository.evictSecondaryDiskItem(item.id, item.path)
                     successCount++
-                } catch (e: Exception) {
+                } catch (_: SecurityException) {
                     itemsNeedingUserDelete.add(item)
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    failedCount++
                 }
             }
 
             selectionState.clear()
             refreshAll()
 
+            if (failedCount > 0) {
+                safeToast(context, localizedString(context, R.string.vault_encrypt_failed_toast))
+            }
+
             if (itemsNeedingUserDelete.isNotEmpty()) {
                 val contentItemsNeedingDelete = itemsNeedingUserDelete.filter {
-                    it.uri.scheme == android.content.ContentResolver.SCHEME_CONTENT && it.id > 0L
+                    val pUri = getMediaProviderUri(it)
+                    pUri.scheme == android.content.ContentResolver.SCHEME_CONTENT && it.id > 0L
                 }
                 if (contentItemsNeedingDelete.isNotEmpty() &&
                     android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R &&
@@ -3186,6 +3248,7 @@ class MainViewModel @Inject constructor(
                         }
                     }
                 }
+                safeToast(context, localizedString(context, R.string.vault_source_delete_needed_toast))
             }
             onComplete?.invoke(successCount)
         }
@@ -3196,17 +3259,52 @@ class MainViewModel @Inject constructor(
         val isDecoy = isDecoyVault
         viewModelScope.launch {
             var count = 0
+            var copiedFromReadOnlyPicker = false
+            val itemsNeedingDelete = mutableListOf<MediaItem>()
             uris.forEach { uri ->
                 val existing = mediaItems.value.firstOrNull { it.uri == uri }
                 if (existing != null) {
-                    repository.toggleHidden(context, existing, isDecoy = isDecoy)
-                    count++
+                    try {
+                        repository.toggleHidden(context, existing, isDecoy = isDecoy)
+                        repository.evictSecondaryDiskItem(existing.id, existing.path)
+                        count++
+                    } catch (_: SecurityException) {
+                        itemsNeedingDelete.add(existing)
+                        count++
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
                 } else {
                     val ok = repository.importUriToVault(context, uri, isDecoy = isDecoy)
-                    if (ok) count++
+                    if (ok) {
+                        count++
+                        if (uri.toString().contains("/picker/", ignoreCase = true)) {
+                            copiedFromReadOnlyPicker = true
+                        }
+                    }
                 }
             }
             refreshAll()
+            if (itemsNeedingDelete.isNotEmpty() &&
+                android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R &&
+                !android.os.Environment.isExternalStorageManager()
+            ) {
+                val activity = context.findActivity()
+                if (activity != null) {
+                    pendingBatchActionItems = itemsNeedingDelete
+                    try {
+                        val deleteUris = itemsNeedingDelete.map { getMediaProviderUri(it) }
+                        val pi = android.provider.MediaStore.createDeleteRequest(context.contentResolver, deleteUris)
+                        activity.startIntentSenderForResult(pi.intentSender, 1004, null, 0, 0, 0)
+                        return@launch
+                    } catch (_: Exception) {
+                        pendingBatchActionItems = null
+                    }
+                }
+            }
+            if (copiedFromReadOnlyPicker) {
+                safeToast(context, localizedString(context, R.string.vault_picker_original_kept_toast))
+            }
             onComplete?.invoke(count)
         }
     }
@@ -3767,27 +3865,39 @@ class MainViewModel @Inject constructor(
                     _batchOperationProgress.value = BatchProgress(title = title, current = 0, total = total)
                 }
                 val secureShred = com.hrshd1eux.imava.core.util.FileShredderUtil.isSecureShredEnabled(context)
+                var deletedCount = brokenOrphans.size
+                var failedCount = 0
                 validItems.forEachIndexed { index, item ->
                     if (total > 1) {
                         _batchOperationProgress.value = BatchProgress(title = title, current = index + 1, total = total)
                     }
-                    com.hrshd1eux.imava.core.util.MediaFileOperationHelper.purgePhysicalAndStore(
+                    val purged = com.hrshd1eux.imava.core.util.MediaFileOperationHelper.purgePhysicalAndStore(
                         context = context,
                         item = item,
                         secureShred = secureShred,
                         rethrowRecoverable = true
                     )
-                    repository.deleteMetadataPermanently(item.id)
-                    repository.evictSecondaryDiskItem(item.id, item.path)
+                    if (purged) {
+                        repository.deleteMetadataPermanently(item.id)
+                        repository.evictSecondaryDiskItem(item.id, item.path)
+                        deletedCount++
+                    } else {
+                        failedCount++
+                    }
                 }
                 selectionState.clear()
                 refreshAll()
-                showCountToast(
-                    context,
-                    brokenOrphans.size + validItems.size,
-                    R.string.toast_deleted_items_one,
-                    R.string.toast_deleted_items_many_fmt
-                )
+                if (deletedCount > 0) {
+                    showCountToast(
+                        context,
+                        deletedCount,
+                        R.string.toast_deleted_items_one,
+                        R.string.toast_deleted_items_many_fmt
+                    )
+                }
+                if (failedCount > 0) {
+                    safeToast(context, localizedString(context, R.string.trash_delete_failed_fmt, failedCount))
+                }
             } catch (e: Exception) {
                 val recoverable = e as? android.app.RecoverableSecurityException
                     ?: e.cause as? android.app.RecoverableSecurityException
@@ -3832,20 +3942,29 @@ class MainViewModel @Inject constructor(
                         }
 
                         try {
+                            var purgedCount = 0
+                            var failedCount = 0
                             targets.forEachIndexed { index, target ->
                                 if (targets.size > 1) {
                                     _batchOperationProgress.value = BatchProgress(title = title, current = index + 1, total = targets.size)
                                 }
-                                if (context != null) {
+                                val purged = if (context != null) {
                                     com.hrshd1eux.imava.core.util.MediaFileOperationHelper.purgePhysicalAndStore(
                                         context = context,
                                         item = target,
                                         secureShred = secureShred,
                                         rethrowRecoverable = false
                                     )
+                                } else {
+                                    true
                                 }
-                                repository.deleteMetadataPermanently(target.id)
-                                repository.evictSecondaryDiskItem(target.id, target.path)
+                                if (purged) {
+                                    repository.deleteMetadataPermanently(target.id)
+                                    repository.evictSecondaryDiskItem(target.id, target.path)
+                                    purgedCount++
+                                } else {
+                                    failedCount++
+                                }
                             }
 
                             if (batchItems != null) {
@@ -3859,12 +3978,17 @@ class MainViewModel @Inject constructor(
                                 pendingNextItem = null
                             }
                             refreshAll()
-                            showCountToast(
-                                context,
-                                targets.size,
-                                R.string.toast_deleted_items_one,
-                                R.string.toast_deleted_items_many_fmt
-                            )
+                            if (purgedCount > 0) {
+                                showCountToast(
+                                    context,
+                                    purgedCount,
+                                    R.string.toast_deleted_items_one,
+                                    R.string.toast_deleted_items_many_fmt
+                                )
+                            }
+                            if (failedCount > 0 && context != null) {
+                                safeToast(context, localizedString(context, R.string.trash_delete_failed_fmt, failedCount))
+                            }
                         } finally {
                             _batchOperationProgress.value = null
                         }
@@ -3904,9 +4028,20 @@ class MainViewModel @Inject constructor(
                     }
                 }
                 1004 -> {
+                    val completedTargets = if (batchItems != null) batchItems else if (item != null) listOf(item) else emptyList()
+                    val savedNext = pendingNextItem
                     pendingActionItem = null
                     pendingBatchActionItems = null
-                    refreshAll()
+                    pendingNextItem = null
+                    viewModelScope.launch {
+                        completedTargets.forEach { target ->
+                            repository.evictSecondaryDiskItem(target.id, target.path)
+                        }
+                        if (item != null) {
+                            advanceActiveMediaItem(item, savedNext)
+                        }
+                        refreshAll()
+                    }
                 }
                 1005 -> {
                     val usedSystemTrash = pendingTrashUsedSystemRequest
@@ -4265,4 +4400,8 @@ enum class Screen {
 
 enum class SortOrder {
     NEWEST_FIRST, OLDEST_FIRST
+}
+
+enum class TrashSortOption {
+    DATE_DESC, DATE_ASC, SIZE_DESC, SIZE_ASC
 }

@@ -251,17 +251,30 @@ fun PhotoEditorScreen(
     var activeMarkupWidth by remember { mutableFloatStateOf(24f) }
 
     val displayMetrics = context.resources.displayMetrics
-    val reqWidth = displayMetrics.widthPixels.coerceAtLeast(1080)
-    val reqHeight = displayMetrics.heightPixels.coerceAtLeast(1920)
+    val previewMaxDim = maxOf(displayMetrics.widthPixels, displayMetrics.heightPixels).coerceIn(1080, 2048)
 
     LaunchedEffect(mediaItem) {
         withContext(Dispatchers.IO) {
             sourceBitmap = PhotoEditorUtils.decodeSubSampledBitmapFromUri(
                 context,
                 mediaItem.uri,
-                reqWidth,
-                reqHeight
+                previewMaxDim,
+                previewMaxDim
             )
+        }
+    }
+
+    val latestSourceBitmap by rememberUpdatedState(sourceBitmap)
+    val latestUncroppedBitmap by rememberUpdatedState(uncroppedPreviewBitmap)
+    val latestTransformedBitmap by rememberUpdatedState(transformedBitmap)
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            val distinct = setOfNotNull(latestSourceBitmap, latestUncroppedBitmap, latestTransformedBitmap)
+            distinct.forEach { bmp ->
+                try {
+                    if (!bmp.isRecycled) bmp.recycle()
+                } catch (_: Exception) {}
+            }
         }
     }
 
@@ -272,18 +285,29 @@ fun PhotoEditorScreen(
     ) {
         val src = sourceBitmap ?: return@LaunchedEffect
         withContext(Dispatchers.Default) {
-            val baseBmp = PhotoEditorUtils.transformBitmap(
-                source = src,
-                rotationDegrees = rotationDegrees,
-                flipHorizontal = flipHorizontal,
-                flipVertical = flipVertical,
-                cropRect = null,
-                brightnessOffset = brightnessOffset,
-                contrast = contrast,
-                saturation = saturation,
-                warmth = warmth,
-                preset = selectedPreset
-            )
+            val hasBaseTransform = abs(rotationDegrees) > 0.05f || flipHorizontal || flipVertical ||
+                brightnessOffset != 0f || contrast != 1.0f || saturation != 1.0f ||
+                warmth != 0f || selectedPreset != "none"
+            val baseBmp = if (hasBaseTransform) {
+                try {
+                    PhotoEditorUtils.transformBitmap(
+                        source = src,
+                        rotationDegrees = rotationDegrees,
+                        flipHorizontal = flipHorizontal,
+                        flipVertical = flipVertical,
+                        cropRect = null,
+                        brightnessOffset = brightnessOffset,
+                        contrast = contrast,
+                        saturation = saturation,
+                        warmth = warmth,
+                        preset = selectedPreset
+                    )
+                } catch (_: OutOfMemoryError) {
+                    src
+                }
+            } else {
+                src
+            }
             uncroppedPreviewBitmap = baseBmp
 
             val cropRect = if (cropAspectRatio != null) {
@@ -310,18 +334,22 @@ fun PhotoEditorScreen(
             }
 
             transformedBitmap = if (cropRect != null) {
-                PhotoEditorUtils.transformBitmap(
-                    source = src,
-                    rotationDegrees = rotationDegrees,
-                    flipHorizontal = flipHorizontal,
-                    flipVertical = flipVertical,
-                    cropRect = cropRect,
-                    brightnessOffset = brightnessOffset,
-                    contrast = contrast,
-                    saturation = saturation,
-                    warmth = warmth,
-                    preset = selectedPreset
-                )
+                try {
+                    PhotoEditorUtils.transformBitmap(
+                        source = src,
+                        rotationDegrees = rotationDegrees,
+                        flipHorizontal = flipHorizontal,
+                        flipVertical = flipVertical,
+                        cropRect = cropRect,
+                        brightnessOffset = brightnessOffset,
+                        contrast = contrast,
+                        saturation = saturation,
+                        warmth = warmth,
+                        preset = selectedPreset
+                    )
+                } catch (_: OutOfMemoryError) {
+                    baseBmp
+                }
             } else {
                 baseBmp
             }
@@ -338,77 +366,103 @@ fun PhotoEditorScreen(
             markupStrokes.isNotEmpty()
 
     var showDiscardConfirmDialog by remember { mutableStateOf(false) }
+    var showSaveConfirmDialog by remember { mutableStateOf(false) }
 
     fun performSaveEditedPhoto() {
         if (isSaving) return
         isSaving = true
         scope.launch {
             val saveResult = withContext(Dispatchers.IO) {
-                val fullResSource = PhotoEditorUtils.decodeFullBitmapFromUri(context, mediaItem.uri)
-                if (fullResSource != null) {
-                    val fullResCropRect = if (cropAspectRatio != null) {
-                        val ratio = cropAspectRatio!!
-                        val srcWidth = fullResSource.width.toFloat()
-                        val srcHeight = fullResSource.height.toFloat()
-                        val srcRatio = srcWidth / srcHeight
+                suspend fun buildAndSaveForMaxDim(maxDim: Int): MainViewModel.SaveEditedResult? {
+                    val fullResSource = PhotoEditorUtils.decodeFullBitmapFromUri(context, mediaItem.uri, maxDimension = maxDim)
+                        ?: return null
+                    var transformedFullRes: Bitmap? = null
+                    return try {
+                        val fullResCropRect = if (cropAspectRatio != null) {
+                            val ratio = cropAspectRatio!!
+                            val srcWidth = fullResSource.width.toFloat()
+                            val srcHeight = fullResSource.height.toFloat()
+                            val srcRatio = srcWidth / srcHeight
 
-                        if (srcRatio > ratio) {
-                            val cropW = srcHeight * ratio
-                            val left = (srcWidth - cropW) / 2f / srcWidth
-                            val right = 1f - left
-                            RectF(left, 0f, right, 1f)
+                            if (srcRatio > ratio) {
+                                val cropW = srcHeight * ratio
+                                val left = (srcWidth - cropW) / 2f / srcWidth
+                                val right = 1f - left
+                                RectF(left, 0f, right, 1f)
+                            } else {
+                                val cropH = srcWidth / ratio
+                                val top = (srcHeight - cropH) / 2f / srcHeight
+                                val bottom = 1f - top
+                                RectF(0f, top, 1f, bottom)
+                            }
+                        } else if (freeCropLeft > 0f || freeCropTop > 0f || freeCropRight > 0f || freeCropBottom > 0f) {
+                            RectF(freeCropLeft, freeCropTop, 1f - freeCropRight, 1f - freeCropBottom)
                         } else {
-                            val cropH = srcWidth / ratio
-                            val top = (srcHeight - cropH) / 2f / srcHeight
-                            val bottom = 1f - top
-                            RectF(0f, top, 1f, bottom)
+                            null
                         }
-                    } else if (freeCropLeft > 0f || freeCropTop > 0f || freeCropRight > 0f || freeCropBottom > 0f) {
-                        RectF(freeCropLeft, freeCropTop, 1f - freeCropRight, 1f - freeCropBottom)
-                    } else {
+
+                        transformedFullRes = PhotoEditorUtils.transformBitmap(
+                            source = fullResSource,
+                            rotationDegrees = rotationDegrees,
+                            flipHorizontal = flipHorizontal,
+                            flipVertical = flipVertical,
+                            cropRect = fullResCropRect,
+                            brightnessOffset = brightnessOffset,
+                            contrast = contrast,
+                            saturation = saturation,
+                            warmth = warmth,
+                            preset = selectedPreset
+                        )
+                        if (transformedFullRes !== fullResSource && !fullResSource.isRecycled) {
+                            fullResSource.recycle()
+                        }
+
+                        val previewBmp = transformedBitmap ?: uncroppedPreviewBitmap ?: sourceBitmap
+                        val finalFullResBitmap = if (markupStrokes.isNotEmpty() && previewBmp != null) {
+                            val scaleX = transformedFullRes.width.toFloat() / previewBmp.width.toFloat()
+                            val scaleY = transformedFullRes.height.toFloat() / previewBmp.height.toFloat()
+                            val scaledStrokes = markupStrokes.map { stroke ->
+                                stroke.copy(
+                                    points = stroke.points.map { pt -> PointF(pt.x * scaleX, pt.y * scaleY) },
+                                    strokeWidth = stroke.strokeWidth * scaleX,
+                                    startPoint = stroke.startPoint?.let { PointF(it.x * scaleX, it.y * scaleY) },
+                                    endPoint = stroke.endPoint?.let { PointF(it.x * scaleX, it.y * scaleY) }
+                                )
+                            }
+                            PhotoMarkupUtils.renderStrokesToBitmap(transformedFullRes, scaledStrokes)
+                        } else {
+                            transformedFullRes
+                        }
+
+                        viewModel.saveEditedPhoto(context, mediaItem, finalFullResBitmap)
+                    } finally {
+                        if (!fullResSource.isRecycled && fullResSource !== transformedFullRes) {
+                            try { fullResSource.recycle() } catch (_: Exception) {}
+                        }
+                    }
+                }
+
+                try {
+                    buildAndSaveForMaxDim(4096)
+                } catch (_: OutOfMemoryError) {
+                    try {
+                        buildAndSaveForMaxDim(2048)
+                    } catch (_: OutOfMemoryError) {
                         null
                     }
-
-                    val transformedFullRes = PhotoEditorUtils.transformBitmap(
-                        source = fullResSource,
-                        rotationDegrees = rotationDegrees,
-                        flipHorizontal = flipHorizontal,
-                        flipVertical = flipVertical,
-                        cropRect = fullResCropRect,
-                        brightnessOffset = brightnessOffset,
-                        contrast = contrast,
-                        saturation = saturation,
-                        warmth = warmth,
-                        preset = selectedPreset
-                    )
-
-                    val previewBmp = transformedBitmap ?: uncroppedPreviewBitmap ?: sourceBitmap
-                    val finalFullResBitmap = if (markupStrokes.isNotEmpty() && previewBmp != null) {
-                        val scaleX = transformedFullRes.width.toFloat() / previewBmp.width.toFloat()
-                        val scaleY = transformedFullRes.height.toFloat() / previewBmp.height.toFloat()
-                        val scaledStrokes = markupStrokes.map { stroke ->
-                            stroke.copy(
-                                points = stroke.points.map { pt -> PointF(pt.x * scaleX, pt.y * scaleY) },
-                                strokeWidth = stroke.strokeWidth * scaleX,
-                                startPoint = stroke.startPoint?.let { PointF(it.x * scaleX, it.y * scaleY) },
-                                endPoint = stroke.endPoint?.let { PointF(it.x * scaleX, it.y * scaleY) }
-                            )
-                        }
-                        PhotoMarkupUtils.renderStrokesToBitmap(transformedFullRes, scaledStrokes)
-                    } else {
-                        transformedFullRes
-                    }
-
-                    viewModel.saveEditedPhoto(context, mediaItem, finalFullResBitmap)
-                } else {
+                } ?: run {
                     val fallbackBmp = transformedBitmap ?: uncroppedPreviewBitmap ?: sourceBitmap
-                    if (fallbackBmp != null) {
-                        val finalBmp = if (markupStrokes.isNotEmpty()) {
-                            PhotoMarkupUtils.renderStrokesToBitmap(fallbackBmp, markupStrokes)
-                        } else {
-                            fallbackBmp
+                    if (fallbackBmp != null && !fallbackBmp.isRecycled) {
+                        try {
+                            val finalBmp = if (markupStrokes.isNotEmpty()) {
+                                PhotoMarkupUtils.renderStrokesToBitmap(fallbackBmp, markupStrokes)
+                            } else {
+                                fallbackBmp
+                            }
+                            viewModel.saveEditedPhoto(context, mediaItem, finalBmp)
+                        } catch (_: Throwable) {
+                            null
                         }
-                        viewModel.saveEditedPhoto(context, mediaItem, finalBmp)
                     } else {
                         null
                     }
@@ -442,6 +496,42 @@ fun PhotoEditorScreen(
 
     BackHandler(enabled = hasModifications && !isSaving) {
         showDiscardConfirmDialog = true
+    }
+
+    if (showSaveConfirmDialog) {
+        val targetLabel = if (mediaItem.isHidden) {
+            stringResource(R.string.category_vault)
+        } else {
+            PhotoEditorUtils.resolveEditedRelativePath(mediaItem.path)
+        }
+        AlertDialog(
+            onDismissRequest = { showSaveConfirmDialog = false },
+            icon = {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(28.dp)
+                )
+            },
+            title = { Text(stringResource(R.string.editor_save_confirm_title)) },
+            text = { Text(stringResource(R.string.editor_save_confirm_desc_fmt, targetLabel)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showSaveConfirmDialog = false
+                        performSaveEditedPhoto()
+                    }
+                ) {
+                    Text(stringResource(R.string.editor_save_confirm_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSaveConfirmDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
     }
 
     if (showDiscardConfirmDialog) {
@@ -528,7 +618,7 @@ fun PhotoEditorScreen(
                 )
             } else {
                 IconButton(
-                    onClick = { performSaveEditedPhoto() },
+                    onClick = { showSaveConfirmDialog = true },
                     enabled = hasModifications
                 ) {
                     Icon(

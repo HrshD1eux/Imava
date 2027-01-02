@@ -1860,4 +1860,44 @@
     <string name="wn_v150_data_safety_hardening_desc">Vérification des écritures Coffre/déplacement/MediaStore, suppression des effacements récursifs aveugles, correction de la fuite ImageLoader et des octets négatifs.</string>
     <string name="wn_v150_test_coverage_expansion_title">706 tests et couverture élargie</string>
     <string name="wn_v150_test_coverage_expansion_desc">Tests JVM portés à 85 suites (706 tests) sur les deux variantes : synchro WebDAV, service P2P, biométrie/fond d\'écran/OCR, métadonnées et injection de pannes.</string>
+
+    <!-- Bugfix & UI Polish Strings (post-v1.1.150) -->
+    <string name="editor_save_confirm_title">Enregistrer la copie modifiée ?</string>
+    <string name="editor_save_confirm_desc_fmt">Une nouvelle copie modifiée sera enregistrée dans %1$s. Votre photo d\'origine restera inchangée.</string>
+    <string name="editor_save_confirm_action">Enregistrer</string>
+    <string name="vault_source_delete_needed_toast">Copie chiffrée enregistrée dans le Coffre. Veuillez confirmer la suppression de l\'original.</string>
+    <string name="vault_encrypt_failed_toast">Échec du chiffrement dans le Coffre. La photo d\'origine a été conservée.</string>
+    <string name="vault_picker_original_kept_toast">Enregistré dans le Coffre. Le sélecteur Android est en lecture seule ; supprimez l\'original si nécessaire.</string>
+    <string name="trash_sort_cd">Trier la corbeille</string>
+    <string name="trash_sort_date_newest">Date de suppression (Récent)</string>
+    <string name="trash_sort_date_oldest">Date de suppression (Ancien)</string>
+    <string name="trash_sort_size_largest">Taille du fichier (Plus grand)</string>
+    <string name="trash_sort_size_smallest">Taille du fichier (Plus petit)</string>
+    <string name="trash_delete_failed_fmt">Impossible de supprimer définitivement %1$d élément(s). Vérifiez les autorisations.</string>
+    <string name="drop_history_short">Historique</string>
+    <string name="drop_add_more_media">Ajouter médias</string>
+    <string name="drop_history_filter_activity">Activité</string>
+    <string name="drop_history_today">Aujourd\'hui</string>
+    <string name="drop_history_yesterday">Hier</string>
+    <string name="drop_history_retention_btn">Conserver</string>
+    <string name="drop_history_retention_title">Conservation de l\'historique</string>
+    <string name="drop_history_retention_desc">Les anciens journaux Imava Drop sont automatiquement supprimés.</string>
+    <string name="drop_retention_1_week">1 semaine</string>
+    <string name="drop_retention_1_month">1 mois</string>
+    <string name="drop_retention_3_months">3 mois</string>
+    <string name="drop_retention_6_months">6 mois</string>
+    <string name="drop_retention_1_year">1 an</string>
+    <string name="drop_retention_never">Jamais</string>
+    <string name="drop_event_started_label">Démarré</string>
+    <string name="drop_event_stopped_label">Arrêté</string>
+
+    <!-- What's New v1.1.151 -->
+    <string name="wn_v151_editor_confirm_pano_title">Confirmation éditeur &amp; panoramas</string>
+    <string name="wn_v151_editor_confirm_pano_desc">Ajout d\'une confirmation avant l\'enregistrement et correction des plantages mémoire sur les panoramas très larges.</string>
+    <string name="wn_v151_drop_ui_history_title">Interface Imava Drop &amp; historique</string>
+    <string name="wn_v151_drop_ui_history_desc">Ajout de médias intégré, boutons URL alignés, code PIN en 6 cases, journaux groupés par jour et conservation réglable.</string>
+    <string name="wn_v151_vault_integrity_title">Intégrité du Coffre</string>
+    <string name="wn_v151_vault_integrity_desc">Aperçus corrompus évités, cache désactivé pour les médias masqués et chiffrement vérifié avant la suppression de l\'original.</string>
+    <string name="wn_v151_trash_albums_date_title">Corbeille, albums &amp; dates</string>
+    <string name="wn_v151_trash_albums_date_desc">Tri de la corbeille par date/taille, suppression rapide des grandes vidéos, compteurs d\'albums corrigés et libellés sur une ligne.</string>
 </resources>
