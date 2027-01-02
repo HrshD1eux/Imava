@@ -1911,4 +1911,14 @@
     <string name="wn_v152_delete_progress_toast_desc">Shows a live progress pill even for single large files, fixes off-main-thread toasts, and displays exact OS error reasons on failure.</string>
     <string name="wn_v152_trash_tests_title">Trash Purge Safety Regression Tests</string>
     <string name="wn_v152_trash_tests_desc">Added unit tests covering 300 MB edge shredding, MediaStore-backed deletion fallback, and SecurityException escalation.</string>
+
+    <!-- What's New v1.1.153 -->
+    <string name="wn_v153_vault_coil_fix_title">Vault Broken Image Fix</string>
+    <string name="wn_v153_vault_coil_fix_desc">Added VaultFetcher.FileFactory so Coil intercepts file:// vault URIs after FileUriMapper instead of feeding raw ciphertext to BitmapFactory.</string>
+    <string name="wn_v153_responsive_progress_bar_title">Responsive Delete Progress Bar</string>
+    <string name="wn_v153_responsive_progress_bar_desc">Redesigned the floating delete progress card with throttled updates, a compact item badge, a linear progress bar, and a separate MB/MB label.</string>
+    <string name="wn_v153_locked_album_paths_title">Path-Aware Locked Album Isolation</string>
+    <string name="wn_v153_locked_album_paths_desc">Unlocked custom albums stay visible in Photos while locked albums stay hidden everywhere outside the album even after .nomedia re-indexing.</string>
+    <string name="wn_v153_e2e_vault_tests_title">End-to-End Vault Decode Tests</string>
+    <string name="wn_v153_e2e_vault_tests_desc">Added real AndroidKeyStore Vault decode tests on Pixel 6 Pro alongside unit tests for FileFactory filtering and locked folder prefix safety.</string>
 </resources>

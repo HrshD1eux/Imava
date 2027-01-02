@@ -1910,4 +1910,14 @@
     <string name="wn_v152_delete_progress_toast_desc">Mostra progresso ao vivo mesmo para um único arquivo grande, corrige toasts e exibe o erro real.</string>
     <string name="wn_v152_trash_tests_title">Testes de regressão da Lixeira</string>
     <string name="wn_v152_trash_tests_desc">Adicionados testes para arquivos de 300 MB, fallback MediaStore e escalonamento de SecurityException.</string>
+
+    <!-- What's New v1.1.153 -->
+    <string name="wn_v153_vault_coil_fix_title">Correção de imagens no Cofre</string>
+    <string name="wn_v153_vault_coil_fix_desc">Adicionada VaultFetcher.FileFactory para o Coil descriptografar corretamente arquivos file:// do Cofre em vez de ler dados cifrados brutos.</string>
+    <string name="wn_v153_responsive_progress_bar_title">Barra de progresso responsiva</string>
+    <string name="wn_v153_responsive_progress_bar_desc">Cartão flutuante de exclusão redesenhado com atualizações controladas, contador compacto, barra linear e rótulo MB/MB separado.</string>
+    <string name="wn_v153_locked_album_paths_title">Isolamento por caminho de álbuns bloqueados</string>
+    <string name="wn_v153_locked_album_paths_desc">Álbuns desbloqueados continuam visíveis em Fotos enquanto álbuns bloqueados só aparecem dentro do próprio álbum.</string>
+    <string name="wn_v153_e2e_vault_tests_title">Testes completos do Cofre</string>
+    <string name="wn_v153_e2e_vault_tests_desc">Adicionados testes reais AndroidKeyStore no Pixel 6 Pro e testes unitários para FileFactory e prefixos de pastas bloqueadas.</string>
 </resources>

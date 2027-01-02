@@ -1910,4 +1910,14 @@
     <string name="wn_v152_delete_progress_toast_desc">Zeigt auch bei einzelnen großen Dateien live den Fortschritt, behebt Hintergrund-Toasts und nennt echte Fehlerursachen.</string>
     <string name="wn_v152_trash_tests_title">Papierkorb-Regressionstests</string>
     <string name="wn_v152_trash_tests_desc">Neue Unit-Tests für 300-MB-Rand-Shredding, MediaStore-Fallback und SecurityException-Eskalation hinzugefügt.</string>
+
+    <!-- What's New v1.1.153 -->
+    <string name="wn_v153_vault_coil_fix_title">Tresor-Bildanzeige repariert</string>
+    <string name="wn_v153_vault_coil_fix_desc">VaultFetcher.FileFactory hinzugefügt, damit Coil verschlüsselte file://-Tresorbilder korrekt entschlüsselt statt rohe Daten zu dekodieren.</string>
+    <string name="wn_v153_responsive_progress_bar_title">Responsiver Lösch-Fortschrittsbalken</string>
+    <string name="wn_v153_responsive_progress_bar_desc">Schwebende Fortschrittskarte mit gedrosselten Updates, kompaktem Zähler, linearem Balken und separater MB/MB-Anzeige überarbeitet.</string>
+    <string name="wn_v153_locked_album_paths_title">Pfadbasierte Sperralben-Isolation</string>
+    <string name="wn_v153_locked_album_paths_desc">Entsperrte Alben bleiben in Fotos sichtbar, während gesperrte Alben selbst nach .nomedia-Neuindizierung nur im Album erscheinen.</string>
+    <string name="wn_v153_e2e_vault_tests_title">End-to-End-Tresor-Tests</string>
+    <string name="wn_v153_e2e_vault_tests_desc">Echte AndroidKeyStore-Dekodierungstests auf dem Pixel 6 Pro sowie Unit-Tests für FileFactory und Pfad-Präfixe hinzugefügt.</string>
 </resources>

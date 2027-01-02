@@ -145,6 +145,35 @@ class Post150BugfixesTest {
         assertTrue("Decrypted bytes must exactly match original plaintext", plainJpeg.contentEquals(decoded))
     }
 
+    @Test
+    fun vaultFetcher_fileFactory_interceptsMappedVaultFilesAndRejectsExternalOrMeta() {
+        val vaultDir = File(context.filesDir, "vault").apply { mkdirs() }
+        val decoyDir = File(context.filesDir, "decoy_vault").apply { mkdirs() }
+        val cacheDir = File(context.cacheDir, "vault_cache").apply { mkdirs() }
+        val vaultFile = File(vaultDir, "vault_42").apply { writeBytes(ByteArray(32)) }
+        val decoyFile = File(decoyDir, "vault_99").apply { writeBytes(ByteArray(32)) }
+        val metaFile = File(vaultDir, "vault_42.meta").apply { writeBytes(ByteArray(32)) }
+        val cachedFile = File(cacheDir, "decrypted_42.jpg").apply { writeBytes(ByteArray(32)) }
+        val normalFile = tempFolder.newFile("DCIM_IMG_001.jpg").apply { writeBytes(ByteArray(32)) }
+
+        try {
+            val fileFactory = VaultFetcher.FileFactory()
+            val loader = mockk<coil.ImageLoader>(relaxed = true)
+            val opts = Options(context)
+
+            assertNotNull("FileFactory MUST intercept files inside filesDir/vault/", fileFactory.create(vaultFile, opts, loader))
+            assertNotNull("FileFactory MUST intercept files inside filesDir/decoy_vault/", fileFactory.create(decoyFile, opts, loader))
+            assertNull("FileFactory MUST ignore .meta sidecar files", fileFactory.create(metaFile, opts, loader))
+            assertNull("FileFactory MUST ignore vault_cache files", fileFactory.create(cachedFile, opts, loader))
+            assertNull("FileFactory MUST ignore normal external photos", fileFactory.create(normalFile, opts, loader))
+        } finally {
+            vaultFile.delete()
+            decoyFile.delete()
+            metaFile.delete()
+            cachedFile.delete()
+        }
+    }
+
     // ── 3. Albums count double-subtraction fix (7 live + 6 stale metadata -> 7) ──
 
     @Test

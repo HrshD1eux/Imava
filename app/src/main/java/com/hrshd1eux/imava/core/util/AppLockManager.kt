@@ -39,14 +39,28 @@ object AppLockManager {
     data class LockedBucketSnapshot(
         val lockedIds: Set<Long>,
         val lockedNames: Set<String>,
-        val sessionUnlocked: Set<Long>
+        val sessionUnlocked: Set<Long>,
+        val lockedPaths: Set<String> = emptySet()
     ) {
-        fun isConfiguredLocked(bucketId: Long, bucketName: String? = null): Boolean {
-            return bucketId in lockedIds || (bucketName != null && bucketName.lowercase() in lockedNames)
+        fun isConfiguredLocked(bucketId: Long, bucketName: String? = null, path: String? = null): Boolean {
+            if (bucketId in lockedIds) return true
+            val normalizedName = bucketName?.trim()?.lowercase(java.util.Locale.ROOT)
+            if (!normalizedName.isNullOrEmpty() && normalizedName in lockedNames) return true
+            if (!path.isNullOrBlank() && lockedPaths.isNotEmpty()) {
+                val normalizedPath = path.trimEnd('/').lowercase(java.util.Locale.ROOT)
+                if (lockedPaths.any { locked ->
+                        val normLocked = locked.trimEnd('/').lowercase(java.util.Locale.ROOT)
+                        normLocked.isNotEmpty() && (normalizedPath == normLocked || normalizedPath.startsWith("$normLocked/"))
+                    }
+                ) {
+                    return true
+                }
+            }
+            return false
         }
 
-        fun isLockedForSession(bucketId: Long, bucketName: String? = null): Boolean {
-            return isConfiguredLocked(bucketId, bucketName) && bucketId !in sessionUnlocked
+        fun isLockedForSession(bucketId: Long, bucketName: String? = null, path: String? = null): Boolean {
+            return isConfiguredLocked(bucketId, bucketName, path) && bucketId !in sessionUnlocked
         }
     }
 
@@ -191,22 +205,18 @@ object AppLockManager {
         lastBackgroundTimestamp = System.currentTimeMillis()
     }
 
-    fun isAlbumLocked(context: Context, bucketId: Long, bucketName: String? = null): Boolean {
-        val lockedIds = getLockedBucketIds(context)
-        val lockedNames = getLockedBucketNames(context)
-        val isConfigured = bucketId in lockedIds || (bucketName != null && bucketName.lowercase() in lockedNames)
-        val isUnlocked = synchronized(prefsCacheLock) { bucketId in sessionUnlockedBuckets }
-        return isConfigured && !isUnlocked
+    fun isAlbumLocked(context: Context, bucketId: Long, bucketName: String? = null, folderPath: String? = null): Boolean {
+        val snapshot = getLockedSnapshot(context)
+        return snapshot.isLockedForSession(bucketId, bucketName, folderPath)
     }
 
-    fun isAlbumConfiguredLocked(context: Context, bucketId: Long, bucketName: String? = null): Boolean {
-        val lockedIds = getLockedBucketIds(context)
-        val lockedNames = getLockedBucketNames(context)
-        return bucketId in lockedIds || (bucketName != null && bucketName.lowercase() in lockedNames)
+    fun isAlbumConfiguredLocked(context: Context, bucketId: Long, bucketName: String? = null, folderPath: String? = null): Boolean {
+        val snapshot = getLockedSnapshot(context)
+        return snapshot.isConfiguredLocked(bucketId, bucketName, folderPath)
     }
 
-    fun isMediaItemLocked(context: Context, bucketId: Long, bucketName: String? = null): Boolean {
-        return isAlbumConfiguredLocked(context, bucketId, bucketName)
+    fun isMediaItemLocked(context: Context, bucketId: Long, bucketName: String? = null, path: String? = null): Boolean {
+        return isAlbumConfiguredLocked(context, bucketId, bucketName, path)
     }
 
     fun lockAlbum(context: Context, bucketId: Long, bucketName: String? = null, folderPath: String? = null) {
@@ -251,22 +261,25 @@ object AppLockManager {
         saveLockedBucketIds(context, currentIds)
 
         val currentPathsSnapshot = getLockedFolderPaths(context)
-        val resolvedPath = folderPath ?: currentPathsSnapshot.find { it.endsWith(bucketName ?: "", ignoreCase = true) }
+        val normalizedTargetName = bucketName?.trim()?.lowercase(java.util.Locale.ROOT)
+        val resolvedPath = folderPath ?: currentPathsSnapshot.find { path ->
+            normalizedTargetName != null && path.trimEnd('/').substringAfterLast('/').equals(normalizedTargetName, ignoreCase = true)
+        }
         val remainingPaths = if (!resolvedPath.isNullOrBlank()) {
-            currentPathsSnapshot.toMutableSet().apply { remove(resolvedPath) }.also {
+            val normResolved = resolvedPath.trimEnd('/')
+            currentPathsSnapshot.filterNot { it.trimEnd('/').equals(normResolved, ignoreCase = true) }.toSet().also {
                 saveLockedFolderPaths(context, it)
             }
         } else {
             currentPathsSnapshot
         }
 
-        if (!bucketName.isNullOrBlank()) {
-            val normalizedName = bucketName.trim().lowercase()
+        if (!normalizedTargetName.isNullOrBlank()) {
             val otherFolderSharesName = remainingPaths.any { path ->
-                path.substringAfterLast('/').equals(normalizedName, ignoreCase = true)
+                path.trimEnd('/').substringAfterLast('/').equals(normalizedTargetName, ignoreCase = true)
             }
             if (!otherFolderSharesName) {
-                val currentNames = getLockedBucketNames(context).toMutableSet().apply { remove(normalizedName) }
+                val currentNames = getLockedBucketNames(context).toMutableSet().apply { remove(normalizedTargetName) }
                 saveLockedBucketNames(context, currentNames)
             }
         }
@@ -307,8 +320,9 @@ object AppLockManager {
     fun getLockedSnapshot(context: Context): LockedBucketSnapshot {
         val ids = getLockedBucketIds(context)
         val names = getLockedBucketNames(context)
+        val paths = getLockedFolderPaths(context)
         val unlocked = synchronized(prefsCacheLock) { sessionUnlockedBuckets.toSet() }
-        return LockedBucketSnapshot(ids, names, unlocked)
+        return LockedBucketSnapshot(ids, names, unlocked, paths)
     }
 
     fun getActiveLockedBucketIds(context: Context): Set<Long> {

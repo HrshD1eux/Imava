@@ -75,7 +75,9 @@ data class BatchProgress(
     val title: String,
     val current: Int = 0,
     val total: Int = 0,
-    val isIndeterminate: Boolean = false
+    val isIndeterminate: Boolean = false,
+    val subtitle: String? = null,
+    val fraction: Float? = null
 )
 
 enum class TimelineSortMode {
@@ -1161,7 +1163,7 @@ class MainViewModel @Inject constructor(
         list.count {
             it is MediaItem.Video &&
                 !excluded.contains(it.bucketId.toString()) &&
-                !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName)
+                !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName, it.path)
         }
     }
         .flowOn(Dispatchers.Default)
@@ -1195,7 +1197,7 @@ class MainViewModel @Inject constructor(
         val accessibleItems = list.filter {
             !it.isTrashed && !it.isHidden &&
             !excluded.contains(it.bucketId.toString()) &&
-            !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName)
+            !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName, it.path)
         }
 
         var hugeVideos = 0
@@ -1274,7 +1276,7 @@ class MainViewModel @Inject constructor(
                 mergedBucketIds == null || item.bucketId in mergedBucketIds
             } else {
                 !excluded.contains(item.bucketId.toString()) &&
-                    !lockSnapshot.isConfiguredLocked(item.bucketId, item.bucketName)
+                    !lockSnapshot.isConfiguredLocked(item.bucketId, item.bucketName, item.path)
             }
         }
     }
@@ -1377,7 +1379,7 @@ class MainViewModel @Inject constructor(
             "Favorites" -> favs.filter {
                 if (currentBucketIds.isNotEmpty()) it.bucketId in currentBucketIds
                 else if (currentBucketId != null) it.bucketId == currentBucketId
-                else !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName)
+                else !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName, it.path)
             }.let { filteredFavs ->
                 if (isAscending) {
                     filteredFavs.sortedWith(compareBy<MediaItem> { it.dateTaken }.thenBy { it.id })
@@ -1615,7 +1617,7 @@ class MainViewModel @Inject constructor(
             val sourceItems = if (cleanQuery.isNotBlank()) repository.searchMedia(cleanQuery) else liveMediaItems
             val baseList = sourceItems.filter { item ->
                 !excluded.contains(item.bucketId.toString()) &&
-                !lockSnapshot.isConfiguredLocked(item.bucketId, item.bucketName)
+                !lockSnapshot.isConfiguredLocked(item.bucketId, item.bucketName, item.path)
             }
 
             if (!advFilter.isActive) {
@@ -1871,7 +1873,7 @@ class MainViewModel @Inject constructor(
                 } else {
                     list.filter {
                         !excluded.contains(it.bucketId.toString()) &&
-                            !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName)
+                            !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName, it.path)
                     }
                 }
                 val sorted = if (order == SortOrder.OLDEST_FIRST) {
@@ -1905,7 +1907,7 @@ class MainViewModel @Inject constructor(
                 if (bucketId != null) {
                     if (lockSnapshot.isLockedForSession(bucketId, currentBucketName)) toCompletedPagingData(emptyList())
                     else pagingData.filter { !it.isTrashed && !it.isHidden }
-                } else pagingData.filter { !it.isTrashed && !it.isHidden && !excluded.contains(it.bucketId.toString()) && !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName) }
+                } else pagingData.filter { !it.isTrashed && !it.isHidden && !excluded.contains(it.bucketId.toString()) && !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName, it.path) }
             }
             else -> {
                 val mediaType = if (filter == MediaFilterType.PHOTOS) com.hrshd1eux.imava.data.media.MediaTypeFilter.IMAGES else com.hrshd1eux.imava.data.media.MediaTypeFilter.ALL
@@ -1924,7 +1926,7 @@ class MainViewModel @Inject constructor(
                     if (bucketId != null) {
                         if (lockSnapshot.isLockedForSession(bucketId, currentBucketName)) toCompletedPagingData(emptyList())
                         else pagingData.filter { !it.isTrashed && !it.isHidden }
-                    } else pagingData.filter { !it.isTrashed && !it.isHidden && !excluded.contains(it.bucketId.toString()) && !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName) }
+                    } else pagingData.filter { !it.isTrashed && !it.isHidden && !excluded.contains(it.bucketId.toString()) && !lockSnapshot.isConfiguredLocked(it.bucketId, it.bucketName, it.path) }
                 }
             }
         }
@@ -3068,11 +3070,33 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    private fun formatDeleteProgressTitle(baseTitle: String, bytesWritten: Long, totalBytes: Long): String {
-        if (totalBytes <= 0L) return baseTitle
-        val written = com.hrshd1eux.imava.core.util.FormatUtils.formatFileSize(bytesWritten)
-        val total = com.hrshd1eux.imava.core.util.FormatUtils.formatFileSize(totalBytes)
-        return "$baseTitle ($written / $total)"
+    @Volatile private var lastDeleteProgressEmitMs = 0L
+
+    private fun emitThrottledDeleteProgress(
+        title: String,
+        current: Int,
+        total: Int,
+        bytesWritten: Long,
+        totalBytes: Long
+    ) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (bytesWritten < totalBytes && (now - lastDeleteProgressEmitMs) < 100L) return
+        lastDeleteProgressEmitMs = now
+        val subtitle = if (totalBytes > 0L) {
+            val written = com.hrshd1eux.imava.core.util.FormatUtils.formatFileSize(bytesWritten)
+            val totalStr = com.hrshd1eux.imava.core.util.FormatUtils.formatFileSize(totalBytes)
+            "$written / $totalStr"
+        } else null
+        val frac = if (totalBytes > 0L) {
+            (bytesWritten.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+        } else null
+        _batchOperationProgress.value = BatchProgress(
+            title = title,
+            current = current,
+            total = total,
+            subtitle = subtitle,
+            fraction = frac
+        )
     }
 
     fun emptyTrash(context: Context) {
@@ -3115,10 +3139,12 @@ class MainViewModel @Inject constructor(
                             secureShred = secureShred,
                             rethrowRecoverable = true,
                             onShredProgress = { written, totalBytes ->
-                                _batchOperationProgress.value = BatchProgress(
-                                    title = formatDeleteProgressTitle(title, written, totalBytes),
+                                emitThrottledDeleteProgress(
+                                    title = title,
                                     current = index + 1,
-                                    total = trashedItems.size
+                                    total = trashedItems.size,
+                                    bytesWritten = written,
+                                    totalBytes = totalBytes
                                 )
                             }
                         )
@@ -3432,10 +3458,12 @@ class MainViewModel @Inject constructor(
                     secureShred = secureShred,
                     rethrowRecoverable = true,
                     onShredProgress = { written, totalBytes ->
-                        _batchOperationProgress.value = BatchProgress(
-                            title = formatDeleteProgressTitle(title, written, totalBytes),
+                        emitThrottledDeleteProgress(
+                            title = title,
                             current = 1,
-                            total = 1
+                            total = 1,
+                            bytesWritten = written,
+                            totalBytes = totalBytes
                         )
                     }
                 )
@@ -3974,10 +4002,12 @@ class MainViewModel @Inject constructor(
                         secureShred = secureShred,
                         rethrowRecoverable = true,
                         onShredProgress = { written, totalBytes ->
-                            _batchOperationProgress.value = BatchProgress(
-                                title = formatDeleteProgressTitle(title, written, totalBytes),
+                            emitThrottledDeleteProgress(
+                                title = title,
                                 current = index + 1,
-                                total = total
+                                total = total,
+                                bytesWritten = written,
+                                totalBytes = totalBytes
                             )
                         }
                     )
@@ -4093,10 +4123,12 @@ class MainViewModel @Inject constructor(
                                         secureShred = secureShred,
                                         rethrowRecoverable = false,
                                         onShredProgress = { written, totalBytes ->
-                                            _batchOperationProgress.value = BatchProgress(
-                                                title = formatDeleteProgressTitle(title, written, totalBytes),
+                                            emitThrottledDeleteProgress(
+                                                title = title,
                                                 current = index + 1,
-                                                total = targets.size
+                                                total = targets.size,
+                                                bytesWritten = written,
+                                                totalBytes = totalBytes
                                             )
                                         }
                                     )

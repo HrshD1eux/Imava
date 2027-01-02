@@ -1911,4 +1911,14 @@
     <string name="wn_v152_delete_progress_toast_desc">Muestra progreso en vivo incluso para un solo archivo grande, corrige toasts fuera del hilo principal y detalla el error real.</string>
     <string name="wn_v152_trash_tests_title">Pruebas de regresión de papelera</string>
     <string name="wn_v152_trash_tests_desc">Se añadieron pruebas para archivos de 300 MB, eliminación mediante MediaStore y escalado de SecurityException.</string>
+
+    <!-- What's New v1.1.153 -->
+    <string name="wn_v153_vault_coil_fix_title">Corrección de imágenes en la Bóveda</string>
+    <string name="wn_v153_vault_coil_fix_desc">Se añadió VaultFetcher.FileFactory para que Coil descifre correctamente las URIs file:// cifradas en lugar de pasar datos sin descifrar.</string>
+    <string name="wn_v153_responsive_progress_bar_title">Barra de progreso adaptable</string>
+    <string name="wn_v153_responsive_progress_bar_desc">Se rediseñó la tarjeta flotante de eliminación con actualizaciones reguladas, contador compacto, barra lineal y etiqueta MB/MB separada.</string>
+    <string name="wn_v153_locked_album_paths_title">Aislamiento por ruta de álbumes bloqueados</string>
+    <string name="wn_v153_locked_album_paths_desc">Los álbumes desbloqueados siguen visibles en Fotos y los bloqueados solo aparecen dentro del álbum incluso tras reindexar .nomedia.</string>
+    <string name="wn_v153_e2e_vault_tests_title">Pruebas completas de Bóveda</string>
+    <string name="wn_v153_e2e_vault_tests_desc">Se añadieron pruebas reales con AndroidKeyStore en Pixel 6 Pro y pruebas unitarias para FileFactory y prefijos de carpetas bloqueadas.</string>
 </resources>

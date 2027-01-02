@@ -96,4 +96,56 @@ class AppLockManagerTest {
         assertFalse(AppLockManager.isExpectedExternalFlowActive())
         assertFalse(AppLockManager.consumeExpectedExternalFlow())
     }
+
+    @Test
+    fun lockedFolderPath_hidesItemsEvenWhenBucketIdOrNameChanges_andNeverMatchesSiblingPrefix() {
+        AppLockManager.lockAlbum(
+            context = mockContext,
+            bucketId = 303L,
+            bucketName = "Secret",
+            folderPath = "/storage/emulated/0/Pictures/Secret"
+        )
+        val snapshot = AppLockManager.getLockedSnapshot(mockContext)
+
+        // Same folder path with a different bucketId/bucketName (e.g. after .nomedia re-index) MUST stay hidden
+        assertTrue(
+            snapshot.isConfiguredLocked(
+                bucketId = 999L,
+                bucketName = "Unknown",
+                path = "/storage/emulated/0/Pictures/Secret/IMG_001.jpg"
+            )
+        )
+        // Sibling folder whose name starts with "Secret" MUST remain visible in Photos
+        assertFalse(
+            snapshot.isConfiguredLocked(
+                bucketId = 404L,
+                bucketName = "SecretTrip",
+                path = "/storage/emulated/0/Pictures/SecretTrip/IMG_002.jpg"
+            )
+        )
+        // Unlocked custom album MUST remain visible in Photos
+        assertFalse(
+            snapshot.isConfiguredLocked(
+                bucketId = 505L,
+                bucketName = "Vacation",
+                path = "/storage/emulated/0/Pictures/Vacation/IMG_003.jpg"
+            )
+        )
+
+        // Unlocking removes the path, name, and id cleanly
+        AppLockManager.unlockAlbum(
+            context = mockContext,
+            bucketId = 303L,
+            bucketName = "Secret",
+            folderPath = "/storage/emulated/0/Pictures/Secret"
+        )
+        val unlockedSnapshot = AppLockManager.getLockedSnapshot(mockContext)
+        assertFalse(
+            unlockedSnapshot.isConfiguredLocked(
+                bucketId = 999L,
+                bucketName = "Unknown",
+                path = "/storage/emulated/0/Pictures/Secret/IMG_001.jpg"
+            )
+        )
+    }
 }

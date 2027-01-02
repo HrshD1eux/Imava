@@ -1061,7 +1061,7 @@ fun PhotoViewerScreen(
                                         showMoreMenu = false
                                         scope.launch(Dispatchers.IO) {
                                             try {
-                                                val loader = coil.ImageLoader(context)
+                                                val loader = coil.Coil.imageLoader(context)
                                                 val req = coil.request.ImageRequest.Builder(context)
                                                     .data(item.uri)
                                                     .allowHardware(false)

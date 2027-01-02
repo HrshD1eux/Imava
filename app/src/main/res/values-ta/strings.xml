@@ -1910,4 +1910,14 @@
     <string name="wn_v152_delete_progress_toast_desc">ஒரு பெரிய கோப்பை நீக்கும்போதும் நேரடி முன்னேற்றம் தெரியும் மற்றும் தோல்விக்கான உண்மையான காரணம் காட்டப்படும்.</string>
     <string name="wn_v152_trash_tests_title">குப்பை நீக்க சோதனைகள்</string>
     <string name="wn_v152_trash_tests_desc">300 MB கோப்பு நீக்கம், MediaStore மாற்று வழி மற்றும் SecurityException சோதனைகள் சேர்க்கப்பட்டன.</string>
+
+    <!-- What's New v1.1.153 -->
+    <string name="wn_v153_vault_coil_fix_title">வால்ட் உடைந்த படத்தின் திருத்தம்</string>
+    <string name="wn_v153_vault_coil_fix_desc">Coil file:// வால்ட் படங்களை சரியாக மறைகுறியாக்கம் நீக்கி காட்ட VaultFetcher.FileFactory சேர்க்கப்பட்டது.</string>
+    <string name="wn_v153_responsive_progress_bar_title">பதிலளிக்கக்கூடிய நீக்கல் முன்னேற்றப் பட்டை</string>
+    <string name="wn_v153_responsive_progress_bar_desc">மிதக்கும் நீக்கல் அட்டையில் சீரான புதுப்பிப்புகள், சிறிய எண்ணிக்கை பேட்ஜ், நேர்க்கோட்டு முன்னேற்றப் பட்டை மற்றும் தனி MB/MB லேபிள் சேர்க்கப்பட்டது.</string>
+    <string name="wn_v153_locked_album_paths_title">பூட்டிய ஆல்பம் பாதை அடிப்படையிலான பாதுகாப்பு</string>
+    <string name="wn_v153_locked_album_paths_desc">திறந்த ஆல்பங்கள் Photos-இல் தெரியும், ஆனால் பூட்டிய ஆல்பங்கள் அந்த ஆல்பத்தின் உள்ளே மட்டுமே தோன்றும்.</string>
+    <string name="wn_v153_e2e_vault_tests_title">முழுமையான வால்ட் டிகோட் சோதனைகள்</string>
+    <string name="wn_v153_e2e_vault_tests_desc">Pixel 6 Pro-இல் AndroidKeyStore வால்ட் சோதனைகள் மற்றும் FileFactory, முன்னொட்டு பாதுகாப்பு சோதனைகள் சேர்க்கப்பட்டன.</string>
 </resources>

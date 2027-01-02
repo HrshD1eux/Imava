@@ -1683,11 +1683,14 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                     .align(Alignment.TopCenter)
                     .zIndex(150f)
                     .statusBarsPadding()
-                    .padding(top = 16.dp, start = 16.dp, end = 16.dp)
+                    .padding(top = 12.dp, start = 16.dp, end = 16.dp)
             ) {
                 batchProgress?.let { progress ->
                     Surface(
-                        shape = RoundedCornerShape(28.dp),
+                        modifier = Modifier
+                            .widthIn(min = 200.dp, max = 440.dp)
+                            .fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
                         color = MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp),
                         shadowElevation = 8.dp,
                         tonalElevation = 6.dp,
@@ -1696,43 +1699,97 @@ fun MainScreenLayout(viewModel: MainViewModel) {
                             MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                         )
                     ) {
-                        Row(
+                        Column(
                             modifier = Modifier
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            if (progress.isIndeterminate || progress.total <= 0) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.5.dp,
-                                    color = MaterialTheme.colorScheme.primary
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                val effectiveFraction = progress.fraction
+                                    ?: if (!progress.isIndeterminate && progress.total > 0) {
+                                        (progress.current.toFloat() / progress.total.toFloat()).coerceIn(0f, 1f)
+                                    } else null
+                                if (progress.isIndeterminate || effectiveFraction == null) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.5.dp,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                } else {
+                                    CircularProgressIndicator(
+                                        progress = { effectiveFraction },
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.5.dp,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+
+                                Text(
+                                    text = progress.title,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
                                 )
-                            } else {
-                                val frac = (progress.current.toFloat() / progress.total.toFloat()).coerceIn(0f, 1f)
-                                CircularProgressIndicator(
-                                    progress = { frac },
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.5.dp,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+
+                                if (!progress.isIndeterminate && progress.total > 0) {
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                                    ) {
+                                        Text(
+                                            text = "${progress.current} / ${progress.total}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
                             }
 
-                            Text(
-                                text = progress.title,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-
-                            if (!progress.isIndeterminate && progress.total > 0) {
-                                Text(
-                                    text = "${progress.current} / ${progress.total}",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                            val barFraction = progress.fraction
+                                ?: if (!progress.isIndeterminate && progress.total > 1) {
+                                    (progress.current.toFloat() / progress.total.toFloat()).coerceIn(0f, 1f)
+                                } else null
+                            if (barFraction != null || !progress.subtitle.isNullOrBlank()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    if (barFraction != null) {
+                                        androidx.compose.material3.LinearProgressIndicator(
+                                            progress = { barFraction },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(4.dp)
+                                                .clip(RoundedCornerShape(2.dp)),
+                                            color = MaterialTheme.colorScheme.primary,
+                                            trackColor = MaterialTheme.colorScheme.surfaceVariant
+                                        )
+                                    } else {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                    if (!progress.subtitle.isNullOrBlank()) {
+                                        Text(
+                                            text = progress.subtitle,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

@@ -1,0 +1,4 @@
+- Fixed broken encrypted Vault images on Android by adding VaultFetcher.FileFactory so Coil intercepts file:// URIs mapped to File before FileFetcher runs.
+- Redesigned the floating deleting progress bar to be responsive across screen sizes with throttled updates, a compact count badge, a linear progress bar, and a separate MB/MB label.
+- Enforced path-aware locked album isolation so unlocked custom albums stay visible in Photos while locked albums appear only inside the album even after .nomedia re-indexing.
+- Added end-to-end AndroidKeyStore Vault decode tests on Pixel 6 Pro (724 unit tests on github/fdroid, 14/14 instrumented tests).

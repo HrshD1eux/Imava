@@ -1910,4 +1910,14 @@
     <string name="wn_v152_delete_progress_toast_desc">Показывает живой прогресс даже для одного большого файла, исправляет тосты и выводит реальную причину сбоя.</string>
     <string name="wn_v152_trash_tests_title">Регрессионные тесты корзины</string>
     <string name="wn_v152_trash_tests_desc">Добавлены тесты для 300 МБ файлов, удаления через MediaStore и эскалации SecurityException.</string>
+
+    <!-- What's New v1.1.153 -->
+    <string name="wn_v153_vault_coil_fix_title">Исправление изображений в Сейфе</string>
+    <string name="wn_v153_vault_coil_fix_desc">Добавлена VaultFetcher.FileFactory, чтобы Coil расшифровывал file://-файлы Сейфа вместо передачи шифротекста в BitmapFactory.</string>
+    <string name="wn_v153_responsive_progress_bar_title">Адаптивная панель удаления</string>
+    <string name="wn_v153_responsive_progress_bar_desc">Переработана плавающая карточка прогресса: плавные обновления, компактный счётчик, линейная полоса и отдельная подпись МБ/МБ.</string>
+    <string name="wn_v153_locked_album_paths_title">Изоляция заблокированных альбомов по пути</string>
+    <string name="wn_v153_locked_album_paths_desc">Открытые альбомы остаются в «Фото», а заблокированные видны только внутри самого альбома даже после переиндексации .nomedia.</string>
+    <string name="wn_v153_e2e_vault_tests_title">Сквозные тесты декодирования Сейфа</string>
+    <string name="wn_v153_e2e_vault_tests_desc">Добавлены тесты AndroidKeyStore на Pixel 6 Pro и юнит-тесты для FileFactory и защиты префиксов папок.</string>
 </resources>

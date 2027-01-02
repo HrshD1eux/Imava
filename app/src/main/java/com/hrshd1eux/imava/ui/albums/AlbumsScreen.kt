@@ -180,7 +180,7 @@ fun AlbumsScreen(
     }
 
     val openBucket: (BucketInfo) -> Unit = { bucket ->
-        if (com.hrshd1eux.imava.core.util.AppLockManager.isAlbumLocked(context, bucket.id, bucket.name)) {
+        if (com.hrshd1eux.imava.core.util.AppLockManager.isAlbumLocked(context, bucket.id, bucket.name, bucket.path)) {
             com.hrshd1eux.imava.core.util.BiometricAuthHelper.authenticate(
                 activity = context,
                 title = context.getString(R.string.album_locked_title),
@@ -938,7 +938,7 @@ fun AlbumsScreen(
                                         bucket = bucket,
                                         coverUri = coverUri,
                                         isPinned = true,
-                                        isLocked = lockSnapshot.isConfiguredLocked(bucket.id, bucket.name),
+                                        isLocked = lockSnapshot.isConfiguredLocked(bucket.id, bucket.name, bucket.path),
                                         isSelected = isBucketSelected,
                                         onClick = { openBucket(bucket) },
                                         onLongClick = { activeOptionsBucket = bucket },
@@ -1001,7 +1001,7 @@ fun AlbumsScreen(
                                         bucket = bucket,
                                         coverUri = coverUri,
                                         isPinned = false,
-                                        isLocked = lockSnapshot.isConfiguredLocked(bucket.id, bucket.name),
+                                        isLocked = lockSnapshot.isConfiguredLocked(bucket.id, bucket.name, bucket.path),
                                         isSelected = isBucketSelected,
                                         onClick = { openBucket(bucket) },
                                         onLongClick = { activeOptionsBucket = bucket },
@@ -1140,7 +1140,7 @@ fun AlbumsScreen(
             val isCustomAlbum = !systemFolderNames.contains(bucket.name)
             val isPinned = pinnedBucketIds.contains(bucket.id.toString())
 
-            val isAlbumLockedConfigured = com.hrshd1eux.imava.core.util.AppLockManager.isAlbumConfiguredLocked(context, bucket.id, bucket.name)
+            val isAlbumLockedConfigured = com.hrshd1eux.imava.core.util.AppLockManager.isAlbumConfiguredLocked(context, bucket.id, bucket.name, bucket.path)
             val isAutoScrub = viewModel.isAutoScrubEnabled(bucket.id)
             val isRootSystemAlbum = bucket.name.equals("Camera", ignoreCase = true) ||
                     bucket.name.equals("DCIM", ignoreCase = true) ||

@@ -1910,4 +1910,14 @@
     <string name="wn_v152_delete_progress_toast_desc">ఒకే పెద్ద ఫైల్ తొలగిస్తున్నప్పుడు కూడా లైవ్ పురోగతి కనిపిస్తుంది మరియు నిజమైన OS లోపం చూపబడుతుంది.</string>
     <string name="wn_v152_trash_tests_title">ట్రాష్ తొలగింపు పరీక్షలు</string>
     <string name="wn_v152_trash_tests_desc">300 MB ఎడ్జ్ ష్రెడింగ్, MediaStore ఫాల్‌బ్యాక్ మరియు SecurityException ఎస్కలేషన్ యూనిట్ టెస్టులు జోడించబడ్డాయి.</string>
+
+    <!-- What's New v1.1.153 -->
+    <string name="wn_v153_vault_coil_fix_title">వాల్ట్ విరిగిన చిత్రం సమస్య పరిష్కారం</string>
+    <string name="wn_v153_vault_coil_fix_desc">Coil file:// వాల్ట్ ఫైళ్లను సరిగ్గా డీక్రిప్ట్ చేసి చూపేందుకు VaultFetcher.FileFactory జోడించబడింది.</string>
+    <string name="wn_v153_responsive_progress_bar_title">రెస్పాన్సివ్ డిలీట్ ప్రోగ్రెస్ బార్</string>
+    <string name="wn_v153_responsive_progress_bar_desc">ఫ్లోటింగ్ డిలీట్ కార్డ్‌లో నియంత్రిత అప్‌డేట్‌లు, చిన్న కౌంట్ బ్యాడ్జ్, లీనియర్ ప్రోగ్రెస్ బార్ మరియు ప్రత్యేక MB/MB లేబుల్ జోడించాము.</string>
+    <string name="wn_v153_locked_album_paths_title">లాక్ చేసిన ఆల్బమ్‌ల పాత్-ఆధారిత భద్రత</string>
+    <string name="wn_v153_locked_album_paths_desc">అన్‌లాక్ ఆల్బమ్‌లు Photos లో కనిపిస్తాయి, కానీ లాక్ చేసిన ఆల్బమ్‌లు ఆ ఆల్బమ్ లోపల మాత్రమే కనిపిస్తాయి.</string>
+    <string name="wn_v153_e2e_vault_tests_title">పూర్తి వాల్ట్ డీకోడ్ పరీక్షలు</string>
+    <string name="wn_v153_e2e_vault_tests_desc">Pixel 6 Pro పై నిజమైన AndroidKeyStore వాల్ట్ డీకోడ్ పరీక్షలు మరియు FileFactory, ఫోల్డర్ ప్రిఫిక్స్ పరీక్షలు జోడించబడ్డాయి.</string>
 </resources>

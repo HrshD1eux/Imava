@@ -1910,4 +1910,14 @@
     <string name="wn_v152_delete_progress_toast_desc">একটি বড় ফাইল মোছার সময়েও লাইভ অগ্রগতি দেখা যায় এবং ব্যর্থ হলে আসল ত্রুটির কারণ দেখানো হয়।</string>
     <string name="wn_v152_trash_tests_title">ট্র্যাশ সুরক্ষা রিগ্রেশন টেস্ট</string>
     <string name="wn_v152_trash_tests_desc">৩০০ MB এজ-শ্রেডিং, MediaStore ফলব্যাক এবং SecurityException এসকেলেশনের জন্য নতুন ইউনিট টেস্ট যোগ করা হয়েছে।</string>
+
+    <!-- What's New v1.1.153 -->
+    <string name="wn_v153_vault_coil_fix_title">ভল্টের ভাঙা ছবির সমস্যার সমাধান</string>
+    <string name="wn_v153_vault_coil_fix_desc">VaultFetcher.FileFactory যোগ করা হয়েছে যাতে Coil এনক্রিপ্টেড file:// ভল্ট ছবিগুলো সঠিকভাবে ডিক্রিপ্ট করে দেখাতে পারে।</string>
+    <string name="wn_v153_responsive_progress_bar_title">রেসপন্সিভ ডিলিট প্রোগ্রেস বার</string>
+    <string name="wn_v153_responsive_progress_bar_desc">ভাসমান ডিলিট প্রোগ্রেস কার্ডে স্মুথ আপডেট, ছোট কাউন্ট ব্যাজ, লিনিয়ার প্রোগ্রেস বার এবং আলাদা MB/MB লেবেল যোগ করা হয়েছে।</string>
+    <string name="wn_v153_locked_album_paths_title">লক করা অ্যালবামের পাথ-ভিত্তিক সুরক্ষা</string>
+    <string name="wn_v153_locked_album_paths_desc">আনলক থাকা অ্যালবামের ছবি Photos-এ দেখা যাবে, আর লক করা অ্যালবামের ছবি শুধু ওই অ্যালবামের ভেতরেই দেখা যাবে।</string>
+    <string name="wn_v153_e2e_vault_tests_title">এন্ড-টু-এন্ড ভল্ট ডিকোড টেস্ট</string>
+    <string name="wn_v153_e2e_vault_tests_desc">Pixel 6 Pro-তে আসল AndroidKeyStore ভল্ট ডিকোড টেস্ট এবং লক করা ফোল্ডার প্রিফিক্স সুরক্ষা টেস্ট যোগ করা হয়েছে।</string>
 </resources>

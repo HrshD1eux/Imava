@@ -1910,4 +1910,14 @@
     <string name="wn_v152_delete_progress_toast_desc">Affiche la progression en direct même pour un seul gros fichier, corrige les notifications et affiche la vraie erreur.</string>
     <string name="wn_v152_trash_tests_title">Tests de régression Corbeille</string>
     <string name="wn_v152_trash_tests_desc">Ajout de tests unitaires pour le broyage rapide 300 Mo, le repli MediaStore et l\'escalade SecurityException.</string>
+
+    <!-- What's New v1.1.153 -->
+    <string name="wn_v153_vault_coil_fix_title">Correction des images du Coffre</string>
+    <string name="wn_v153_vault_coil_fix_desc">Ajout de VaultFetcher.FileFactory afin que Coil déchiffre les fichiers file:// du Coffre au lieu de lire les données chiffrées brutes.</string>
+    <string name="wn_v153_responsive_progress_bar_title">Barre de progression responsive</string>
+    <string name="wn_v153_responsive_progress_bar_desc">Refonte de la carte flottante de suppression avec mises à jour limitées, compteur compact, barre linéaire et libellé Mo/Mo séparé.</string>
+    <string name="wn_v153_locked_album_paths_title">Isolation par chemin des albums verrouillés</string>
+    <string name="wn_v153_locked_album_paths_desc">Les albums déverrouillés restent visibles dans Photos tandis que les albums verrouillés n\'apparaissent que dans leur album.</string>
+    <string name="wn_v153_e2e_vault_tests_title">Tests complets de décodage du Coffre</string>
+    <string name="wn_v153_e2e_vault_tests_desc">Ajout de tests réels AndroidKeyStore sur Pixel 6 Pro et de tests unitaires pour FileFactory et les préfixes de dossiers verrouillés.</string>
 </resources>

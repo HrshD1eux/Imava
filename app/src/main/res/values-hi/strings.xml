@@ -1910,4 +1910,14 @@
     <string name="wn_v152_delete_progress_toast_desc">एक बड़ी फ़ाइल हटाते समय भी लाइव प्रगति दिखती है और असफल होने पर वास्तविक OS त्रुटि दिखाई जाती है।</string>
     <string name="wn_v152_trash_tests_title">ट्रैश सुरक्षा रिग्रेशन टेस्ट</string>
     <string name="wn_v152_trash_tests_desc">300 MB एज श्रेडिंग, MediaStore फ़ॉलबैक और SecurityException एस्केलेशन के लिए नए यूनिट टेस्ट जोड़े गए।</string>
+
+    <!-- What's New v1.1.153 -->
+    <string name="wn_v153_vault_coil_fix_title">वॉल्ट की टूटी छवि का समाधान</string>
+    <string name="wn_v153_vault_coil_fix_desc">VaultFetcher.FileFactory जोड़ा गया ताकि Coil एन्क्रिप्टेड file:// वॉल्ट फ़ोटो को सही से डिक्रिप्ट करके दिखा सके।</string>
+    <string name="wn_v153_responsive_progress_bar_title">रिस्पॉन्सिव डिलीट प्रोग्रेस बार</string>
+    <string name="wn_v153_responsive_progress_bar_desc">फ़्लोटिंग डिलीट कार्ड को थ्रॉटल्ड अपडेट, कॉम्पैक्ट काउंट बैज, लीनियर बार और अलग MB/MB लेबल के साथ नया रूप दिया गया।</string>
+    <string name="wn_v153_locked_album_paths_title">लॉक एल्बम का पाथ-आधारित अलगाव</string>
+    <string name="wn_v153_locked_album_paths_desc">अनलॉक कस्टम एल्बम Photos में दिखते रहेंगे, जबकि लॉक किए गए एल्बम केवल उसी एल्बम के भीतर दिखेंगे।</string>
+    <string name="wn_v153_e2e_vault_tests_title">एंड-टू-एंड वॉल्ट डिकोड टेस्ट</string>
+    <string name="wn_v153_e2e_vault_tests_desc">Pixel 6 Pro पर असली AndroidKeyStore वॉल्ट डिकोड टेस्ट और FileFactory व फ़ोल्डर प्रीफ़िक्स सुरक्षा टेस्ट जोड़े गए।</string>
 </resources>

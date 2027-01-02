@@ -1910,4 +1910,14 @@
     <string name="wn_v152_delete_progress_toast_desc">એક મોટી ફાઇલ માટે પણ લાઇવ પ્રગતિ દેખાય છે અને નિષ્ફળતાનું સાચું કારણ ટોસ્ટમાં બતાવાય છે.</string>
     <string name="wn_v152_trash_tests_title">ટ્રૅશ ડિલીટ રિગ્રેશન ટેસ્ટ</string>
     <string name="wn_v152_trash_tests_desc">300 MB એજ શ્રેડિંગ, MediaStore ફોલબેક અને SecurityException એસ્કેલેશન માટે નવા ટેસ્ટ ઉમેરાયા.</string>
+
+    <!-- What's New v1.1.153 -->
+    <string name="wn_v153_vault_coil_fix_title">વૉલ્ટની તૂટેલી છબીનો સુધારો</string>
+    <string name="wn_v153_vault_coil_fix_desc">VaultFetcher.FileFactory ઉમેરાયું જેથી Coil એન્ક્રિપ્ટેડ file:// વૉલ્ટ ફોટાઓને સાચી રીતે ડિક્રિપ્ટ કરીને બતાવે.</string>
+    <string name="wn_v153_responsive_progress_bar_title">રિસ્પોન્સિવ ડિલીટ પ્રોગ્રેસ બાર</string>
+    <string name="wn_v153_responsive_progress_bar_desc">ફ્લોટિંગ ડિલીટ કાર્ડને થ્રોટલ અપડેટ, નાના કાઉન્ટ બેજ, લિનિયર બાર અને અલગ MB/MB લેબલ સાથે ફરીથી ડિઝાઇન કર્યું.</string>
+    <string name="wn_v153_locked_album_paths_title">લોક કરેલા આલ્બમની પાથ-આધારિત સુરક્ષા</string>
+    <string name="wn_v153_locked_album_paths_desc">અનલોક આલ્બમ Photos માં દેખાશે, જ્યારે લોક કરેલા આલ્બમના ફોટા ફક્ત તે જ આલ્બમની અંદર દેખાશે.</string>
+    <string name="wn_v153_e2e_vault_tests_title">એન્ડ-ટુ-એન્ડ વૉલ્ટ ડિકોડ ટેસ્ટ</string>
+    <string name="wn_v153_e2e_vault_tests_desc">Pixel 6 Pro પર વાસ્તવિક AndroidKeyStore વૉલ્ટ ડિકોડ ટેસ્ટ અને FileFactory તેમજ ફોલ્ડર પ્રીફિક્સ સુરક્ષા ટેસ્ટ ઉમેરાયા.</string>
 </resources>

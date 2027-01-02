@@ -82,39 +82,62 @@ class VaultFetcher(
         else -> null
     }
 
+    companion object {
+        internal fun isInternalVaultFile(candidate: File, filesDir: File?): Boolean {
+            val path = candidate.path
+            if (path.contains("vault_cache") || path.endsWith(".meta")) return false
+            val matchesInternalDir = if (filesDir != null) {
+                val canonPath = try { candidate.canonicalPath } catch (_: Exception) { candidate.absolutePath }
+                val vaultDir = try { File(filesDir, "vault").canonicalPath + File.separator } catch (_: Exception) { null }
+                val decoyDir = try { File(filesDir, "decoy_vault").canonicalPath + File.separator } catch (_: Exception) { null }
+                (vaultDir != null && canonPath.startsWith(vaultDir)) ||
+                    (decoyDir != null && canonPath.startsWith(decoyDir))
+            } else {
+                false
+            }
+            return matchesInternalDir ||
+                path.contains("/files/vault/") ||
+                path.contains("/files/decoy_vault/")
+        }
+
+        private fun createForFile(file: File, options: Options): VaultFetcher? {
+            if (!file.exists() || !file.isFile) return null
+            // Disable all caching so decrypted vault bytes never touch disk or shared memory cache
+            val vaultOptions = options.copy(
+                diskCachePolicy = CachePolicy.DISABLED,
+                memoryCachePolicy = CachePolicy.DISABLED
+            )
+            return VaultFetcher(file, vaultOptions)
+        }
+    }
+
+    /**
+     * Handles `vault://` URIs directly. Note that Coil's built-in `FileUriMapper` converts
+     * `file://` URIs into [File] instances before fetchers run, so [FileFactory] MUST also
+     * be registered alongside this factory.
+     */
     class Factory : Fetcher.Factory<Uri> {
         override fun create(data: Uri, options: Options, imageLoader: ImageLoader): Fetcher? {
             val path = data.path ?: return null
             if (path.contains("vault_cache") || path.endsWith(".meta")) return null
             val isVaultScheme = data.scheme == "vault"
-            val isInternalVaultFile = if (!isVaultScheme) {
-                val candidate = File(path)
-                val filesDir = options.context.filesDir
-                val matchesInternalDir = if (filesDir != null) {
-                    val canonPath = try { candidate.canonicalPath } catch (_: Exception) { candidate.absolutePath }
-                    val vaultDir = try { File(filesDir, "vault").canonicalPath + File.separator } catch (_: Exception) { null }
-                    val decoyDir = try { File(filesDir, "decoy_vault").canonicalPath + File.separator } catch (_: Exception) { null }
-                    (vaultDir != null && canonPath.startsWith(vaultDir)) ||
-                        (decoyDir != null && canonPath.startsWith(decoyDir))
-                } else {
-                    false
-                }
-                matchesInternalDir ||
-                    path.contains("/files/vault/") ||
-                    path.contains("/files/decoy_vault/")
-            } else {
-                false
+            val candidate = File(path)
+            if (isVaultScheme || isInternalVaultFile(candidate, options.context.filesDir)) {
+                return createForFile(candidate, options)
             }
-            if (isVaultScheme || isInternalVaultFile) {
-                val file = File(path)
-                if (file.exists() && file.isFile) {
-                    // no caching for vault media
-                    val vaultOptions = options.copy(
-                        diskCachePolicy = CachePolicy.DISABLED,
-                        memoryCachePolicy = CachePolicy.DISABLED
-                    )
-                    return VaultFetcher(file, vaultOptions)
-                }
+            return null
+        }
+    }
+
+    /**
+     * Intercepts `file://` vault URIs after Coil's `FileUriMapper` converts them to [File].
+     * Without this factory, Coil bypasses [Factory] and feeds raw AES-GCM ciphertext to
+     * `FileFetcher` -> `BitmapFactory`, causing every encrypted Vault image to render broken.
+     */
+    class FileFactory : Fetcher.Factory<File> {
+        override fun create(data: File, options: Options, imageLoader: ImageLoader): Fetcher? {
+            if (isInternalVaultFile(data, options.context.filesDir)) {
+                return createForFile(data, options)
             }
             return null
         }

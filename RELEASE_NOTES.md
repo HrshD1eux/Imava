@@ -1,3 +1,12 @@
+## 🚀 What's New in Imava v1.1.153
+
+* **Vault Broken Image Fix (`VaultFetcher`, `ImavaApplication`, `PhotoViewerScreen`)**: Fixed the root cause reproduced on Android 15 where Coil 2.6.0's built-in `FileUriMapper` converted `file://` vault URIs into `java.io.File` before fetchers ran—bypassing `VaultFetcher.Factory<Uri>` and feeding raw AES-GCM ciphertext to `BitmapFactory`. Added `VaultFetcher.FileFactory : Fetcher.Factory<File>` (sharing `isInternalVaultFile()` and disabled cache policies), registered it in `ImavaApplication`, and switched `PhotoViewerScreen` frame saving to the shared `Coil.imageLoader(context)` with zero plaintext written to cache.
+* **Responsive Floating Delete Progress Bar (`MainActivity`, `MainViewModel`)**: Extended `BatchProgress` with `subtitle` and `fraction`, added 100 ms progress throttling across all Trash delete paths, and redesigned the floating progress card with `widthIn(min = 200.dp, max = 440.dp)`, `weight(1f)` ellipsized title, compact `current / total` badge, and a second-row `LinearProgressIndicator` + `MB / MB` counter.
+* **Path-Aware Locked Album Filtering (`AppLockManager`, `MainViewModel`, `AlbumsScreen`)**: Extended `LockedBucketSnapshot` with `lockedPaths` and trailing-slash-bounded prefix matching plus trimmed name matching and exact path cleanup in `unlockAlbum()`. Unlocked custom albums remain visible in both `Photos` and the album, while locked albums stay hidden from `Photos`, `Videos`, `Favorites`, `Search`, `Memories`, `Smart Albums`, and `#tags` even if `.nomedia` re-indexing changes `bucketId` or `bucketName`—with zero files deleted.
+* **End-to-End Verification (`VaultCryptoIntegrationTest`, `Post150BugfixesTest`, `AppLockManagerTest`)**: Added real `AndroidKeyStore` → `VaultFetcher.FileFactory` → `Coil.imageLoader()` JPEG/PNG decode verification on `Pixel_6_Pro` plus unit tests for `FileFactory` filtering and locked folder prefix isolation (`724/724` unit tests in `86` suites on both `github` and `fdroid`, `14/14` `Pixel_6_Pro` instrumented tests, `lintGithubDebug` `0` errors / `885` warnings).
+
+---
+
 ## 🚀 What's New in Imava v1.1.152
 
 * **Fast Large-Movie Trash Deletion (`FileShredderUtil`)**: Switched files larger than `250 MB` (such as `3–6 GB` movies) from full multi-GB byte-by-byte overwriting to fast edge-region shredding (first `16 MB` + last `16 MB` container headers/`moov` atoms/seek tables, header zeroing, truncate to `0`, sync, filename scramble, and unlink) with live `onProgress` callbacks and upfront `canWrite()` checks.
